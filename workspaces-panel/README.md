@@ -17,6 +17,35 @@ ComfyUI for images, video and audio; and Markdown, JSON, MCP/ACP, cache and toke
 optimisation as the shared context. The diagram is the source of the summary:
 update it when the stack changes.
 
+### Diagram inventory
+
+The image is tracked at `assets/ai-stack-full.png`. Its status key is: checked =
+in use/stable, blue circle = optional, and clock = future/planned. The full
+inventory shown in it:
+
+- **Principles:** terminal-first; simple (KISS); modular and portable; minimal
+  context noise; token-efficient; provider-independent.
+- **Host:** Windows 11 (current), with WSL2 as a complement; Fedora KDE or
+  CachyOS are future alternatives.
+- **Terminal/CLI:** PowerShell 7.7, Git Bash, Starship, Git/GitHub CLI, `uv`,
+  `curl`, FFmpeg, `rg`, `jq`, `fd`, `fzf`, `just`, `pnpm` and `nvidia-smi`.
+- **Orchestration and agents:** AgenticHub coordinates tasks and agents, with
+  OpenCode, Claude Code and Codex as the agent clients.
+- **Inference:** local `llama.cpp` (GGUF/CUDA; Qwen, Gemma and Llama); cloud
+  open models through Ollama Cloud or OpenRouter; frontier providers Anthropic,
+  OpenAI and Google (subscriptions/APIs).
+- **Multimedia:** headless ComfyUI for image/video workflows, JSON workflows,
+  FFmpeg, optional Blender, and audio/voice/music tools.
+- **Shared context and integration:** Markdown for memory/docs/prompts; JSON for
+  state/config/workflows; MCP/ACP tools and services; cache for KV, prompts and
+  results; token/context/cost optimisation.
+- **End-to-end flow:** task from CLI or VS Code → AgenticHub → tools/MCP →
+  local/cloud model → result (code, text, image or video).
+- **Stack summary called out in the image:** Windows 11 + WSL2, AgenticHub,
+  OpenCode/Claude Code, local `llama.cpp`, cloud/frontier models, headless
+  ComfyUI, Markdown/JSON, VS Code, Git/GitHub and CLI tools (including `rg`,
+  `jq`, `fd` and FFmpeg).
+
 ## Install and use AgentHub
 
 AgentHub is the local orchestration layer in [`../agent-hub/`](../agent-hub/).
