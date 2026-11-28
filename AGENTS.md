@@ -63,7 +63,7 @@ files, and nowhere else:
   parked). One P0 at a time. Finished items are deleted.
 - `workspaces-panel/working/HANDOFF.md` — how to start: pending items, ports, environment and
   rules. Keep it short; it is not a log.
-- `workspaces-panel/working/JOURNAL.md` — newest first, one line per fact, trimmed weekly. The
+- `workspaces-panel/working/JOURNAL.md` — newest first, one line per day, trimmed weekly. The
   detail lives in git history.
 
 A **project repo** keeps `AGENTS.md` (entry point) and its own `README`/`docs`; it has

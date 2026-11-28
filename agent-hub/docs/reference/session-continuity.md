@@ -13,7 +13,7 @@ so a fork clones this explainer but none of the owner's state.
   parked). One P0 at a time; finished items are deleted.
 - `workspaces-panel/working/HANDOFF.md` — how to start: pending items, ports, environment and
   rules. Short; it is not a log.
-- `workspaces-panel/working/JOURNAL.md` — newest first, one line per fact, trimmed weekly.
+- `workspaces-panel/working/JOURNAL.md` — newest first, one line per day, trimmed weekly.
 
 Chat history is **not** shared between harnesses (Claude Code, OpenCode, Codex, …);
 a session that dies mid-task leaves its context in a transcript the next harness
