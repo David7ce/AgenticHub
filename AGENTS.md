@@ -60,7 +60,8 @@ files, and nowhere else:
 
 - `workspaces-panel/working/ROADMAP.md` — the only roadmap: open work, its state and its
   priority (P0 blocks revenue or has a date; P1 is the main product; P2 planned; P3
-  parked). One P0 at a time. Finished items are deleted.
+  parked). One P0 at a time. Finished items are deleted, and so are items with no
+  next action: only live work stays.
 - `workspaces-panel/working/HANDOFF.md` — how to start: pending items, ports, environment and
   rules. Keep it short; it is not a log.
 - `workspaces-panel/working/JOURNAL.md` — newest first, one line per day, trimmed weekly. The
