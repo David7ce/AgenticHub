@@ -273,18 +273,64 @@ function handoffInputs(root, stateDir) {
   };
 }
 
-// Parses `opencode mcp list`. Missing servers are a fail: the daily surface
-// could not reach the hub.
-export function checkOpencodeMcp(output, expected = ['agent-hub', 'playwright']) {
+export const OPENCODE_CORE_MCP = ['agent-hub', 'playwright'];
+const COLD_START = 'OpenCode listed no MCP servers yet (cold start of its instance)';
+
+// Server names declared in OpenCode configs (global, then project). Accepts the
+// `mcp.servers.<name>` shape that `opencode mcp add` writes and the flat
+// `mcp.<name>` one; disabled servers are left out.
+export function declaredOpencodeMcp(configs) {
+  const names = [];
+  for (const config of configs) {
+    const mcp = config?.mcp;
+    if (!mcp || typeof mcp !== 'object') continue;
+    const servers = mcp.servers && typeof mcp.servers === 'object' ? mcp.servers : mcp;
+    for (const [name, server] of Object.entries(servers)) {
+      if (server?.disabled === true || names.includes(name)) continue;
+      names.push(name);
+    }
+  }
+  return names;
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Parses `opencode mcp list`. A missing core server is a fail: the daily surface
+// could not reach the hub. Other declared servers (ComfyUI, remote ones) only
+// warn, since they depend on apps or accounts outside the hub.
+export function checkOpencodeMcp(output, core = OPENCODE_CORE_MCP, declared = []) {
   if (output == null) return [row('opencode', 'warn', 'opencode mcp list not run (OpenCode unavailable or --fast)')];
   const clean = String(output).replace(/\x1b\[[0-9;]*m/g, '');
-  return expected.map((name) => {
-    const state = new RegExp(`\\S\\s+${name}\\s+(\\w+)`).exec(clean)?.[1] ?? null;
+  // A cold instance answers before it has registered any server; that says
+  // nothing about the config, so it is a warning (and the caller retries).
+  if (/No MCP servers configured/i.test(clean)) return [row('opencode', 'warn', COLD_START)];
+  const extra = declared.filter((name) => !core.includes(name));
+  return [...core, ...extra].map((name) => {
+    const isCore = core.includes(name);
+    const match = new RegExp(`\\S\\s+${escapeRe(name)}\\s+(\\w+)(.*)`).exec(clean);
+    const state = match?.[1] ?? null;
     if (state === 'connected') return row('opencode', 'ok', `${name} connected`);
     // OpenCode starts MCP servers lazily: "pending" is a server still coming up,
     // not a broken one, so it must not fail the whole check.
     if (state === 'pending') return row('opencode', 'warn', `${name} is still starting in OpenCode (pending)`);
-    return row('opencode', 'fail', `${name} is not connected in OpenCode`);
+    const why = match ? `${state}${match[2]}`.trim().slice(0, 160) : 'not listed';
+    return row('opencode', isCore ? 'fail' : 'warn', `${name} is not connected in OpenCode (${why})`);
+  });
+}
+
+export const isColdOpencodeMcp = (rows) => rows.some((r) => r.detail === COLD_START);
+
+function readOpencodeConfigs(root, readJson) {
+  const home = process.env.USERPROFILE || process.env.HOME || '';
+  // OpenCode walks up from its cwd, so the repo-root opencode.json (one level
+  // above agent-hub/) applies as well.
+  const files = [...new Set([
+    join(home, '.config', 'opencode', 'opencode.json'),
+    join(dirname(root), 'opencode.json'),
+    join(root, 'opencode.json'),
+  ])];
+  return files.filter((f) => existsSync(f)).map((f) => {
+    try { return readJson(f); } catch { return null; }
   });
 }
 
@@ -407,9 +453,10 @@ export function gatherDoctor({ root, stateDir, hub, readJson, inflight, locks, f
   // three times, a few seconds apart, before reporting a failure. --fast does not query OpenCode at all, so it must
   // not report that query as a warning either.
   if (!fast) {
+    const declared = declaredOpencodeMcp(readOpencodeConfigs(root, readJson));
     checks.push(...withRetries(
-      () => checkOpencodeMcp(runOpencodeMcpList(root)),
-      (found) => found.some((c) => c.level === 'fail'),
+      () => checkOpencodeMcp(runOpencodeMcpList(root), OPENCODE_CORE_MCP, declared),
+      (found) => isColdOpencodeMcp(found) || found.some((c) => c.level === 'fail'),
     ));
   }
   const counts = { ok: 0, warn: 0, fail: 0 };

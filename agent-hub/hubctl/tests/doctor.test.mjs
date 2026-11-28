@@ -10,6 +10,7 @@ import {
   checkHooks,
   checkLeftovers,
   checkOpencodeMcp,
+  declaredOpencodeMcp,
   checkPermissionAvailability,
   checkRegistryConsent,
   findBrokenLinks,
@@ -162,6 +163,29 @@ test('an MCP server that is still starting is a warning, a failed one is a failu
   assert.equal(rows.find((r) => /playwright/.test(r.detail)).level, 'warn');
   const failed = checkOpencodeMcp('✗ agent-hub   failed\n✓ playwright  connected');
   assert.equal(failed.find((r) => /agent-hub/.test(r.detail)).level, 'fail');
+});
+
+test('a cold OpenCode instance that lists no servers is a start-up warning, not a missing server', () => {
+  const rows = checkOpencodeMcp('No MCP servers configured\n');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].level, 'warn');
+  assert.match(rows[0].detail, /cold start/);
+});
+
+test('declared extra servers are checked too, but only as warnings', () => {
+  const out = '✓ agent-hub    connected\n✗ comfy-local  failed: protocol\n✓ magnific     connected\n✓ playwright   connected';
+  const rows = checkOpencodeMcp(out, ['agent-hub', 'playwright'], ['comfy-local', 'magnific', 'agent-hub']);
+  assert.deepEqual(rows.map((r) => r.level), ['ok', 'ok', 'warn', 'ok']);
+  assert.match(rows[2].detail, /comfy-local .*failed: protocol/);
+});
+
+test('declared MCP servers are read from every OpenCode config, old and new shape', () => {
+  const names = declaredOpencodeMcp([
+    { mcp: { servers: { 'agent-hub': {}, magnific: {} } } },
+    { mcp: { 'comfy-local': { type: 'local' }, off: { type: 'local', disabled: true } } },
+    null,
+  ]);
+  assert.deepEqual(names, ['agent-hub', 'magnific', 'comfy-local']);
 });
 
 test('handoff freshness warns on a stale file or a vanished commit hash', () => {
