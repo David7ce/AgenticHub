@@ -19,7 +19,7 @@ export { NOTES_HTML } from './notes.mjs';
 export { INDEX_ROOT_HTML } from './home.mjs';
 
 // Classic scripts load in this order, sharing the page data and helpers.
-export const CLIENT_SCRIPTS = ['i18n.js', 'common.js', 'repos.js', 'usage.js', 'main.js'];
+export const CLIENT_SCRIPTS = ['i18n.js', 'common.js', 'repos.js', 'main.js'];
 export const REPOS_JSON = join(DIST_DIR, 'repos.json');
 export const INDEX_HTML = join(DIST_DIR, 'index.html');
 export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
@@ -30,13 +30,10 @@ export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
  * @param meta  { root, generatedAt, author, toolDir }
  * @param activity  `{ accounts: [{ name, days }], ai: [{ provider, days }] }` for the year summary
  */
-export function renderPage(rows, days, meta, usageSummary = null, activity = null) {
+export function renderPage(rows, days, meta, activity = null) {
   const data = {
     ...meta,
     activity,
-    usageSummary: usageSummary
-      ? { ...usageSummary, commits: days.reduce((sum, repoDays) => sum + Object.values(repoDays ?? {}).reduce((a, b) => a + b, 0), 0) }
-      : null,
     toolDir: String(meta.toolDir).replace(/\\/g, '/'),
     ownerIcons: OWNER_ICONS,
     projectIcons: PROJECT_ICONS,
@@ -51,7 +48,7 @@ export function renderPage(rows, days, meta, usageSummary = null, activity = nul
 /** Write the offline inventory, token report, notes and the Inicio page after rendering all outputs. */
 export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
-  const html = renderPage(rows, days, meta, summarizeUsage(data), activity);
+  const html = renderPage(rows, days, meta, activity);
   const costsHtml = renderCostsPage(data);
   const notes = readNotes();
   const notesHtml = renderNotesPage({ notes, generatedAt: meta.generatedAt });

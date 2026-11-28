@@ -4,6 +4,12 @@
   const COPY = {
     en: {
       latest: 'Snapshot',
+      usage_kicker: 'LOCAL ACTIVITY · ACCOUNT LIMITS',
+      usage_title: 'AI Usage',
+      usage_lede: 'Explore recorded work tokens, subscription limits and activity over time.',
+      overview_title: 'Usage at a glance',
+      period_all: 'All recorded history · calendar below filters totals and charts',
+      period_range: '{start} – {end} · totals and charts follow this selection',
       agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode · Zen', other: 'Other / unassigned' },
       cache_read_tokens: 'Cache read',
       cache_write_tokens: 'Cache write',
@@ -80,7 +86,13 @@
       hourly_claude_note: 'Claude messages, Codex calls and OpenCode replies at their own hour; OpenCode session totals only have a start time and are left out.',
     },
     es: {
-      latest: 'Snapshot',
+    latest: 'Snapshot',
+      usage_kicker: 'ACTIVIDAD LOCAL · CUOTAS DE CUENTA',
+      usage_title: 'Uso de IA',
+      usage_lede: 'Explora los tokens de trabajo registrados, las cuotas de suscripción y la actividad a lo largo del tiempo.',
+      overview_title: 'Resumen de uso',
+      period_all: 'Todo el historial registrado · el calendario filtra totales y gráficas',
+      period_range: '{start} – {end} · los totales y las gráficas siguen esta selección',
       agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode · Zen', other: 'Otros / sin atribuir' },
       cache_read_tokens: 'Lectura de caché',
       cache_write_tokens: 'Escritura de caché',
@@ -371,6 +383,11 @@
   function paintCards(selected) {
     const totals = totalsByAgent(selected);
     const visible = visibleAgents();
+    $('overviewTotal').replaceChildren(num(selected.reduce((sum, row) => sum + work(row), 0)));
+    $('overviewMetric').textContent = t('work_tokens');
+    $('overviewPeriod').textContent = state.range
+      ? fill(t('period_range'), { start: dateLabel(state.range[0]), end: dateLabel(state.range[1]) })
+      : t('period_all');
     const today = new Date().toISOString().slice(0, 10);
     const days = (n) => new Intl.NumberFormat(state.lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
     // OpenCode's card holds Go and Zen; the charts keep them apart because only Go spends the allowance.
@@ -583,6 +600,7 @@
     paintLegend($('dailyLegend'), visibleAgents());
     paintLegend($('hourlyLegend'), visibleAgents());
     calendar.setDays(dailyWork(visibleRows()));
+    paintRange();
   }
 
   function paintRoom() {
@@ -806,6 +824,10 @@
 
   function translate() {
     const copy = COPY[state.lang];
+    $('usageKicker').textContent = copy.usage_kicker;
+    $('usageTitle').textContent = copy.usage_title;
+    $('usageLede').textContent = copy.usage_lede;
+    $('overviewTitle').textContent = copy.overview_title;
     $('dailyTitle').textContent = copy.daily_title;
     $('dailyHint').textContent = copy.daily_hint;
     $('metricLabel').textContent = copy.metric;

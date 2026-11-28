@@ -66,6 +66,9 @@ test('renderCostsPage: shared shell with the IA tab current', () => {
   for (const p of placeholders) assert.ok(!html.includes(p), `${p} replaced`);
   assert.match(html, /<a id="tabIa" href="ai-usage\.html" aria-current="page">/);
   assert.match(html, /<a id="tabRepos" href="index\.html">/);
+  assert.match(html, /<header class="usage-hero" aria-labelledby="usageTitle">/);
+  assert.match(html, /<section class="card usage-overview" aria-labelledby="overviewTitle">/);
+  assert.ok(html.indexOf('id="overviewTotal"') < html.indexOf('id="room"'), 'usage summary leads into account limits');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(() => new Function(script));
 });

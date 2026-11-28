@@ -11,6 +11,20 @@
   <main class="wrap">
     <!--SHELL-->
 
+    <header class="usage-hero" aria-labelledby="usageTitle">
+      <p class="usage-kicker" id="usageKicker"></p>
+      <h1 id="usageTitle"></h1>
+      <p class="usage-lede" id="usageLede"></p>
+    </header>
+
+    <section class="card usage-overview" aria-labelledby="overviewTitle">
+      <div class="overview-head">
+        <div><h2 id="overviewTitle"></h2><p class="note" id="overviewPeriod" aria-live="polite"></p></div>
+        <div class="overview-total"><strong id="overviewTotal"></strong><span id="overviewMetric"></span></div>
+      </div>
+      <section class="agent-grid" id="agents" aria-labelledby="overviewTitle"></section>
+    </section>
+
     <section class="card" id="room">
       <div class="section-head">
         <div><h2 id="roomTitle"></h2><p class="note" id="roomHint"></p></div>
@@ -23,8 +37,6 @@
     <details class="card cal" id="usageCalendar" open>
 <!--CALENDAR-->
     </details>
-
-    <section class="agent-grid" id="agents" aria-label="Agent token usage"></section>
 
     <section class="card" id="dailyCard">
       <div class="section-head">

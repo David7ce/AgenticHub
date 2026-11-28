@@ -31,7 +31,7 @@ export const ASSETS_DIRNAME = 'shared';
  */
 export const PAGE_ASSETS = [
   'home.css', 'home.js',
-  'client/styles.css', 'client/i18n.js', 'client/common.js', 'client/repos.js', 'client/usage.js', 'client/main.js',
+  'client/styles.css', 'client/i18n.js', 'client/common.js', 'client/repos.js', 'client/main.js',
   'costs.css', 'usage-range.js', 'costs.js',
   'notes.css', 'notes.js', 'roadmap-editor.css', 'roadmap-editor.js', 'md-browser.js',
 ];

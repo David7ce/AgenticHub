@@ -265,21 +265,20 @@ test('renderPage: links ordered scripts and embeds data safely', () => {
     [row],
     [{ '2026-11-19': 2 }],
     { root: 'D:\\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\\t' },
-    { agents: [], latestDate: '2026-11-23' },
   );
   // Shared scripts, page scripts and the inline data block.
-  assert.equal((html.match(/<\/script>/g) || []).length, 9, 'three shared scripts, five page scripts and the data block');
+  assert.equal((html.match(/<\/script>/g) || []).length, 8, 'three shared scripts, four page scripts and the data block');
   assert.ok(html.includes('\\u003c/script>'), 'the data escapes <');
   assert.ok(!html.includes('/*STYLES*/') && !html.includes('/*SCRIPT*/'));
   for (const name of CLIENT_SCRIPTS) assert.ok(html.includes(`shared/client/${name}?v=`), `${name} linked`);
   const positions = CLIENT_SCRIPTS.map((name) => html.indexOf(`shared/client/${name}?v=`));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.ok(html.indexOf('const DATA =') < positions[0], 'data loads before page scripts');
-  assert.match(html, /id="usagePreview"/);
+  assert.ok(!html.includes('usagePreview'), 'AI usage is not embedded in the repositories page');
+  assert.ok(!html.includes('client/usage.js'), 'no unused AI usage client script');
   assert.match(html, /href="ai-usage\.html"/);
   assert.match(html, /"toolDir":"D:\/t"/);
-  assert.match(html, /"commits":2/);
-  assert.match(html, /"latestDate":"2026-11-23"/);
+  assert.ok(!html.includes('"usageSummary"'));
   assert.match(html, /"days":\{"2026-11-19":2\}/);
 });
 

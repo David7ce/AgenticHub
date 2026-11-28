@@ -21,5 +21,4 @@ const calendar = createCalendar({
   storageKey: 'calendar',
 });
 repos = initRepos(icons, calendar.range);
-const usage = initUsage(DATA.usageSummary);
-startApp([calendar, repos, usage]);
+startApp([calendar, repos]);
