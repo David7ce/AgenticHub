@@ -20,5 +20,5 @@ export function displayLabel(value) {
 }
 
 export function withDisplayLabels(row) {
-  return { ...row, displayName: displayLabel(row.name), project: displayLabel(row.project) };
+  return { ...row, displayName: row.displayName || displayLabel(row.name), project: displayLabel(row.project) };
 }

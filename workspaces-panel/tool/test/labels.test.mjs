@@ -31,6 +31,13 @@ test('display labels do not rename repositories or change paths, remotes or stat
   assert.equal(row.project, 'web-app');
 });
 
+test('an explicit displayName override wins over the derived label', () => {
+  const row = { name: 'gta_vi_evidence_registry_v01', displayName: 'GTA-VI Conspiracy', project: '' };
+  const shown = withDisplayLabels(row);
+  assert.equal(shown.displayName, 'GTA-VI Conspiracy');
+  assert.equal(shown.name, 'gta_vi_evidence_registry_v01');
+});
+
 test('sync selection accepts both original identifiers and readable display names', async () => {
   const rows = [withDisplayLabels({ name: 'sample-repo', project: 'web-app', local: 'D:/not-a-repo', remote: null })];
   for (const name of ['sample-repo', 'Sample Repo']) {
