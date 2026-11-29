@@ -27,6 +27,19 @@ test('quota display uses the subscription-specific period', () => {
   assert.equal(c.quotaPeriod('opencode'), 'month');
 });
 
+test('the pace mark is the share of the quota period already gone', () => {
+  const c = load();
+  const now = Date.parse('2026-11-29T00:00:00Z');
+  // A week that resets in 2 days: 5 of 7 days have passed.
+  assert.ok(Math.abs(c.periodElapsed('week', '2026-12-01T00:00:00Z', now) - 5 / 7) < 1e-9);
+  // A month (30 Nov -> 30 Dec has 30 days) that resets in 6 days: 24 of 30 days.
+  assert.ok(Math.abs(c.periodElapsed('month', '2026-12-05T00:00:00Z', now) - 24 / 30) < 1e-9);
+  // Unknown or already-past resets give no mark instead of a wrong one.
+  assert.equal(c.periodElapsed('week', undefined, now), null);
+  assert.equal(c.periodElapsed('week', '2026-11-28T00:00:00Z', now), null);
+  assert.equal(c.periodElapsed('week', '2026-12-20T00:00:00Z', now), 0);
+});
+
 test('range_totals_include_rows_without_hour', () => {
   const c = load();
   const rows = [

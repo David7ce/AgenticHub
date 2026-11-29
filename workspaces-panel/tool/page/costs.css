@@ -58,13 +58,37 @@ tbody tr:last-child td { border-bottom: 0; }
 footer { padding: 0 4px; color: var(--faint); font-size: 11px; }
 
 /* room left */
-.quota-table { min-width: 0; margin-top: 10px; table-layout: fixed; }
-.quota-table th, .quota-table td { text-align: left; white-space: normal; }
-.quota-name { border-left: 3px solid var(--agent-color); }
-.quota-value { font-size: clamp(14px, 2vw, 19px); display: block; }
-.quota-note { font-size: 10px; color: var(--muted); display: block; }
-.quota-high { color: #dc2626; }
-.quota-old { color: var(--muted); }
+/* One compact row per subscription: name | bar (0-100 % of the allowance) | percent, note below. */
+.quota-meters { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.quota-meter { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 76px 22px;
+  grid-template-areas: "name bar pct info" ". note note info"; align-items: center; column-gap: 12px;
+  padding: 7px 0; border-top: 1px solid var(--line); }
+.quota-meter:first-child { border-top: 0; }
+.quota-name { grid-area: name; font-size: 12px; font-weight: 700; padding-left: 8px; border-left: 3px solid var(--agent-color); }
+.quota-bar { grid-area: bar; position: relative; height: 10px; border-radius: 5px; overflow: visible;
+  background: color-mix(in srgb, var(--line) 70%, transparent); }
+.quota-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--agent-color); }
+.quota-pace { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text, currentColor); opacity: .55; }
+.quota-pct { grid-area: pct; text-align: right; white-space: nowrap; font-size: 14px; font-variant-numeric: tabular-nums; }
+.quota-note { grid-area: note; font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+.quota-more { grid-area: info; align-self: start; position: relative; }
+.quota-more summary { list-style: none; cursor: pointer; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line);
+  display: grid; place-items: center; font: italic 700 11px/1 Georgia, serif; color: var(--muted); }
+.quota-more summary::-webkit-details-marker { display: none; }
+.quota-more[open] summary { color: var(--text, inherit); border-color: var(--muted); }
+.quota-more p { position: absolute; right: 0; top: 22px; z-index: 2; width: min(340px, 80vw); margin: 0; padding: 8px 10px;
+  font-size: 11px; line-height: 1.45; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / .12); }
+.quota-meter.is-high .quota-fill { background: #dc2626; }
+.quota-meter.is-high .quota-pct { color: #dc2626; }
+.quota-meter.is-soft .quota-fill { opacity: .55;
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / .35) 4px 7px); }
+.quota-meter.is-soft .quota-pct { color: var(--muted); }
+.quota-sub .quota-name { margin-left: 14px; font-weight: 600; }
+.quota-free { grid-column: bar / info; font-size: 11px; color: var(--muted); }
+@media (max-width: 560px) {
+  .quota-meter { grid-template-columns: minmax(0, 1fr) 76px 22px; grid-template-areas: "name pct info" "bar bar bar" "note note note"; row-gap: 5px; }
+  .quota-free { grid-column: 1 / -1; }
+}
 .room-row { border: 1px solid var(--line); border-left: 3px solid var(--agent-color); border-radius: 8px; padding: 12px 14px; background: var(--panel); }
 .room-detail { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
 .usage-settings { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
@@ -139,8 +163,6 @@ td.rank-name { white-space: normal; min-width: 0; word-break: break-word; }
   border-radius: 999px; padding: 4px 10px; background: transparent; color: var(--accent);
 }
 .add-subscription:hover, .add-subscription:focus-visible { background: var(--hover); }
-.quota-sub th { padding-left: 22px; font-weight: 600; }
-.quota-hint td { font-size: 11px; color: var(--muted); padding-top: 2px; padding-bottom: 8px; border-top: 0; }
 .agent-split { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 11px; color: var(--muted); }
 .agent-stat { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
 .agent-stat:first-of-type { margin-top: 10px; }

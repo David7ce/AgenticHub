@@ -41,6 +41,8 @@
       account_line: 'Account ({date}): {lifetime} lifetime · peak {peak}', detected: 'detected',
       room_hint: 'Claude and Codex: weekly. OpenCode Go: monthly; its daily cap is not measured here. Estimates are not account readings.',
       quota_usage: 'Usage', daily_cap_unmeasured: 'Daily cap: no account reading.',
+      more_info: 'More about this reading', pace: '{pct} of the period gone',
+      pace_over: 'ahead of pace', pace_under: 'within pace',
       scope: 'Subscriptions', plan_off: 'Not subscribed', no_subscriptions: 'No subscriptions selected.',
       billing_hint: 'OpenCode’s current ChatGPT OAuth connection is used to infer attribution for OpenAI history when billing metadata is missing.',
       model_recommendation: 'Quality for cost: start with DeepSeek V4.1 Flash on Go for routine coding (15/15 in the local benchmark). Try Sonnet on Claude or a Codex model you already pay for if the first pass fails. Pick by results per task, not token volume.',
@@ -125,6 +127,8 @@
       account_line: 'Cuenta ({date}): {lifetime} acumulados · pico {peak}', detected: 'detectado',
       room_hint: 'Claude y Codex: semanal. OpenCode Go: mensual; su máximo diario no se mide aquí. Las estimaciones no son lecturas de cuenta.',
       quota_usage: 'Uso', daily_cap_unmeasured: 'Límite diario: sin lectura de cuenta.',
+      more_info: 'Más sobre esta lectura', pace: '{pct} del periodo transcurrido',
+      pace_over: 'por encima del ritmo', pace_under: 'dentro del ritmo',
       scope: 'Suscripciones', plan_off: 'No tengo suscripción', no_subscriptions: 'No hay suscripciones seleccionadas.',
       billing_hint: 'La conexión actual de OpenCode por OAuth de ChatGPT se usa para inferir a qué plan pertenece el historial OpenAI cuando el registro no indica quién lo cubrió.',
       model_recommendation: 'Calidad-precio: empieza con DeepSeek V4.1 Flash en Go para código habitual (15/15 en el benchmark local). Si no resuelve la tarea, prueba Sonnet en Claude o un modelo de Codex que ya pagues. Compara resultados por tarea, no volumen de tokens.',
@@ -651,57 +655,74 @@
       }
       return '';
     };
-    const table = make('table', { class: 'quota-table' });
-    const thead = make('thead');
-    const head = make('tr');
-    head.append(...['scope', 'quota_usage'].map((k) => make('th', { scope: 'col' }, t(k))));
-    thead.append(head);
-    const body = make('tbody');
-    const nameCell = (agent, text) => make('th', { scope: 'row', class: 'quota-name', style: `--agent-color:${COLORS[agent]}` }, text);
-    // Zen belongs to OpenCode but has no allowance: a row of its own under Go.
+    // One compact row per subscription: name, a bar against the whole allowance (100 %),
+    // the percentage, and one short note. The tick on the bar is how much of the period has
+    // gone: a fill past the tick is spending faster than the period runs. Long hints fold
+    // into an (i) toggle instead of taking a row of their own.
+    const meters = make('ul', { class: 'quota-meters', role: 'list' });
+    const nameOf = (agent, text) => make('span', { class: 'quota-name', style: `--agent-color:${COLORS[agent]}` }, text);
+    const infoOf = (hint) => {
+      if (!hint) return null;
+      const more = make('details', { class: 'quota-more' });
+      more.append(make('summary', { 'aria-label': t('more_info'), title: t('more_info') }, 'i'), make('p', {}, hint));
+      return more;
+    };
+    // Zen belongs to OpenCode but has no allowance: a row of its own, without a bar.
     const zenRow = () => {
-      const zen = make('tr', { 'data-agent': 'zen', class: 'quota-sub' });
-      zen.append(nameCell('zen', agentName('zen')));
-      const cell = make('td');
-      cell.append(make('strong', { class: 'quota-value quota-old' }, '—'), make('span', { class: 'quota-note' }, t('zen_quota')));
-      zen.append(cell);
-      return zen;
+      const li = make('li', { class: 'quota-meter quota-sub', 'data-agent': 'zen' });
+      li.append(nameOf('zen', agentName('zen')), make('span', { class: 'quota-free' }, t('zen_quota')));
+      return li;
     };
     for (const agent of agents) {
-      const row = make('tr', { 'data-agent': agent });
-      row.append(nameCell(agent, scopeName(agent)));
-      for (const period of [quotaPeriod(agent)]) {
-        const r = windowOf(agent, period);
-        const expired = Date.parse(r?.resetsAt) <= now;
-        const old = now - Date.parse(r?.measuredAt) > 6 * 3600_000;
-        const measured = expired ? null : r?.pct;
-        const estimate = measured == null && !expired ? estimateOf(agent, period) : null;
-        const shown = measured ?? estimate?.pct;
-        const valueClass = old || estimate ? ' quota-old' : shown >= .8 ? ' quota-high' : '';
-        const reset = r?.resetsAt && fill(t('resets'), { date: stamp(r.resetsAt) });
-        const date = r?.measuredAt && fill(t('reading'), { date: stamp(r.measuredAt) });
-        const detail = expired ? t('reset_done') : old ? t('quota_old') : measured != null ? reset
-          : estimate ? estimate.note
-          : agent === 'codex' ? t('quota_not_reported') : t('quota_missing');
-        const cellNote = [t(period), detail].filter(Boolean).join(' · ');
-        const cell = make('td', { title: [r && t(`src_${r.source}`), date, reset].filter(Boolean).join(' · ') });
-        cell.append(make('strong', { class: `quota-value${valueClass}` }, estimate ? `≈ ${pctText(shown)}` : pctText(shown)));
-        if (cellNote) cell.append(make('span', { class: 'quota-note' }, cellNote));
-        row.append(cell);
+      const period = quotaPeriod(agent);
+      const r = windowOf(agent, period);
+      const expired = Date.parse(r?.resetsAt) <= now;
+      const old = now - Date.parse(r?.measuredAt) > 6 * 3600_000;
+      const measured = expired ? null : r?.pct;
+      const estimate = measured == null && !expired ? estimateOf(agent, period) : null;
+      const shown = measured ?? estimate?.pct;
+      const state = old || estimate ? 'soft' : shown >= .8 ? 'high' : 'ok';
+      const reset = r?.resetsAt && fill(t('resets'), { date: stamp(r.resetsAt) });
+      const date = r?.measuredAt && fill(t('reading'), { date: stamp(r.measuredAt) });
+      const detail = expired ? t('reset_done') : old ? t('quota_old') : measured != null ? reset
+        : estimate ? estimate.note
+        : agent === 'codex' ? t('quota_not_reported') : t('quota_missing');
+      const elapsed = periodElapsed(period, r?.resetsAt, now);
+      const pctLabel = Number.isFinite(shown) ? (estimate ? `≈ ${pctText(shown)}` : pctText(shown)) : '—';
+
+      const li = make('li', { class: `quota-meter is-${state}`, 'data-agent': agent,
+        title: [r && t(`src_${r.source}`), date, reset].filter(Boolean).join(' · ') });
+      const bar = make('span', {
+        class: 'quota-bar', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100',
+        'aria-label': `${scopeName(agent)} · ${t(period)}`,
+        style: `--agent-color:${COLORS[agent]}`,
+      });
+      if (Number.isFinite(shown)) {
+        bar.setAttribute('aria-valuenow', String(Math.round(shown * 100)));
+        bar.setAttribute('aria-valuetext', `${pctLabel} · ${detail}`);
+        bar.append(make('span', { class: 'quota-fill', style: `width:${Math.min(100, shown * 100)}%` }));
       }
-      body.append(row);
-      if (agent === 'opencode' && visible.includes('zen')) body.append(zenRow());
-      const hint = hintOf(agent);
-      if (hint) {
-        const tip = make('tr', { class: 'quota-hint' });
-        tip.append(make('td', { colspan: '2' }, hint));
-        body.append(tip);
+      if (elapsed != null) {
+        const paceText = fill(t('pace'), { pct: pctText(elapsed) });
+        bar.append(make('span', { class: 'quota-pace', style: `left:${elapsed * 100}%`, title: paceText }));
       }
+      const note = [t(period), detail].filter(Boolean).join(' · ');
+      const pace = elapsed != null && Number.isFinite(shown) && !estimate
+        ? (shown > elapsed ? t('pace_over') : t('pace_under')) : '';
+      li.append(
+        nameOf(agent, scopeName(agent)),
+        bar,
+        make('strong', { class: 'quota-pct' }, pctLabel),
+        make('span', { class: 'quota-note' }, [note, pace].filter(Boolean).join(' · ')),
+      );
+      const info = infoOf(hintOf(agent));
+      if (info) li.append(info);
+      meters.append(li);
+      if (agent === 'opencode' && visible.includes('zen')) meters.append(zenRow());
     }
     // Zen without Go (the 'zen' plan): OpenCode's only row, no Go meter above it.
-    if (!agents.includes('opencode') && visible.includes('zen')) body.append(zenRow());
-    table.append(thead, body);
-    list.replaceChildren(table);
+    if (!agents.includes('opencode') && visible.includes('zen')) meters.append(zenRow());
+    list.replaceChildren(meters);
   }
 
   const claudeLive = new Map();

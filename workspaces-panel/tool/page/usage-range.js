@@ -9,6 +9,23 @@ function quotaPeriod(agent) {
   return agent === 'opencode' ? 'month' : 'week';
 }
 
+/** Share of a quota period already gone (0..1), from its next reset: the pace mark on the
+ *  usage bar. A week is 7 days; a month runs from the same day one calendar month before
+ *  the reset. No reset, or one already past, gives null rather than a guessed mark. */
+function periodElapsed(period, resetsAt, now) {
+  const end = Date.parse(resetsAt);
+  if (!Number.isFinite(end) || end <= now) return null;
+  let start;
+  if (period === 'month') {
+    const d = new Date(end);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    start = d.getTime();
+  } else {
+    start = end - 7 * 86_400_000;
+  }
+  return Math.min(1, Math.max(0, (now - start) / (end - start)));
+}
+
 /** Model family is not billing evidence: e.g. Haiku running on Go belongs to Go. */
 function billingOf(row, openAiViaChatGpt) {
   const provider = /\(([^()]+)\)$/.exec(row.model ?? '')?.[1];
