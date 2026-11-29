@@ -4,6 +4,11 @@
 const RANGE_AGENTS = ['claude', 'opencode', 'codex', 'zen', 'other'];
 const RANGE_FIELDS = ['input_tokens', 'cache_write_tokens', 'cache_read_tokens', 'output_tokens', 'reasoning_tokens', 'unknown_tokens'];
 
+/** Account windows differ by subscription; never label Go's monthly allowance as weekly. */
+function quotaPeriod(agent) {
+  return agent === 'opencode' ? 'month' : 'week';
+}
+
 /** Model family is not billing evidence: e.g. Haiku running on Go belongs to Go. */
 function billingOf(row, openAiViaChatGpt) {
   const provider = /\(([^()]+)\)$/.exec(row.model ?? '')?.[1];

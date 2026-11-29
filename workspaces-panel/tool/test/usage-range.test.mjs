@@ -20,6 +20,13 @@ function load() {
 const tokens = { input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0, reasoning_tokens: 0, unknown_tokens: 0 };
 const r = (fields) => ({ ...tokens, project: 'p', model: 'm', ...fields });
 
+test('quota display uses the subscription-specific period', () => {
+  const c = load();
+  assert.equal(c.quotaPeriod('claude'), 'week');
+  assert.equal(c.quotaPeriod('codex'), 'week');
+  assert.equal(c.quotaPeriod('opencode'), 'month');
+});
+
 test('range_totals_include_rows_without_hour', () => {
   const c = load();
   const rows = [

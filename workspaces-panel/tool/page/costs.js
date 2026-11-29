@@ -39,7 +39,8 @@
       show_subscription: 'Show or hide {name}', zen_quota: 'No allowance · free or pay-as-you-go',
       peak_day: 'Peak day: {day} · {amount}', streak: 'Streak: {current} · best {longest}',
       account_line: 'Account ({date}): {lifetime} lifetime · peak {peak}', detected: 'detected',
-      room_hint: 'Provider figures, separate from local usage. Reading them does not spend quota.',
+      room_hint: 'Claude and Codex: weekly. OpenCode Go: monthly; its daily cap is not measured here. Estimates are not account readings.',
+      quota_usage: 'Usage', daily_cap_unmeasured: 'Daily cap: no account reading.',
       scope: 'Subscriptions', plan_off: 'Not subscribed', no_subscriptions: 'No subscriptions selected.',
       billing_hint: 'OpenCode’s current ChatGPT OAuth connection is used to infer attribution for OpenAI history when billing metadata is missing.',
       model_recommendation: 'Quality for cost: start with DeepSeek V4.1 Flash on Go for routine coding (15/15 in the local benchmark). Try Sonnet on Claude or a Codex model you already pay for if the first pass fails. Pick by results per task, not token volume.',
@@ -47,7 +48,7 @@
       go_usd: '≈ {amount} at base rates',
       inferred_use: '{amount} tentatively attributed from session metadata',
       quota_missing: 'No reading', quota_old: 'Old reading', quota_not_reported: 'Not reported', quota_na: 'Not part of the plan',
-      est_record: 'of your own record · estimate', est_go: 'local usage at base rates · estimate',
+      est_record: 'of your own record · estimate', est_go: 'last 30 days of local usage at base rates · estimate, not billing cycle',
       no_limits: 'No limits reading yet. Run: node workspaces-panel/tool/cli.mjs costs --write',
       limits_error: 'Codex/Go reading failed: {error}',
       src_measured: 'measured', src_estimated: 'estimated', src_record: 'own record', src_free: 'free',
@@ -122,7 +123,8 @@
       show_subscription: 'Mostrar u ocultar {name}', zen_quota: 'Sin cuota · gratis o pago por uso',
       peak_day: 'Día pico: {day} · {amount}', streak: 'Racha: {current} · máx. {longest}',
       account_line: 'Cuenta ({date}): {lifetime} acumulados · pico {peak}', detected: 'detectado',
-      room_hint: 'Datos del proveedor, separados del uso local. Consultarlos no consume cuota.',
+      room_hint: 'Claude y Codex: semanal. OpenCode Go: mensual; su máximo diario no se mide aquí. Las estimaciones no son lecturas de cuenta.',
+      quota_usage: 'Uso', daily_cap_unmeasured: 'Límite diario: sin lectura de cuenta.',
       scope: 'Suscripciones', plan_off: 'No tengo suscripción', no_subscriptions: 'No hay suscripciones seleccionadas.',
       billing_hint: 'La conexión actual de OpenCode por OAuth de ChatGPT se usa para inferir a qué plan pertenece el historial OpenAI cuando el registro no indica quién lo cubrió.',
       model_recommendation: 'Calidad-precio: empieza con DeepSeek V4.1 Flash en Go para código habitual (15/15 en el benchmark local). Si no resuelve la tarea, prueba Sonnet en Claude o un modelo de Codex que ya pagues. Compara resultados por tarea, no volumen de tokens.',
@@ -130,7 +132,7 @@
       go_usd: '≈ {amount} a tarifa base',
       inferred_use: '{amount} atribuidos provisionalmente según la sesión',
       quota_missing: 'Sin lectura', quota_old: 'Lectura antigua', quota_not_reported: 'No informado', quota_na: 'No aplica',
-      est_record: 'de tu récord · estimado', est_go: 'uso local a precio base · estimado',
+      est_record: 'de tu récord · estimado', est_go: 'últimos 30 días locales a precio base · estimado, no ciclo de facturación',
       no_limits: 'Aún no hay lectura de límites. Ejecuta: node workspaces-panel/tool/cli.mjs costs --write',
       limits_error: 'Falló la lectura de Codex/Go: {error}',
       src_measured: 'medido', src_estimated: 'estimado', src_record: 'tu récord', src_free: 'gratis',
@@ -623,14 +625,11 @@
       const live = agent === 'claude' ? claudeLive.get(period) : null;
       return live && (!saved?.measuredAt || Date.parse(live.measuredAt) >= Date.parse(saved.measuredAt)) ? live : saved;
     };
-    const hasCurrent = (agent) => ['week', 'month'].some((period) => Date.parse(windowOf(agent, period)?.resetsAt) > now);
+    const hasCurrent = (agent) => Date.parse(windowOf(agent, quotaPeriod(agent))?.resetsAt) > now;
     if (!agents.length && !visible.includes('zen')) {
       list.replaceChildren(make('p', { class: 'note' }, t('no_subscriptions')));
       return;
     }
-    const PERIODS = ['week', 'month'];
-    // Windows a plan does not have: Claude has 5 h and 7 days; Codex reports only its week.
-    const notInPlan = { claude: ['month'], codex: ['month'] };
     const go = goShare(VIEW.goLocal, VIEW.goModels, currentPlan('opencode') || 'go');
     // Without a measurement, show what the panel can estimate, never as a reading.
     const estimateOf = (agent, period) => {
@@ -645,7 +644,7 @@
     // One short hint under the row it belongs to, instead of a paragraph under the table.
     const hintOf = (agent) => {
       if (agent === 'claude' && !hasCurrent('claude')) return t('claude_setup');
-      if (agent === 'opencode' && !hasCurrent('opencode')) return t('go_manual');
+      if (agent === 'opencode') return [t('daily_cap_unmeasured'), !hasCurrent('opencode') && t('go_manual')].filter(Boolean).join(' ');
       if (agent === 'codex') {
         return [VIEW.limitsError && fill(t('limits_error'), { error: VIEW.limitsError }),
           VIEW.openAiViaChatGpt && t('billing_hint')].filter(Boolean).join(' ');
@@ -655,7 +654,7 @@
     const table = make('table', { class: 'quota-table' });
     const thead = make('thead');
     const head = make('tr');
-    head.append(...['scope', ...PERIODS].map((k) => make('th', { scope: 'col' }, t(k))));
+    head.append(...['scope', 'quota_usage'].map((k) => make('th', { scope: 'col' }, t(k))));
     thead.append(head);
     const body = make('tbody');
     const nameCell = (agent, text) => make('th', { scope: 'row', class: 'quota-name', style: `--agent-color:${COLORS[agent]}` }, text);
@@ -663,7 +662,7 @@
     const zenRow = () => {
       const zen = make('tr', { 'data-agent': 'zen', class: 'quota-sub' });
       zen.append(nameCell('zen', agentName('zen')));
-      const cell = make('td', { colspan: String(PERIODS.length) });
+      const cell = make('td');
       cell.append(make('strong', { class: 'quota-value quota-old' }, '—'), make('span', { class: 'quota-note' }, t('zen_quota')));
       zen.append(cell);
       return zen;
@@ -671,7 +670,7 @@
     for (const agent of agents) {
       const row = make('tr', { 'data-agent': agent });
       row.append(nameCell(agent, scopeName(agent)));
-      for (const period of PERIODS) {
+      for (const period of [quotaPeriod(agent)]) {
         const r = windowOf(agent, period);
         const expired = Date.parse(r?.resetsAt) <= now;
         const old = now - Date.parse(r?.measuredAt) > 6 * 3600_000;
@@ -681,10 +680,10 @@
         const valueClass = old || estimate ? ' quota-old' : shown >= .8 ? ' quota-high' : '';
         const reset = r?.resetsAt && fill(t('resets'), { date: stamp(r.resetsAt) });
         const date = r?.measuredAt && fill(t('reading'), { date: stamp(r.measuredAt) });
-        const cellNote = expired ? t('reset_done') : old ? t('quota_old') : measured != null ? reset
+        const detail = expired ? t('reset_done') : old ? t('quota_old') : measured != null ? reset
           : estimate ? estimate.note
-          : notInPlan[agent]?.includes(period) ? t('quota_na')
           : agent === 'codex' ? t('quota_not_reported') : t('quota_missing');
+        const cellNote = [t(period), detail].filter(Boolean).join(' · ');
         const cell = make('td', { title: [r && t(`src_${r.source}`), date, reset].filter(Boolean).join(' · ') });
         cell.append(make('strong', { class: `quota-value${valueClass}` }, estimate ? `≈ ${pctText(shown)}` : pctText(shown)));
         if (cellNote) cell.append(make('span', { class: 'quota-note' }, cellNote));
@@ -695,7 +694,7 @@
       const hint = hintOf(agent);
       if (hint) {
         const tip = make('tr', { class: 'quota-hint' });
-        tip.append(make('td', { colspan: String(PERIODS.length + 1) }, hint));
+        tip.append(make('td', { colspan: '2' }, hint));
         body.append(tip);
       }
     }
