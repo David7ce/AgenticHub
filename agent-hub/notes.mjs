@@ -11,6 +11,9 @@ const plain = (text) => text
   .trim();
 const fold = (text) => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
+// Only a date said to be a deadline is one: "vivo desde 2026-11-28" is not.
+const DEADLINE = /\b(?:antes del?|hasta(?: el)?|vence(?: el)?|cierre(?: el)?|fecha(?: límite)?)\s*:?\s+(\d{4}-\d{2}-\d{2})\b/i;
+
 /** Up to the first full stop that ends a sentence. */
 function firstSentence(text) {
   return /^(.*?[^\s.]\.)(?=\s+[\p{Lu}\d]|$)/u.exec(text)?.[1] ?? text;
@@ -58,7 +61,7 @@ export function parseRoadmap(markdown) {
       path,
       priority,
       summary: firstSentence(reason),
-      due: /\b\d{4}-\d{2}-\d{2}\b/.exec(reason)?.[0] ?? null,
+      due: DEADLINE.exec(reason)?.[1] ?? null,
       ownerSteps: items.filter((b) => /^[-*]\s+\*\*Dueño:\*\*/.test(b.text)).length,
       body: text,
     };

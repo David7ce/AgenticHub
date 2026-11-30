@@ -7,7 +7,7 @@ import test from 'node:test';
 
 import { collectAgentHubCoverage, collectClaudeUsage, collectCodexUsage, collectOpenCodeUsage, collectUsage, projectLabel } from '../usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, mergeOpenCodeAttribution, readCostLedger, splitExcluded, subscriptionHistory } from '../usage/ledger.mjs';
-import { summarizeUsage, renderCostsMarkdown, writeCostLedger } from '../usage/report.mjs';
+import { renderCostsMarkdown, writeCostLedger } from '../usage/report.mjs';
 import { renderCostsPage } from '../pages/build.mjs';
 
 const event = (sessionId, id, timestamp, cwd, usage, model = 'claude-opus-test') => JSON.stringify({
@@ -471,7 +471,6 @@ test('ledger read/write and markdown expose token categories, not paths or money
     assert.match(report, /Owner\/Repo/);
     assert.doesNotMatch(report, /\$[0-9]/);
     assert.doesNotMatch(report, /D:\\\\|C:\\\\Users/);
-    assert.equal(summarizeUsage(ledger).agents.find((row) => row.agent === 'claude').tokens.cache_read_tokens, 3);
     const page = renderCostsPage(ledger);
     assert.match(page, /dailyChart/);
     assert.match(page, /hourlyChart/);
@@ -482,16 +481,6 @@ test('ledger read/write and markdown expose token categories, not paths or money
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test('summary_work_tokens_match_page', () => {
-  const base = { date: '2026-11-23', hour: 1, project: 'p', model: 'm', input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0, reasoning_tokens: 0, unknown_tokens: 0 };
-  const ledger = { schemaVersion: 2, generatedAt: null, sources: {}, rows: [
-    { ...base, agent: 'claude', source: 'claude', input_tokens: 1, output_tokens: 2, cache_write_tokens: 3, unknown_tokens: 4, cache_read_tokens: 1000 },
-    { ...base, agent: 'opencode', source: 'opencode', output_tokens: 5 },
-  ] };
-  const agents = Object.fromEntries(summarizeUsage(ledger).agents.map((row) => [row.agent, row.work_tokens]));
-  assert.deepEqual(agents, { claude: 10, opencode: 5, codex: 0 });
 });
 
 test('reply-based OpenCode history is marked as timed per step', () => {

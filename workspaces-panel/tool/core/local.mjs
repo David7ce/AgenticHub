@@ -47,8 +47,6 @@ if (!AUTHORS.length) AUTHORS.push('local@localhost');
  * `authorName` in config.json overrides it.
  */
 export const AUTHOR = config.authorName || config.githubUser || 'local-user';
-/** `git log --author` takes a basic regex: escape it so an email matches literally. */
-export const authorPattern = (email) => email.replace(/[.*^$[\]\\]/g, '\\$&');
 /** Per-repo `owner` / `project` / `name` / `working` / `ignoreChanges` exceptions, keyed by folder name. */
 export const OVERRIDES = readLocalJson('overrides.json', {});
 /** Top-level folder -> user, `*` for any other; see local/README.md. */

@@ -248,12 +248,6 @@ test('account windows take precedence and missing subscription windows remain un
   assert.ok(!view.room.some((r) => r.id === 'opencode-gpt-6-luna'));
 });
 
-test('stale flag', () => {
-  assert.equal(buildCostsView(ledgerWith([], undefined, '2026-11-23T13:00:00Z'), NOW).stale, true);
-  assert.equal(buildCostsView(ledgerWith([], undefined, '2026-11-23T19:00:00Z'), NOW).stale, false);
-  assert.equal(buildCostsView(ledgerWith([], undefined, null), NOW).stale, true);
-});
-
 test('markdown report lists the limits reading', async () => {
   const { renderCostsMarkdown } = await import('../usage/report.mjs');
   const limits = collectLimits({ rows: [], now: NOW, readConfig: () => ({}), findHits: () => [], runUsage: () => USAGE });

@@ -72,7 +72,9 @@ test('items of no user show only when nothing is filtered; clones follow the use
   const show = (state) => [atlas, hub, clone, UNASSIGNED].map((item) => matchesFilter(state, item));
   assert.deepEqual(show(noFilter()), [true, true, true, true]);
   assert.deepEqual(show({ users: ['Ana'], project: '' }), [true, true, true, false]);
-  assert.deepEqual(show({ users: ['Ana'], project: WEB }), [true, false, true, false]);
+  assert.deepEqual(show({ users: ['Ana'], project: WEB }), [true, false, false, false], 'a project never brings the clones along');
+  assert.equal(matchesFilter({ users: ['Ana'], project: WEB }, clone, { byUser: true }), true, 'the clones view of Repositories');
+  assert.equal(matchesFilter({ users: ['Bea'], project: '' }, clone, { byUser: true }), false);
   assert.deepEqual(show({ users: ['Bea'], project: '' }), [false, false, false, false]);
 });
 

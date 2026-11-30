@@ -28,7 +28,8 @@ All readers share `agent-hub/notes.mjs`; the Markdown files stay the only source
   roadmap block, how to start it and its last journal lines. Part of the name is
   enough; an ambiguous one lists the options.
 - `hubctl search` covers the three notes; `hubctl doctor` warns about more than one P0
-  and about ISO dates (`2026-12-01`) that have passed.
+  and about deadlines that have passed, written as `antes del 2026-12-01`, `hasta`,
+  `vence` or `cierre` plus an ISO date.
 
 ## For a project repo
 

@@ -34,11 +34,12 @@ export function isFiltered(state) {
   return state.users.length > 0;
 }
 
-/** Items of no user show only without a filter. Reference clones follow the user alone. */
-export function matchesFilter(state, item) {
+/** Items of no user show only without a filter. `byUser` ignores the project: the clones
+ *  view of Repositories, whose rows belong to no project of the list. */
+export function matchesFilter(state, item, { byUser = false } = {}) {
   if (!isFiltered(state)) return true;
   if (!state.users.includes(item.user)) return false;
-  return !state.project || item.project === 'Git Clone' || filterKey(item) === state.project;
+  return byUser || !state.project || filterKey(item) === state.project;
 }
 
 /** `f=…` for the URL fragment; `f=*` says "everything" on purpose. */

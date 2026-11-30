@@ -174,8 +174,7 @@ one file.
   a copyable `sync` command and **Commits** (the branch total; hover for how many
   are yours). Clicking a period on the calendar narrows the table to the repos you
   committed to then and turns Commits into your commits in that period. The
-  branch shows next to the name only when it is not main/master. An AI card shows
-  work tokens per agent (the same numbers as the IA tab) and links to it;
+  branch shows next to the name only when it is not main/master.
   `?year=2026&granularity=week` still works; `?calendar=islamic-civil&year=1448&granularity=month&weekStart=monday`
   opens the annual heatmap with those preferences.
 - `dist/repos.json` — one object per repo. Other tools read it (the toolbox's
@@ -183,7 +182,7 @@ one file.
 
 | Field                              | Meaning                                                                                                                                                     |
 |------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `owner`                            | Top-level folder (minus `-user`); clones in `Git-clones/` belong to `githubUser` from `local/config.json`.                                                  |
+| `owner`                            | User: the `*-user` folder, or `local/users.json` for any other; clones in `Git-clones/` belong to `githubUser` from `local/config.json`.                                                  |
 | `project`                          | Folder under the owner, an override, or for clones `Git Fork` (own commits) / `Git Clone` (none), unless the upstream account matches one of your projects. |
 | `name`, `local`                    | Leaf folder name and absolute Windows path.                                                                                                                 |
 | `remote`, `webUrl`, `remoteHost`   | `origin` with credentials stripped, its web page and forge label (SSH aliases resolved).                                                                    |
@@ -209,8 +208,11 @@ one file.
     The visible page re-reads locally published figures once a minute: Claude from
     the status line and other providers when the regular refresh publishes new data.
     This does not query providers from the browser or start a service.
-  - **Calendar** of work tokens (day/week/month). The selection drives everything below; no selection = all history.
-  - Agent cards for the selection.
+  - **Period** (today, 7 days, 30 days, all), total and change against the equally long
+    stretch before it. The folded **calendar** picks any other day, week or month.
+  - Chart grouped by subscription, project (the six largest of all history keep their
+    colour; the rest go together) or user. A project in the table filters the page.
+  - Folded detail per subscription: peak day and streaks.
   - Codex account statistics, if supplied, are kept separate from local counters.
   - Daily bars split by the subscription that served the model, not the harness.
     OpenCode's response metadata supplies the provider and model where available;

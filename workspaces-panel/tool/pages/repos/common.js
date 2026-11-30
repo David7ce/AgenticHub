@@ -170,7 +170,6 @@ function makeIcons(rows, ownerIcons, projectIcons) {
 
 // Opened from disk: a private window may throw on every storage access.
 function stored(key) { try { return localStorage.getItem(key); } catch { return null; } }
-function store(key, value) { try { localStorage.setItem(key, value); } catch { /* ignore */ } }
 
 const $ = (id) => document.getElementById(id);
 

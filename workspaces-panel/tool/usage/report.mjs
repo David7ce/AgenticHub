@@ -6,7 +6,6 @@ import { PROJECTS_DIR } from '../core/paths.mjs';
 import { COST_LEDGER_PATH } from './ledger.mjs';
 import { DEFAULT_CACHE_WEIGHT, roomRows } from './limits.mjs';
 import { EMPTY_TOKENS, numeric, TOKEN_FIELDS } from './records.mjs';
-import { workTokens } from './rules.mjs';
 
 const COST_REPORT_PATH = join(PROJECTS_DIR, 'working', 'COSTS.md');
 
@@ -34,29 +33,6 @@ function groupRows(rows, keyFn) {
     total.sessions += numeric(row.sessions);
   }
   return [...groups.entries()].sort((a, b) => b[1].cache_read_tokens - a[1].cache_read_tokens || a[0].localeCompare(b[0]));
-}
-
-export function summarizeUsage(ledger) {
-  const totals = sumRows(ledger.rows);
-  const byAgent = new Map(['claude', 'opencode', 'codex'].map((agent) => [agent, { ...EMPTY_TOKENS() }]));
-  const dates = [];
-  let hourlyBuckets = 0;
-  let unknownHourBuckets = 0;
-  for (const row of ledger.rows) {
-    dates.push(row.date);
-    const agent = byAgent.get(row.agent);
-    if (agent) for (const field of TOKEN_FIELDS) agent[field] += numeric(row[field]);
-    if (Number.isInteger(row.hour)) hourlyBuckets += 1;
-    else unknownHourBuckets += 1;
-  }
-  return {
-    generatedAt: ledger.generatedAt,
-    latestDate: dates.filter(Boolean).sort().at(-1) ?? null,
-    totals,
-    agents: [...byAgent.entries()].map(([agent, tokens]) => ({ agent, tokens, work_tokens: workTokens(tokens) })),
-    hourlyBuckets,
-    unknownHourBuckets,
-  };
 }
 
 const number = (value) => new Intl.NumberFormat('es-ES').format(numeric(value));

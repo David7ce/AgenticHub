@@ -128,7 +128,7 @@ function initRepos(icons, selectedRange, filter) {
     visible = rows.filter((r) => {
       // Reference clones are hidden by default and the only rows shown when their filter is on.
       if ((r.project === CLONE) !== (view === 'clones')) return false;
-      if (!filter.matches(rowIdentity(r))) return false;
+      if (!filter.matches(rowIdentity(r), { byUser: r.project === CLONE })) return false;
       if (alert && !ALERTS[alert](r)) return false;
       if (view === 'working' && !r.working) return false;
       if (!query) return true;

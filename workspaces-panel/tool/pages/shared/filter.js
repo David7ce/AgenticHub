@@ -77,7 +77,7 @@ function createFilter({ root, catalog, onChange }) {
     paint,
     active: () => isFiltered(state),
     fragment: () => encodeFilter(state),
-    matches: (item) => matchesFilter(state, item),
+    matches: (item, options) => matchesFilter(state, item, options),
     /** Show one project of one user (a click on it in a table). */
     choose: (item) => change(withProject(catalog, { users: [item.user], project: '' }, filterKey(item))),
   };

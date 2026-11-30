@@ -254,8 +254,8 @@ export function checkHandoffFresh({ handoffMtimeMs, lastCommitMs, text = '', com
   return out;
 }
 
-// One P0 at a time, and a date that has gone by is work nobody closed. Only ISO
-// dates count: prose such as "lunes 30" cannot be read without guessing.
+// One P0 at a time, and a deadline that has gone by is work nobody closed. Only ISO
+// dates after "antes de", "hasta", "vence" or "cierre" count: "lunes 30" is a guess.
 export function checkRoadmap(text, today = new Date().toISOString().slice(0, 10)) {
   const projects = parseRoadmap(text);
   const out = [];
@@ -283,8 +283,7 @@ function handoffInputs(root, stateDir) {
     text: readFileSync(file, 'utf8'),
     // No commit resolver on purpose. This baton is cross-repo: most hashes in it
     // belong to the project repositories (each project has its own), so asking
-    // this repository's log about them warned on every single one. Existence is
-    // checked where it can be, in each project's own docs/agent/HANDOFF.md.
+    // this repository's log about them warned on every single one.
   };
 }
 

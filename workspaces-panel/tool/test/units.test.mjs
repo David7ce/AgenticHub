@@ -11,7 +11,7 @@ import vm from 'node:vm';
 
 import { commandRefresh, parseArgs } from '../cli.mjs';
 import { ACCOUNTS, buildAccounts, classifyCommit } from '../core/accounts.mjs';
-import { AUTHOR, authorPattern, readExclusions, readLocalJson } from '../core/local.mjs';
+import { AUTHOR, readExclusions, readLocalJson } from '../core/local.mjs';
 import { resolveRoot, toLocalPath, toWindowsPath } from '../core/paths.mjs';
 import { mapPool } from '../core/pool.mjs';
 import { resolveRemote, sanitizeRemote } from '../repos/remote.mjs';
@@ -281,14 +281,6 @@ test('renderPage: links ordered scripts and embeds data safely', () => {
   assert.match(html, /"toolDir":"D:\/t"/);
   assert.ok(!html.includes('"usageSummary"'));
   assert.match(html, /"days":\{"2026-11-19":2\}/);
-});
-
-test('authorPattern: an email matches git log --author literally', () => {
-  assert.equal(authorPattern('a.b@c.com'), 'a\\.b@c\\.com');
-  assert.equal(authorPattern('x+tag@y.io'), 'x+tag@y\\.io');   // + is literal in a basic regex
-  const re = new RegExp(authorPattern('a.b@c.com'));
-  assert.ok(re.test('A <a.b@c.com>'));
-  assert.ok(!re.test('A <aXb@c.com>'));
 });
 
 test('folder labels: friendly project names preserve owners and physical paths', () => {

@@ -253,4 +253,6 @@ test('the roadmap check warns about several P0 and past dates; today is not past
   assert.deepEqual(levels(block('A', 'P0 — antes del 2026-11-30.')), ['warn']);
   assert.deepEqual(levels(block('A', 'P0.') + block('B', 'P0.')), ['warn']);
   assert.deepEqual(levels(''), ['ok']);
+  for (const text of ['P2 — vivo desde 2026-11-28.', 'P2 — decidido el 2026-11-28, sin fecha.']) assert.deepEqual(levels(block('A', text)), ['ok'], text);
+  for (const text of ['P0 — vence 2026-11-30.', 'P0 — vence el **2026-11-30**.', 'P1 — vivo desde 2026-12-05, entregar hasta el 2026-11-30.', 'P0 — cierre: 2026-11-30.']) assert.deepEqual(levels(block('A', text)), ['warn'], text);
 });

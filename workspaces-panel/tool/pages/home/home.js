@@ -36,7 +36,7 @@ const HOME_COPY = {
   const isStale = () => Date.now() - Date.parse(HOME.generatedAtIso || '') > 6 * 3600_000;
 
   function paintRepos(t) {
-    const shown = HOME.repoRows.filter(filter.matches);
+    const shown = HOME.repoRows.filter((item) => filter.matches(item));
     const facts = ['dirty', 'ahead', 'noRemote'].map((view) => [view, shown.filter((r) => r[view]).length]).filter(([, n]) => n);
     $('repoFacts').replaceChildren(...(facts.length ? facts.map(([view, n]) => {
       const li = make('li', '');
@@ -51,7 +51,7 @@ const HOME_COPY = {
 
   function meter(item, t) {
     const locale = shellLang() === 'en' ? 'en-US' : 'es-ES';
-    const by = item.by.filter(filter.matches);
+    const by = item.by.filter((item) => filter.matches(item));
     const sum = (name) => shortTokens(by.reduce((total, group) => total + group[name], 0));
     const tokens = make('span', '', t.tokens.replace('{week}', sum('week')).replace('{total}', sum('total')));
     const name = [t.agents[item.agent] ?? item.agent, PLANS[item.agent]?.[item.plan] ?? item.plan].filter(Boolean).join(' · ');
