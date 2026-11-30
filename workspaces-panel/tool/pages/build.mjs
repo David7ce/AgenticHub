@@ -9,9 +9,10 @@ import { join } from 'node:path';
 import { buildCostsView } from '../usage/view.mjs';
 import { subscriptionHistory } from '../usage/ledger.mjs';
 import { buildCatalog, makeIdentify, repoIdentity } from '../core/identity.mjs';
-import { PROJECTS, USERS } from '../core/local.mjs';
+import { PROJECTS, USERS, HIDDEN_AGENTS } from '../core/local.mjs';
 import { DIST_DIR } from '../core/paths.mjs';
 import { CLAUDE_LIVE_PATH, claudeLiveScript, readClaudeUsage } from '../usage/subscription.mjs';
+import { visibleRows } from '../usage/rules.mjs';
 import { OWNER_ICONS, PROJECT_ICONS } from './repos/icons.mjs';
 import { INDEX_ROOT_HTML, renderHomePage, summarizeHome } from './home/home.mjs';
 import { readNotes } from './notes.mjs';
@@ -56,7 +57,7 @@ export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows =
     data: {
       CATALOG: catalog,
       LEDGER: { generatedAt: ledger.generatedAt, rows },
-      VIEW: buildCostsView(ledger, now),
+      VIEW: { ...buildCostsView(ledger, now), hiddenAgents: [...HIDDEN_AGENTS] },
     },
   });
 }
@@ -65,7 +66,9 @@ export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows =
 export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
   const identify = makeIdentify(rows, meta.root, USERS, PROJECTS);
-  const usageRows = subscriptionHistory(data).map((row) => ({ ...row, ...identify(row.project) }));
+  const history = subscriptionHistory(data);
+  const usageRows = visibleRows(history, HIDDEN_AGENTS, data.limits?.subscription?.openAiViaChatGpt === true)
+    .map((row) => ({ ...row, ...identify(row.project) }));
   const catalog = buildCatalog([...rows.map(repoIdentity), ...usageRows]);
   const html = renderPage(rows, days, meta, activity, catalog);
   const costsHtml = renderCostsPage(data, new Date(), { catalog, rows: usageRows });

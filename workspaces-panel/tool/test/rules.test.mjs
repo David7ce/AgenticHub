@@ -80,6 +80,17 @@ test('bills by provider rather than client or model name, and merges the same mo
   ]);
 });
 
+test('hidden agents leave the spend rows', () => {
+  const c = load();
+  const rows = [
+    r({ model: 'a (opencode)' }),
+    r({ model: 'b (opencode-go)' }),
+    r({ source: 'codex', model: 'c (openai)' }),
+  ];
+  assert.deepEqual(c.visibleRows(rows, ['zen'], false).map((row) => row.model), ['b (opencode-go)', 'c (openai)']);
+  assert.equal(c.visibleRows(rows, [], false), rows, 'an empty list returns the same rows');
+});
+
 test('ranking orders by work tokens with cache reads apart', () => {
   const c = load();
   const rows = [

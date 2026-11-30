@@ -5,7 +5,8 @@
   // Alphabetical by the name shown: ChatGPT / Codex, Claude, OpenCode.
   const SUBSCRIPTIONS = ['codex', 'claude', 'opencode'];
   // Groups with no plan or allowance: shown only when they have rows.
-  const UNPLANNED = ['zen', 'other'];
+  const HIDDEN = new Set(VIEW.hiddenAgents ?? []);
+  const UNPLANNED = ['zen', 'other'].filter((agent) => !HIDDEN.has(agent));
   const AGENTS = [...SUBSCRIPTIONS, ...UNPLANNED];
   const planChoice = Object.fromEntries(SUBSCRIPTIONS.map((agent) => [agent, readStored(`usage.plan.${agent}`)]));
   const detectedPlan = (agent) => VIEW.detectedPlans?.[agent];
@@ -16,7 +17,7 @@
   const currentPlan = (agent) => selectedPlan(agent) || configuredPlan(agent) || detectedPlan(agent) || null;
   const removed = (agent) => planChoice[agent] === 'off';
   // OpenCode is one subscription: 'zen' keeps only the free Zen group and drops Go.
-  const zenOnly = () => planChoice.opencode === 'zen';
+  const zenOnly = () => !HIDDEN.has('zen') && planChoice.opencode === 'zen';
   // Current subscriptions come from the plan the panel can detect; without one, recent
   // usage is the evidence (last 7 days, the same window the plans report).
   const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
@@ -304,6 +305,7 @@
     }
     const chosen = selectedPlan(agent);
     for (const id of Object.keys(PLANS[agent])) {
+      if (HIDDEN.has(id)) continue;
       const suffix = !chosen && id === detectedPlan(agent) ? ` · ${t('detected')}`
         : !chosen && id === configuredPlan(agent) ? ` · ${t('configured')}` : '';
       menu.append(menuItem(`${planLabel(agent, id)}${suffix}`, {
@@ -320,6 +322,7 @@
     for (const agent of missing) {
       menu.append(make('div', { class: 'chip-menu-group', role: 'presentation' }, agentName(agent)));
       for (const id of Object.keys(PLANS[agent])) {
+        if (HIDDEN.has(id)) continue;
         menu.append(menuItem(planLabel(agent, id), { onSelect: () => choosePlan(agent, id) }));
       }
     }

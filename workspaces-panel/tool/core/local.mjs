@@ -47,6 +47,9 @@ if (!AUTHORS.length) AUTHORS.push('local@localhost');
  * `authorName` in config.json overrides it.
  */
 export const AUTHOR = config.authorName || config.githubUser || 'local-user';
+/** Billing groups hidden from the spend pages (`hiddenAgents` in config.json), e.g. `["zen"]`. */
+export const HIDDEN_AGENTS = new Set((Array.isArray(config.hiddenAgents) ? config.hiddenAgents : [])
+  .map((agent) => String(agent ?? '').trim()).filter(Boolean));
 /** Per-repo `owner` / `project` / `name` / `working` / `ignoreChanges` exceptions, keyed by folder name. */
 export const OVERRIDES = readLocalJson('overrides.json', {});
 /** Top-level folder -> user, `*` for any other; see local/README.md. */

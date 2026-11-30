@@ -5,7 +5,7 @@ facts that only make sense on one machine:
 
 | File              | What it is                                                                   |
 |-------------------|------------------------------------------------------------------------------|
-| `config.json`     | The local GitHub user and the commit author the calendar counts.            |
+| `config.json`     | The local GitHub user, the commit author the calendar counts and optional hidden billing groups. |
 | `accounts.json`   | Other accounts to name on the page: `[{ "name": "…", "emails": ["…"] }]`.   |
 | `roots.json`      | Roadmap path prefixes → folders, e.g. `{ "code\\": "D:/Workspaces/code" }`. |
 | `icons.json`      | Pinned owner avatars that cannot be read from a remote, keyed by owner name. |
@@ -18,7 +18,7 @@ facts that only make sense on one machine:
 | `limits.json`     | Optional default subscription labels and Claude's local estimate settings.  |
 | `go-usage.json`   | Optional manual snapshot of the OpenCode Go subscription meters.           |
 | `codex-account.json` | Optional account-dashboard statistics. Not a limit or part of the local token ledger. |
-| `claude-usage.json` | Optional, generated Claude Code subscription snapshot, without transcript or account data. |
+| `claude-usage.json` | Optional Claude subscription snapshot: status line, or a reading written by hand. |
 
 A missing or empty file means "nothing set"; a file with broken JSON or the
 wrong shape stops the build with its name, instead of being silently ignored.
@@ -35,6 +35,11 @@ wrong shape stops the build with its name, instead of being silently ignored.
 `author` can also be an array, when you commit under more than one email
 (`"author": ["you@example.com", "you@work.example"]`): a commit by any of
 them counts. Matching is literal, not a regex.
+
+`hiddenAgents` hides a billing group from the spend pages, for example
+`{"hiddenAgents": ["zen"]}` removes the OpenCode Zen group without touching the
+ledger. Valid values are the groups the AI Usage page knows: `claude`,
+`opencode`, `codex`, `zen` and `other`.
 
 The environment wins over this file: `AGENTHUB_GITHUB_USER` and
 `AGENTHUB_AUTHOR` (comma-separated for several emails).
@@ -105,10 +110,20 @@ timestamps, but never adds them to token rows. `refresh` reads them again.
 
 Claude's `/usage` is interactive. Its documented status-line rate limits are
 shown when available; session cost may be copied as a number into the page's
-optional form. The same form accepts a numeric reading from any of the three
-clients. Manual readings remain in the current browser's local storage, do not
-change quota bars or totals, and can be removed individually. Do not paste
-credentials or conversation text.
+optional form. To record a window reading by hand, write
+`local/claude-usage.json` and run `refresh`:
+
+```json
+{
+  "measuredAt": "2026-11-30T13:10:00Z",
+  "windows": [{ "label": "week", "usedPercent": 26, "resetsAt": "2026-12-06T03:59:00Z" }]
+}
+```
+
+Labels are `week` and `5h`. The same form accepts a numeric reading from any of
+the three clients. Manual readings in the page remain in the current browser's
+local storage, do not change quota bars or totals, and can be removed
+individually. Do not paste credentials or conversation text.
 
 ## Subscription limits
 

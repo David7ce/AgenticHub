@@ -86,6 +86,12 @@ export function billingOf(row, openAiViaChatGpt) {
   return 'other';
 }
 
+/** Rows whose billing group is not hidden (local `hiddenAgents`). */
+export function visibleRows(rows, hidden, openAiViaChatGpt) {
+  const skip = new Set(hidden ?? []);
+  return skip.size ? (rows ?? []).filter((row) => !skip.has(billingOf(row, openAiViaChatGpt))) : rows;
+}
+
 /** Rows timed per step (message, call or reply); totals at a session start would pile a day into one hour. */
 export function hasStepHour(row) {
   if (!Number.isInteger(row.hour)) return false;
