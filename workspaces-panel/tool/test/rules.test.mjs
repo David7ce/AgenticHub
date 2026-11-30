@@ -217,3 +217,20 @@ test('only account readings count as a window; estimates come from the record, t
   assert.deepEqual(rules.quotaEstimate(view, 'opencode', 'month', 'go'), { pct: .2, kind: 'go' });
   assert.equal(rules.quotaEstimate(null, 'opencode', 'month', null), null);
 });
+
+test('a period compares with the equally long one before it, only if the history covers it', () => {
+  assert.deepEqual(rules.lastDaysRange('2026-12-01', 7), ['2026-11-25', '2026-12-01']);
+  assert.deepEqual(rules.lastDaysRange('2026-12-01', 1), ['2026-12-01', '2026-12-01']);
+  const rows = [r({ date: '2026-11-24', input_tokens: 10 }), r({ date: '2026-11-18', input_tokens: 10 }), r({ date: '2026-11-25', input_tokens: 30 })];
+  const week = ['2026-11-25', '2026-12-01'];
+  assert.equal(rules.periodChange(rows, week, '2026-11-18'), .5);
+  assert.equal(rules.periodChange(rows, week, '2026-11-19'), null, 'the earlier week is not whole');
+  assert.equal(rules.periodChange([rows[2]], week, '2026-11-01'), null, 'nothing to compare with');
+  assert.equal(rules.periodChange([rows[0]], week, '2026-11-01'), -1);
+  assert.equal(rules.periodChange(rows, null, '2026-11-01'), null);
+});
+
+test('project colours belong to the largest projects of all history', () => {
+  const rows = ['a', 'b', 'c'].map((project, i) => r({ user: 'u', project, date: '2026-11-01', input_tokens: i + 1 }));
+  assert.deepEqual(rules.topProjects([...rows, r({ project: '', date: '2026-11-01', input_tokens: 99 })], 2), ['["u","c"]', '["u","b"]']);
+});

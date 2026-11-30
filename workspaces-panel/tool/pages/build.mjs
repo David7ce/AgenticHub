@@ -49,7 +49,7 @@ export function renderPage(rows, days, meta, activity = null, catalog = []) {
 
 export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows = subscriptionHistory(ledger) } = {}) {
   return renderDocument(readPageAsset('usage/usage.html'), 'ia', {
-    page: [...FILTER_ASSETS, 'usage/usage.css', 'usage/rules.js', 'usage/usage.js'],
+    page: [...FILTER_ASSETS, 'usage/usage.css', 'usage/rules.js', 'usage/copy.js', 'usage/chart.js', 'usage/usage.js'],
     data: {
       CATALOG: catalog,
       LEDGER: { generatedAt: ledger.generatedAt, rows },

@@ -184,13 +184,38 @@ export function rankBy(rows, keyFn) {
   const groups = new Map();
   for (const row of rows) {
     const key = keyFn(row);
-    const g = groups.get(key) || { key, work: 0, cacheRead: 0 };
+    const g = groups.get(key) || { key, user: row.user, project: row.project, work: 0, cacheRead: 0 };
     g.work += workTokens(row);
     if (row.inferred) g.inferredWork = (g.inferredWork ?? 0) + workTokens(row);
     g.cacheRead += Number(row.cache_read_tokens) || 0;
     groups.set(key, g);
   }
   return [...groups.values()].sort((a, b) => b.work - a.work || String(a.key).localeCompare(String(b.key)));
+}
+
+/** The last `days` dates up to `today`, both inclusive. */
+export function lastDaysRange(today, days) {
+  return [new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10), today];
+}
+
+/**
+ * Change of work tokens against the equally long stretch just before: 0.5 is 50 % more.
+ * null when the history does not cover that stretch or nothing was used in it.
+ */
+export function periodChange(rows, range, firstDate) {
+  if (!range || !firstDate) return null;
+  const days = (Date.parse(range[1]) - Date.parse(range[0])) / 86_400_000 + 1;
+  const before = lastDaysRange(lastDaysRange(range[0], 2)[0], days);
+  if (firstDate > before[0]) return null;
+  const sum = (r) => inRange(rows, r).reduce((total, row) => total + workTokens(row), 0);
+  const previous = sum(before);
+  return previous ? sum(range) / previous - 1 : null;
+}
+
+/** The projects that get a colour of their own: the largest over all history, so it never moves. */
+export function topProjects(rows, count = 6) {
+  return rankBy(rows.filter((row) => row.user), (row) => JSON.stringify([row.user, row.project]))
+    .slice(0, count).map((group) => group.key);
 }
 
 /** `Web App › Atlas`; just the project when the repo has its name. */

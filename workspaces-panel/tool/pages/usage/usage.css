@@ -1,4 +1,4 @@
-/* costs.css — the IA page. The frame (reset, body, wrap, card, headings, note,
+/* usage.css — the IA page. The frame (reset, body, wrap, card, headings, note,
    section head, table wrapper) comes from base.css; this file only adds the
    charts, the agent cards and the tables of this page. */
 
@@ -8,17 +8,12 @@
   color: var(--ink); background: var(--panel);
 }
 
-/* Page intro and the primary usage summary. */
-.usage-hero { margin: 4px 0 16px; padding: 4px 2px 2px; }
-.usage-kicker { margin: 0 0 3px; color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.usage-hero h1 { margin: 0; font-size: clamp(25px, 4vw, 34px); line-height: 1.1; letter-spacing: -.035em; }
-.usage-lede { max-width: 680px; margin: 7px 0 0; color: var(--muted); font-size: 13px; }
-.usage-overview { border-top: 3px solid var(--accent); }
+/* The primary usage summary. */
 .overview-head { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 14px; }
 .overview-head h2 { margin: 0; }
 .overview-total { display: grid; justify-items: end; flex: none; }
 .overview-total strong { font-size: clamp(24px, 4vw, 34px); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
-.overview-total span { margin-top: 4px; color: var(--muted); font-size: 11px; }
+.overview-total > span { margin-top: 4px; color: var(--muted); font-size: 11px; }
 
 /* Agent cards: the card look plus the colour stripe on the left. */
 .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; }
@@ -30,9 +25,6 @@
 .agent-name { color: var(--muted); font-size: 12px; font-weight: 800; }
 .agent-value { margin-top: 8px; font-size: clamp(24px, 4vw, 32px); line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .agent-metric { margin-top: 5px; color: var(--muted); font-size: 11px; }
-.agent-secondary { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
-.agent-secondary span { color: var(--faint); font-size: 10px; }
-.agent-secondary b { display: block; color: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Charts */
 .chart-wrap { width: 100%; overflow-x: auto; }
@@ -45,7 +37,6 @@ svg.chart { display: block; width: 100%; min-width: 660px; height: 280px; overfl
 .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 14px; color: var(--muted); font-size: 11px; }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 9px; height: 9px; border-radius: 3px; background: var(--swatch); }
-.tooltip { fill: var(--ink); }
 
 /* Tables: numbers right, names left, no wrapping. */
 .table-wrap { border: 1px solid var(--line); }
@@ -89,21 +80,10 @@ footer { padding: 0 4px; color: var(--faint); font-size: 11px; }
   .quota-meter { grid-template-columns: minmax(0, 1fr) 76px 22px; grid-template-areas: "name pct info" "bar bar bar" "note note note"; row-gap: 5px; }
   .quota-free { grid-column: 1 / -1; }
 }
-.room-row { border: 1px solid var(--line); border-left: 3px solid var(--agent-color); border-radius: 8px; padding: 12px 14px; background: var(--panel); }
-.room-detail { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
-.usage-settings { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-.usage-settings summary { cursor: pointer; font-weight: 700; }
 .scope-field { border: 0; padding: 0; margin: 10px 0 0; }
 .scope-field legend { font-size: 12px; font-weight: 700; color: var(--muted); }
 .scope-toggles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
 .recommendation { margin-top: 12px; }
-.usage-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; align-items: center; }
-.usage-breakdown summary { cursor: pointer; font-weight: 800; }
-.usage-breakdown .table-wrap { margin-top: 8px; max-height: 22rem; }
-.usage-breakdown thead { position: sticky; top: 0; z-index: 1; }
-.usage-breakdown table { text-align: left; }
-.usage-breakdown td, .usage-breakdown th { text-align: left; }
-.usage-breakdown td span { display: block; white-space: nowrap; }
 
 /* who spends most */
 #spenders .table-wrap { margin-top: 12px; }
@@ -166,3 +146,23 @@ td.rank-name { white-space: normal; min-width: 0; word-break: break-word; }
 .agent-split { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 11px; color: var(--muted); }
 .agent-stat { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
 .agent-stat:first-of-type { margin-top: 10px; }
+
+/* Period buttons, chart options, and the fixed colours of the largest projects and the users. */
+.overview-head { flex-wrap: wrap; margin-bottom: 0; }
+.segmented { display: inline-flex; }
+.segmented button { padding: 5px 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
+.segmented button + button { margin-left: -1px; }
+.segmented button:first-child { border-radius: 6px 0 0 6px; }
+.segmented button:last-child { border-radius: 0 6px 6px 0; }
+.segmented button[aria-pressed="true"] { color: var(--panel); background: var(--accent); border-color: var(--accent); }
+.chart-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.usage-overview { overflow-x: visible; }
+:root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; }
+}
+:root[data-theme="dark"] { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; }
+.rank-pick { padding: 0; color: inherit; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; position: relative; }
+.rank-pick:hover, .rank-pick:focus-visible { color: var(--accent); text-decoration: underline; }
+#agentDetails > summary { cursor: pointer; font-weight: 600; }
+#agentDetails .agent-grid { margin-top: 12px; }

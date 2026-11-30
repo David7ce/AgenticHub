@@ -381,5 +381,5 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     tabStop?.focus();
   });
 
-  return { render, range, setDays(nextDays) { replaceDays(nextDays, yearEl.value); render(); } };
+  return { render, range, clear() { if (selection) select(null); }, setDays(nextDays) { replaceDays(nextDays, yearEl.value); render(); } };
 }

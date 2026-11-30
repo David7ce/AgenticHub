@@ -1,169 +1,6 @@
 // usage.js — offline daily and hourly usage charts for the local token ledger.
 
 (() => {
-  const COPY = {
-    en: {
-      usage_kicker: 'LOCAL ACTIVITY · ACCOUNT LIMITS',
-      no_project: 'No project',
-      usage_title: 'AI Usage',
-      usage_lede: 'Explore recorded work tokens, subscription limits and activity over time.',
-      overview_title: 'Usage at a glance',
-      period_all: 'All recorded history · calendar below filters totals and charts',
-      period_range: '{start} – {end} · totals and charts follow this selection',
-      agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode · Zen', other: 'Other / unassigned' },
-      cache_read_tokens: 'Cache read',
-      cache_write_tokens: 'Cache write',
-      input_tokens: 'Input',
-      output_tokens: 'Output',
-      reasoning_tokens: 'Reasoning',
-      unknown_tokens: 'Undisclosed total',
-      daily_title: 'Daily usage',
-      daily_hint: 'Grouped by subscription, not client. Hover over a bar to see its models.',
-      metric: 'Token category',
-      hourly_title: 'Hourly breakdown',
-      hour: 'Hour (UTC)',
-      no_data: 'No token records for this range.',
-      unknown_hour: 'Records without a recoverable hour',
-      unknown_note: 'These tokens are preserved in the daily ledger but are not assigned to an hour.',
-      generated: 'Snapshot generated {date}.',
-      source: 'Source coverage is shown in COSTS.md. Categories are kept separate because provider counters can overlap.',
-      work_tokens: 'Work tokens',
-      work_hint: 'input + output + cache writes',
-      data_at: 'Data at {date}',
-      stale: 'over 6 h old — run: node workspaces-panel/tool/cli.mjs refresh',
-      room_title: 'Account limits',
-      add_subscription: '+ Add subscription', remove_subscription: 'Remove {name}', plan_of: '{name} plan',
-      plan_menu: 'Plan', zen_plan: 'OpenCode Zen (free)',
-      show_subscription: 'Show or hide {name}', zen_quota: 'No allowance · free or pay-as-you-go',
-      peak_day: 'Peak day: {day} · {amount}', streak: 'Streak: {current} · best {longest}',
-      account_line: 'Account ({date}): {lifetime} lifetime · peak {peak}', detected: 'detected',
-      room_hint: 'Claude and Codex: weekly. OpenCode Go: monthly; its daily cap is not measured here. Estimates are not account readings. It covers the whole account: the filters do not change it.',
-      daily_cap_unmeasured: 'Daily cap: no account reading.',
-      more_info: 'More about this reading', pace: '{pct} of the period gone',
-      pace_over: 'ahead of pace', pace_under: 'within pace',
-      scope: 'Subscriptions', no_subscriptions: 'No subscriptions selected.',
-      billing_hint: 'OpenCode’s current ChatGPT OAuth connection is used to infer attribution for OpenAI history when billing metadata is missing.',
-      model_recommendation: 'Quality for cost: start with DeepSeek V4.1 Flash on Go for routine coding (15/15 in the local benchmark). Try Sonnet on Claude or a Codex model you already pay for if the first pass fails. Pick by results per task, not token volume.',
-      benchmark: 'Local benchmark',
-      go_usd: '≈ {amount} at base rates',
-      inferred_use: '{amount} tentatively attributed from session metadata',
-      quota_missing: 'No reading', quota_old: 'Old reading', quota_not_reported: 'Not reported',
-      est_record: 'of your own record · estimate', est_reference: 'of your reference · estimated', est_go: 'last 30 days of local usage at base rates · estimate, not billing cycle',
-      no_limits: 'No limits reading yet. Run: node workspaces-panel/tool/cli.mjs costs --write',
-      limits_error: 'Codex/Go reading failed: {error}',
-      src_measured: 'measured',
-      resets: 'resets {date}', reset_done: 'already reset',
-
-
-
-      week: 'Weekly', month: 'Monthly', '5h': '5 h',
-      automatic: 'Auto', unknown_plan: 'Not detected',
-      configured: 'Local setting',
-      src_manual: 'copied from console',
-      go_manual: 'OpenCode Go: copy the current percentages and resets from your Console to workspaces-panel/local/go-usage.json. No credentials needed.',
-      claude_setup: 'Claude figures are estimates against your own record. For a measured reading, open claude in a terminal and send one message: the VS Code extension does not run the status line.',
-      reading: 'Reading: {date}',
-
-
-
-
-
-
-
-
-
-
-
-
-      spend_title: 'Who spends most',
-      spend_hint: 'Local work tokens for the selected period and filters, not billed dollars. Cache reads are shown separately.',
-      cal_title: 'Local usage history', cal_year: '{total} recorded work tokens in {year}', cal_hint: '— charts use only the local records for this period.',
-      agent: 'Subscription', cache_read: 'Cache read',
-      projects: 'Projects', models: 'Models',
-      hourly_claude_note: 'Claude messages, Codex calls and OpenCode replies at their own hour; OpenCode session totals only have a start time and are left out.',
-    },
-    es: {
-      usage_kicker: 'ACTIVIDAD LOCAL · CUOTAS DE CUENTA',
-      no_project: 'Sin proyecto',
-      usage_title: 'Uso de IA',
-      usage_lede: 'Explora los tokens de trabajo registrados, las cuotas de suscripción y la actividad a lo largo del tiempo.',
-      overview_title: 'Resumen de uso',
-      period_all: 'Todo el historial registrado · el calendario filtra totales y gráficas',
-      period_range: '{start} – {end} · los totales y las gráficas siguen esta selección',
-      agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode · Zen', other: 'Otros / sin atribuir' },
-      cache_read_tokens: 'Lectura de caché',
-      cache_write_tokens: 'Escritura de caché',
-      input_tokens: 'Entrada',
-      output_tokens: 'Salida',
-      reasoning_tokens: 'Razonamiento',
-      unknown_tokens: 'Total sin desglose',
-      daily_title: 'Uso diario',
-      daily_hint: 'Agrupado por suscripción, no por cliente. Pasa el cursor por una barra para ver sus modelos.',
-      metric: 'Categoría de token',
-      hourly_title: 'Desglose por hora',
-      hour: 'Hora (UTC)',
-      no_data: 'No hay tokens registrados en este periodo.',
-      unknown_hour: 'Registros sin hora recuperable',
-      unknown_note: 'Se conservan en el ledger diario, pero no se asignan a una hora.',
-      generated: 'Snapshot generado {date}.',
-      source: 'La cobertura de fuentes está en COSTS.md. Las categorías se separan porque los contadores pueden solaparse.',
-      work_tokens: 'Tokens de trabajo',
-      work_hint: 'entrada + salida + escritura de caché',
-      data_at: 'Datos de {date}',
-      stale: 'más de 6 h de antigüedad — ejecuta: node workspaces-panel/tool/cli.mjs refresh',
-      room_title: 'Cuota de la cuenta',
-      add_subscription: '+ Añadir suscripción', remove_subscription: 'Quitar {name}', plan_of: 'Plan de {name}',
-      plan_menu: 'Plan', zen_plan: 'OpenCode Zen (gratis)',
-      show_subscription: 'Mostrar u ocultar {name}', zen_quota: 'Sin cuota · gratis o pago por uso',
-      peak_day: 'Día pico: {day} · {amount}', streak: 'Racha: {current} · máx. {longest}',
-      account_line: 'Cuenta ({date}): {lifetime} acumulados · pico {peak}', detected: 'detectado',
-      room_hint: 'Claude y Codex: semanal. OpenCode Go: mensual; su máximo diario no se mide aquí. Las estimaciones no son lecturas de cuenta. Es de toda la cuenta: los filtros no la cambian.',
-      daily_cap_unmeasured: 'Límite diario: sin lectura de cuenta.',
-      more_info: 'Más sobre esta lectura', pace: '{pct} del periodo transcurrido',
-      pace_over: 'por encima del ritmo', pace_under: 'dentro del ritmo',
-      scope: 'Suscripciones', no_subscriptions: 'No hay suscripciones seleccionadas.',
-      billing_hint: 'La conexión actual de OpenCode por OAuth de ChatGPT se usa para inferir a qué plan pertenece el historial OpenAI cuando el registro no indica quién lo cubrió.',
-      model_recommendation: 'Calidad-precio: empieza con DeepSeek V4.1 Flash en Go para código habitual (15/15 en el benchmark local). Si no resuelve la tarea, prueba Sonnet en Claude o un modelo de Codex que ya pagues. Compara resultados por tarea, no volumen de tokens.',
-      benchmark: 'Benchmark local',
-      go_usd: '≈ {amount} a tarifa base',
-      inferred_use: '{amount} atribuidos provisionalmente según la sesión',
-      quota_missing: 'Sin lectura', quota_old: 'Lectura antigua', quota_not_reported: 'No informado',
-      est_record: 'de tu récord · estimado', est_reference: 'de tu referencia · estimado', est_go: 'últimos 30 días locales a precio base · estimado, no ciclo de facturación',
-      no_limits: 'Aún no hay lectura de límites. Ejecuta: node workspaces-panel/tool/cli.mjs costs --write',
-      limits_error: 'Falló la lectura de Codex/Go: {error}',
-      src_measured: 'medido',
-      resets: 'se reinicia {date}', reset_done: 'ya se reinició',
-
-
-
-      week: 'Semanal', month: 'Mensual', '5h': '5 h',
-      automatic: 'Automático', unknown_plan: 'No detectado',
-      configured: 'Configuración local',
-      src_manual: 'copiado de consola',
-      go_manual: 'OpenCode Go: copia los porcentajes y reinicios vigentes de tu consola a workspaces-panel/local/go-usage.json. No hacen falta credenciales.',
-      claude_setup: 'Las cifras de Claude son estimaciones frente a tu propio récord. Para una lectura medida, abre claude en un terminal y envía un mensaje: la extensión de VS Code no ejecuta la barra de estado.',
-      reading: 'Lectura: {date}',
-
-
-
-
-
-
-
-
-
-
-
-
-      spend_title: 'Quién gasta más',
-      spend_hint: 'Tokens de trabajo locales del periodo y filtros elegidos, no dinero facturado. Las lecturas de caché van aparte.',
-      cal_title: 'Historial local de uso', cal_year: '{total} tokens de trabajo registrados en {year}', cal_hint: '— las gráficas solo usan los registros locales de este periodo.',
-      agent: 'Suscripción', cache_read: 'Lectura de caché',
-      projects: 'Proyectos', models: 'Modelos',
-      hourly_claude_note: 'Mensajes de Claude, llamadas de Codex y respuestas de OpenCode a su hora; los totales de sesión de OpenCode solo tienen el inicio y quedan fuera.',
-    },
-  };
-
   const COLORS = { claude: 'var(--claude)', opencode: 'var(--opencode)', codex: 'var(--codex)', zen: 'var(--zen)', other: 'var(--muted)' };
   // Alphabetical by the name shown: ChatGPT / Codex, Claude, OpenCode.
   const SUBSCRIPTIONS = ['codex', 'claude', 'opencode'];
@@ -199,8 +36,24 @@
     return rows.filter((row) => active.has(row.agent) && filter.matches(row));
   };
   const METRICS = ['work_tokens', 'cache_read_tokens', 'cache_write_tokens', 'input_tokens', 'output_tokens', 'reasoning_tokens', 'unknown_tokens'];
-  const state = { lang: shellLang(), metric: 'work_tokens', range: null };
+  const state = { lang: shellLang(), metric: 'work_tokens', by: 'agent', period: '7', range: null };
+  const today = () => new Date().toISOString().slice(0, 10);
   const rows = billedRows(LEDGER.rows ?? [], VIEW.openAiViaChatGpt);
+  const firstDate = rows.map((row) => row.date).filter(Boolean).sort()[0];
+  // Colours follow the entity: the largest projects of all history and the users keep theirs
+  // whatever the filter shows. Anything else is drawn together as the rest.
+  const projectKeys = topProjects(rows);
+  const userKeys = [...new Set(CATALOG.map((entry) => entry.user))];
+  const seriesKey = (row) => {
+    if (state.by === 'agent') return row.agent;
+    const key = state.by === 'user' ? row.user : JSON.stringify([row.user, row.project]);
+    return (state.by === 'user' ? userKeys : projectKeys).includes(key) ? key : 'rest';
+  };
+  const chartSeries = () => {
+    if (state.by === 'agent') return visibleAgents().map((agent) => ({ key: agent, name: scopeName(agent), color: COLORS[agent] }));
+    const named = state.by === 'user' ? userKeys.map((key) => [key, key]) : projectKeys.map((key) => [key, JSON.parse(key)[1]]);
+    return [...named.map(([key, name], i) => ({ key, name, color: `var(--series-${i + 1})` })), { key: 'rest', name: t('rest'), color: 'var(--muted)' }];
+  };
   const goPrices = new Map((VIEW.goModels ?? []).map((m) => [m.id, m]));
   const storedSet = (key) => {
     try { const items = JSON.parse(readStored(key)); return new Set(Array.isArray(items) ? items : []); }
@@ -208,7 +61,7 @@
   };
   const hiddenSubscriptions = storedSet('usage.hiddenSubscriptions');
   const $ = (id) => document.getElementById(id);
-  const t = (key) => COPY[state.lang][key];
+  const t = (key) => USAGE_COPY[state.lang][key];
   const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
   const format = (n) => formatNumber(n, state.lang);
   const usd = (n) => new Intl.NumberFormat(state.lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 }).format(n);
@@ -241,28 +94,47 @@
     return node;
   };
 
+  state.range = lastDaysRange(today(), 7);
   const filter = createFilter({ root: $('filters'), catalog: CATALOG, onChange: applyScope });
 
+  /** Amounts per series for each key, with the models behind every one for its tooltip. */
   function group(items, keyOf) {
     const out = new Map();
     for (const row of items) {
-      const key = keyOf(row);
-      if (!out.has(key)) out.set(key, { models: new Map(), goCosts: new Map(), inferred: new Map() });
-      const entry = out.get(key);
       const value = valueOf(row, state.metric);
-      entry[row.agent] = (entry[row.agent] ?? 0) + value;
-      const cost = goCost(row);
-      if (cost > 0) entry.goCosts.set(row.model, (entry.goCosts.get(row.model) ?? 0) + cost);
       if (!value) continue;
-      if (!entry.models.has(row.agent)) entry.models.set(row.agent, new Map());
-      const models = entry.models.get(row.agent);
-      models.set(row.model, (models.get(row.model) ?? 0) + value);
-      if (row.inferred) {
-        const id = modelScopeKey(row);
-        entry.inferred.set(id, (entry.inferred.get(id) ?? 0) + value);
-      }
+      const key = keyOf(row);
+      if (!out.has(key)) out.set(key, { models: new Map() });
+      const entry = out.get(key);
+      const series = seriesKey(row);
+      entry[series] = (entry[series] ?? 0) + value;
+      if (!entry.models.has(series)) entry.models.set(series, new Map());
+      const models = entry.models.get(series);
+      const id = modelScopeKey(row);
+      const model = models.get(id) ?? { agent: row.agent, name: row.model, value: 0, cost: 0, inferred: 0 };
+      model.value += value;
+      model.cost += goCost(row);
+      if (row.inferred) model.inferred += value;
+      models.set(id, model);
     }
     return out;
+  }
+
+  function drawColumns(svg, keys, byKey, { title, keyLabel, when }) {
+    const values = keys.map((key) => byKey.get(key) ?? {});
+    const series = chartSeries().filter(({ key }) => values.some((entry) => entry[key] > 0));
+    drawUsageChart(svg, {
+      keys, values, series, keyLabel, label: `${title} · ${t(state.metric)}`, emptyText: t('no_data'),
+      tip: (entry, key, item, value) => [
+        `${when(key)} · ${item.name} · ${t(state.metric)}: ${format(value)}`,
+        ...[...entry.models.get(item.key).values()].sort((a, b) => b.value - a.value).slice(0, 8).map((m) => [
+          `${state.by === 'agent' ? '' : `${agentName(m.agent)} · `}${m.name}: ${format(m.value)}`,
+          m.cost > 0 && fill(t('go_usd'), { amount: usd(m.cost) }),
+          m.inferred && fill(t('inferred_use'), { amount: format(m.inferred) }),
+        ].filter(Boolean).join(' · ')),
+      ].join('\n'),
+    });
+    return series;
   }
 
   function totalsByAgent(items) {
@@ -276,96 +148,11 @@
     return out;
   }
 
-  function agentName(agent) { return COPY[state.lang].agents[agent] || agent; }
-  function svgNode(tag, attrs, text) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  function drawChart(svg, keys, values, { daily }) {
-    const width = 960;
-    const height = 286;
-    const left = 66;
-    const right = 18;
-    const top = 18;
-    const bottom = 42;
-    const plotWidth = width - left - right;
-    const plotHeight = height - top - bottom;
-    svg.replaceChildren();
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    svg.setAttribute('class', 'chart');
-    svg.setAttribute('aria-label', `${daily ? t('daily_title') : t('hourly_title')} · ${t(state.metric)}`);
-    const maximum = Math.max(1, ...values.map((entry) => AGENTS.reduce((sum, agent) => sum + (entry[agent] || 0), 0)));
-    const axis = (value) => top + plotHeight - (value / maximum) * plotHeight;
-    for (let step = 0; step <= 4; step += 1) {
-      const value = maximum * step / 4;
-      const y = axis(value);
-      svg.append(svgNode('line', { x1: left, x2: width - right, y1: y, y2: y, class: 'grid-line' }));
-      svg.append(svgNode('text', { x: left - 9, y: y + 3, class: 'axis-label', 'text-anchor': 'end' }, short(value)));
-    }
-    if (!keys.length || !values.some((entry) => AGENTS.some((agent) => (entry[agent] || 0) > 0))) {
-      svg.append(svgNode('text', { x: width / 2, y: height / 2, class: 'axis-label', 'text-anchor': 'middle' }, t('no_data')));
-      return;
-    }
-    const slot = plotWidth / keys.length;
-    const bars = visibleAgents();
-    const labelFor = (entry, key, agent, value) => {
-      const when = daily ? dateLabel(key) : `${String(key).padStart(2, '0')}:00 UTC`;
-      const models = [...(entry.models?.get(agent) ?? [])].sort((a, b) => b[1] - a[1]);
-      const head = `${when} · ${scopeName(agent)} · ${t(state.metric)}: ${format(value)}`;
-      return [head, ...models.map(([name, n]) => {
-        const cost = agent === 'opencode' && entry.goCosts?.get(name);
-        const inferred = entry.inferred?.get(modelScopeKey({ agent, model: name }));
-        return [`${name}: ${format(n)}`, cost && fill(t('go_usd'), { amount: usd(cost) }),
-          inferred && fill(t('inferred_use'), { amount: format(inferred) })].filter(Boolean).join(' · ');
-      })].join('\n');
-    };
-    keys.forEach((key, index) => {
-      const entry = values[index];
-      const center = left + slot * index + slot / 2;
-      if (daily) {
-        const barWidth = Math.min(42, slot * .58);
-        let stacked = 0;
-        for (const agent of bars) {
-          const value = entry[agent] || 0;
-          if (!value) continue;
-          const y1 = axis(stacked + value);
-          const y2 = axis(stacked);
-          const tip = labelFor(entry, key, agent, value);
-          const rect = svgNode('rect', {
-            x: center - barWidth / 2, y: y1, width: barWidth, height: Math.max(1, y2 - y1),
-            fill: COLORS[agent], class: 'bar', tabindex: '0', 'aria-label': tip,
-          });
-          rect.append(svgNode('title', {}, tip));
-          svg.append(rect);
-          stacked += value;
-        }
-      } else {
-        const barWidth = Math.min(10, slot * .17);
-        bars.forEach((agent, agentIndex) => {
-          const value = entry[agent] || 0;
-          if (!value) return;
-          const x = center + (agentIndex - (bars.length - 1) / 2) * (barWidth + 2) - barWidth / 2;
-          const y = axis(value);
-          const tip = labelFor(entry, key, agent, value);
-          const rect = svgNode('rect', { x, y, width: barWidth, height: Math.max(1, top + plotHeight - y), fill: COLORS[agent], class: 'bar', tabindex: '0', 'aria-label': tip });
-          rect.append(svgNode('title', {}, tip));
-          svg.append(rect);
-        });
-      }
-      const label = daily ? key.slice(5) : String(key).padStart(2, '0');
-      const show = daily ? (keys.length <= 10 || index % Math.ceil(keys.length / 10) === 0) : (index % 2 === 0);
-      if (show) svg.append(svgNode('text', { x: center, y: height - 17, class: 'bar-label' }, label));
-    });
-  }
-
-  function paintLegend(target, agents = AGENTS) {
-    target.replaceChildren(...agents.map((agent) => {
+  function agentName(agent) { return USAGE_COPY[state.lang].agents[agent] || agent; }
+  function paintLegend(target, series) {
+    target.replaceChildren(...(series.length < 2 ? [] : series).map(({ name, color }) => {
       const item = make('span', { class: 'legend-item' });
-      item.append(make('i', { class: 'swatch', style: `--swatch:${COLORS[agent]}` }));
-      item.append(document.createTextNode(scopeName(agent)));
+      item.append(make('i', { class: 'swatch', style: `--swatch:${color}` }), document.createTextNode(name));
       return item;
     }));
   }
@@ -375,10 +162,13 @@
     const visible = visibleAgents();
     $('overviewTotal').replaceChildren(num(selected.reduce((sum, row) => sum + work(row), 0)));
     $('overviewMetric').textContent = t('work_tokens');
+    const change = periodChange(visibleRows(), state.range, firstDate);
+    $('overviewDelta').textContent = !state.range || state.period === '1' ? '' : change === null ? t('no_change')
+      : fill(t('change'), { pct: new Intl.NumberFormat(state.lang, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(change) });
+    for (const button of $('periods').children) button.setAttribute('aria-pressed', String(button.value === state.period));
     $('overviewPeriod').textContent = state.range
       ? fill(t('period_range'), { start: dateLabel(state.range[0]), end: dateLabel(state.range[1]) })
       : t('period_all');
-    const today = new Date().toISOString().slice(0, 10);
     const days = (n) => new Intl.NumberFormat(state.lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
     // OpenCode's card holds Go and Zen; the charts keep them apart because only Go spends the allowance.
     const cards = visible.filter((agent) => agent !== 'zen' || !visible.includes('opencode'));
@@ -401,7 +191,7 @@
         }
         card.append(split);
       }
-      const history = activityStats(visibleRows().filter((r) => members.includes(r.agent)), today);
+      const history = activityStats(visibleRows().filter((r) => members.includes(r.agent)), today());
       if (history) {
         card.append(make('p', { class: 'agent-stat' }, fill(t('peak_day'), { day: dateLabel(history.peakDay), amount: short(history.peakWork) })));
         card.append(make('p', { class: 'agent-stat' }, fill(t('streak'), { current: days(history.currentStreak), longest: days(history.longestStreak) })));
@@ -587,8 +377,6 @@
 
   function applyScope() {
     paintRoom();
-    paintLegend($('dailyLegend'), visibleAgents());
-    paintLegend($('hourlyLegend'), visibleAgents());
     calendar.setDays(dailyWork(visibleRows()));
     paintRange();
   }
@@ -735,7 +523,7 @@
     }
   }
 
-  function rankTable(target, label, entries, { nameOf = (e) => e.key, colorOf = () => 'var(--muted)' } = {}) {
+  function rankTable(target, label, entries, { nameOf = (e) => e.key, colorOf = () => 'var(--muted)', onPick = null } = {}) {
     const table = make('table');
     const head = make('tr');
     head.append(make('th', {}, label));
@@ -749,7 +537,11 @@
       const tr = make('tr');
       const name = make('td', { class: 'rank-name' });
       name.append(make('span', { class: 'rank-bar', style: `width:${(e.work / max) * 100}%;--agent-color:${colorOf(e)}` }));
-      name.append(make('span', {}, nameOf(e)));
+      if (onPick && e.user) {
+        const pick = make('button', { type: 'button', class: 'rank-pick', title: fill(t('pick'), { name: e.project }) }, nameOf(e));
+        pick.onclick = () => onPick(e);
+        name.append(pick);
+      } else name.append(make('span', {}, nameOf(e)));
       tr.append(name);
       const w = make('td'); w.append(num(e.work));
       if (e.inferredWork) w.append(make('span', { title: fill(t('inferred_use'), { amount: format(e.inferredWork) }) }, ' ≈'));
@@ -765,7 +557,7 @@
     const visible = visibleRows();
     const period = breakdown(visible, state.range);
     rankTable($('spendAgents'), t('agent'), period.agents, { nameOf: (e) => scopeName(e.key), colorOf: (e) => COLORS[e.key] || 'var(--muted)' });
-    rankTable($('spendProjects'), t('projects'), period.projects, { nameOf: (e) => e.key || t('no_project') });
+    rankTable($('spendProjects'), t('projects'), period.projects, { nameOf: (e) => e.key || t('no_project'), onPick: (e) => filter.choose(e) });
     rankTable($('spendModels'), t('models'), period.models, { nameOf: (e) => {
       const [agent, ...model] = e.key.split(' · ');
       return `${scopeName(agent)} · ${model.join(' · ')}`;
@@ -783,9 +575,9 @@
 
   function paintDaily() {
     const byDay = group(inRange(visibleRows(), state.range), (row) => row.date);
-    const days = rangeDays(byDay);
-    const values = days.map((day) => byDay.get(day) || {});
-    drawChart($('dailyChart'), days, values, { daily: true });
+    paintLegend($('dailyLegend'), drawColumns($('dailyChart'), rangeDays(byDay), byDay, {
+      title: t('daily_title'), keyLabel: (key) => key.slice(5), when: dateLabel,
+    }));
   }
 
   function paintHourly() {
@@ -795,12 +587,13 @@
     const selected = dayRows.filter(hasStepHour);
     const byHour = group(selected, (row) => row.hour);
     const hours = Array.from({ length: 24 }, (_, hour) => hour);
-    const values = hours.map((hour) => byHour.get(hour) || {});
-    drawChart($('hourlyChart'), hours, values, { daily: false });
+    const label = (hour) => `${String(hour).padStart(2, '0')}:00`;
+    paintLegend($('hourlyLegend'), drawColumns($('hourlyChart'), hours, byHour, {
+      title: t('hourly_title'), keyLabel: (hour) => label(hour).slice(0, 2), when: (hour) => `${label(hour)} UTC`,
+    }));
 
-    const unknown = group(dayRows.filter((row) => row.source === 'claude-code' && !Number.isInteger(row.hour)), (row) => row.date);
-    const unknownValues = unknown.get(day) || {};
-    const unknownTotal = Object.values(unknownValues).reduce((sum, value) => sum + (Number(value) || 0), 0);
+    const unknownTotal = dayRows.filter((row) => row.source === 'claude-code' && !Number.isInteger(row.hour))
+      .reduce((sum, row) => sum + valueOf(row, state.metric), 0);
     const hasUnknown = unknownTotal > 0;
     const unknownLine = $('unknownHour');
     unknownLine.hidden = !hasUnknown;
@@ -810,10 +603,7 @@
   }
 
   function translate() {
-    const copy = COPY[state.lang];
-    $('usageKicker').textContent = copy.usage_kicker;
-    $('usageTitle').textContent = copy.usage_title;
-    $('usageLede').textContent = copy.usage_lede;
+    const copy = USAGE_COPY[state.lang];
     $('overviewTitle').textContent = copy.overview_title;
     $('dailyTitle').textContent = copy.daily_title;
     $('dailyHint').textContent = copy.daily_hint;
@@ -831,6 +621,16 @@
     paintScope();
     $('dailyChart').setAttribute('aria-label', copy.daily_title);
     $('hourlyChart').setAttribute('aria-label', copy.hourly_title);
+    $('agentsTitle').textContent = copy.agents_title;
+    $('byLabel').textContent = copy.by;
+    $('by').replaceChildren(...['agent', 'project', 'user'].map((by) => make('option', { value: by }, copy[`by_${by}`])));
+    $('by').value = state.by;
+    $('periods').setAttribute('aria-label', copy.period);
+    $('periods').replaceChildren(...['1', '7', '30', 'all'].map((period) => {
+      const button = make('button', { type: 'button', value: period }, copy.periods[period]);
+      button.onclick = () => choosePeriod(period);
+      return button;
+    }));
     const metricSelect = $('metric');
     const currentMetric = state.metric;
     metricSelect.replaceChildren(...METRICS.map((metric) => make('option', { value: metric }, copy[metric])));
@@ -863,9 +663,23 @@
     titleText: () => t('cal_title'),
     yearText: (total, year) => fill(t('cal_year'), { total: `<b>${short(total)}</b>`, year }),
     hintText: () => t('cal_hint'),
-    onSelect: (range) => { state.range = range; paintRange(); },
+    onSelect: (range) => {
+      // The calendar also reports an empty selection when its days change: the period stays.
+      if (!range && state.period) return;
+      // A block of the calendar replaces the period; letting go of it shows everything.
+      state.range = range;
+      state.period = range ? null : 'all';
+      paintRange();
+    },
     storageKey: 'usageCalendar',
   });
+  function choosePeriod(period) {
+    calendar.clear();
+    state.period = period;
+    state.range = period === 'all' ? null : lastDaysRange(today(), Number(period));
+    paintRange();
+  }
+  $('by').addEventListener('change', () => { state.by = $('by').value; paintRange(); });
   $('metric').addEventListener('change', () => { state.metric = $('metric').value; paintRange(); });
   document.addEventListener('click', (event) => {
     if (!openMenu || openMenu.menu.contains(event.target) || openMenu.button.contains(event.target)) return;

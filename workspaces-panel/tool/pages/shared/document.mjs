@@ -35,7 +35,7 @@ export const ASSETS_DIRNAME = 'shared';
 export const PAGE_ASSETS = [
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
-  'usage/usage.css', 'usage/rules.js', 'usage/usage.js',
+  'usage/usage.css', 'usage/rules.js', 'usage/copy.js', 'usage/chart.js', 'usage/usage.js',
   'notes/notes.css', 'notes/notes.js', 'notes/roadmap-editor.css', 'notes/roadmap-editor.js', 'md-browser.js', 'filter-state.js',
 ];
 const PAGE_URL = new URL('../', import.meta.url);

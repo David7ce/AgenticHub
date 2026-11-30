@@ -477,7 +477,7 @@ test('ledger read/write and markdown expose token categories, not paths or money
     assert.match(page, /hourlyChart/);
     assert.match(page, /"hour":10/);
     assert.match(page, /2026-11-03/);
-    assert.equal((page.match(/<\/script>/g) || []).length, 8, 'shared scripts, two filter and two page scripts and the data block');
+    assert.equal((page.match(/<\/script>/g) || []).length, 10, 'shared scripts, two filter and four page scripts and the data block');
     assert.doesNotMatch(page, /\/\*COSTS_(?:DATA|SCRIPT|STYLES)\*\//);
   } finally {
     rmSync(dir, { recursive: true, force: true });

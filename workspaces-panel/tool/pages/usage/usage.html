@@ -11,20 +11,14 @@
   <main class="wrap">
     <!--SHELL-->
 
-    <header class="usage-hero" aria-labelledby="usageTitle">
-      <p class="usage-kicker" id="usageKicker"></p>
-      <h1 id="usageTitle"></h1>
-      <p class="usage-lede" id="usageLede"></p>
-    </header>
-
     <div id="filters"></div>
 
     <section class="card usage-overview" aria-labelledby="overviewTitle">
       <div class="overview-head">
         <div><h2 id="overviewTitle"></h2><p class="note" id="overviewPeriod" aria-live="polite"></p></div>
-        <div class="overview-total"><strong id="overviewTotal"></strong><span id="overviewMetric"></span></div>
+        <div class="segmented" id="periods" role="group"></div>
+        <div class="overview-total"><strong id="overviewTotal"></strong><span id="overviewMetric"></span><span id="overviewDelta"></span></div>
       </div>
-      <section class="agent-grid" id="agents" aria-labelledby="overviewTitle"></section>
     </section>
 
     <section class="card" id="room">
@@ -36,14 +30,13 @@
       <p class="note" id="roomNote" hidden></p>
     </section>
 
-    <details class="card cal" id="usageCalendar" open>
-<!--CALENDAR-->
-    </details>
-
     <section class="card" id="dailyCard">
       <div class="section-head">
         <div><h2 id="dailyTitle"></h2><p class="note" id="dailyHint"></p></div>
-        <label class="filter"><span id="metricLabel"></span><select id="metric"></select></label>
+        <div class="chart-options">
+          <label class="filter"><span id="byLabel"></span><select id="by"></select></label>
+          <label class="filter"><span id="metricLabel"></span><select id="metric"></select></label>
+        </div>
       </div>
       <div class="chart-wrap"><svg id="dailyChart" role="img"></svg></div>
       <div class="legend" id="dailyLegend"></div>
@@ -69,6 +62,15 @@
       </div>
       <p class="note recommendation" id="modelRecommendation"></p>
     </section>
+
+    <details class="card" id="agentDetails">
+      <summary id="agentsTitle"></summary>
+      <section class="agent-grid" id="agents" aria-labelledby="agentsTitle"></section>
+    </details>
+
+    <details class="card cal" id="usageCalendar">
+<!--CALENDAR-->
+    </details>
 
     <footer id="footer"></footer>
   </main>
