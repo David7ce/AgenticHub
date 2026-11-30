@@ -9,6 +9,7 @@ import { collectUsage } from './usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, readCostLedger, splitExcluded } from './usage/ledger.mjs';
 import { writeCostLedger } from './usage/report.mjs';
 import { limitsForRun } from './usage/limits.mjs';
+import { nativeSnapshots, queryCodexActivity, readOpenCodeStats } from './usage/native.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
 import { DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
@@ -150,7 +151,10 @@ async function commandCosts(options) {
     console.log('dry-run; add --write to update working/costs.json and working/COSTS.md');
     return 0;
   }
-  const goModels = await readGoModels();
+  const [goModels, codexActivity] = await Promise.all([readGoModels(), queryCodexActivity()]);
+  ledger.limits.native = nativeSnapshots({
+    codex: codexActivity, opencode: readOpenCodeStats(), previous: previous?.limits?.native,
+  });
   ledger.limits.subscription = {
     goManual: readGoUsage(),
     goModels: goModels.length ? goModels : previous?.limits?.subscription?.goModels ?? [],

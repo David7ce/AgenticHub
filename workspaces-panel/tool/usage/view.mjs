@@ -16,6 +16,11 @@ export function buildCostsView(ledger, now = new Date()) {
     goLocal: estimateGoLocal(subscriptionHistory(joinExcluded(ledger)), goModels, now),
     openAiViaChatGpt: ledger?.limits?.subscription?.openAiViaChatGpt === true,
     codexAccount: ledger?.limits?.subscription?.codexAccount ?? null,
+    native: {
+      codex: ledger?.limits?.native?.codex ?? null,
+      opencode: ledger?.limits?.native?.opencode ?? null,
+      claude: ledger?.limits?.subscription?.claude ?? null,
+    },
     detectedPlans: {
       codex: ledger?.limits?.codex?.plan ?? null,
     },

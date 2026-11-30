@@ -74,6 +74,23 @@ Related settings live in the environment, not here:
 | `AGENTHUB_GITHUB_USER`    | Owner given to repos that have no owner folder.         |
 | `AGENTHUB_AUTHOR`         | Author whose commits the calendar counts.               |
 
+## Native client readings
+
+The AI Usage page shows Codex account `/usage` activity and OpenCode's own
+`stats --days 30 --cost --models --json` as separate comparisons. Codex account
+activity uses the existing signed-in app-server, with no token copied into the
+panel; if unsupported or unavailable, the last reading is labelled cached.
+OpenCode's reported cost is the client's local figure, not a bill or a measured
+subscription allowance. The private ledger stores sanitized snapshots with their
+timestamps, but never adds them to token rows. `refresh` reads them again.
+
+Claude's `/usage` is interactive. Its documented status-line rate limits are
+shown when available; session cost may be copied as a number into the page's
+optional form. The same form accepts a numeric reading from any of the three
+clients. Manual readings remain in the current browser's local storage, do not
+change quota bars or totals, and can be removed individually. Do not paste
+credentials or conversation text.
+
 ## Subscription limits
 
 Use the **AI Usage** subscription chips to change a plan, remove one (×) or add one (**+ Add subscription**) in the browser, or set local defaults

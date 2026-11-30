@@ -129,6 +129,13 @@ With `--write`, it also stores a **limits reading** (`ledger.limits`):
   Go models show reference allowances on their toggles and estimated USD at base
   token rates in the chart tooltip (lowest listed cache-write tariff when TTL is unknown).
   These are not the subscription price or independent budgets per model.
+- The AI Usage page also has **Client usage readings**: account-wide Codex
+  `/usage` activity from the experimental app-server `account/usage/read`, and
+  OpenCode's local `stats` totals for the last 30 days. They are snapshots with
+  timestamps, not extra ledger rows or billed totals; cached readings are marked.
+  Claude limits still come from its optional status line. A small optional form
+  stores manually copied numeric readings only in the browser, separately from
+  charts and quotas. No prompts or credentials are stored in these snapshots.
 - Claude Code can supply measured 5 h / weekly limits through its status line
   (see [local setup](local/README.md#subscription-limits)). No subscription
   monthly limit is assumed for Claude or Codex when the provider doesn't report one.

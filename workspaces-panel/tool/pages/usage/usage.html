@@ -28,6 +28,21 @@
       <fieldset class="scope-field"><legend id="scopeLabel"></legend><div class="scope-toggles" id="scope"></div></fieldset>
       <div id="roomList"></div>
       <p class="note" id="roomNote" hidden></p>
+      <details class="native-readings" id="nativeReadings">
+        <summary id="nativeTitle"></summary>
+        <p class="note" id="nativeHint"></p>
+        <div class="native-list" id="nativeList"></div>
+        <form id="nativeManualForm" class="native-form">
+          <label><span id="nativeAgentLabel"></span><select id="nativeAgent"></select></label>
+          <label><span id="nativeMetricLabel"></span><select id="nativeMetric"></select></label>
+          <label><span id="nativePeriodLabel"></span><select id="nativePeriod"></select></label>
+          <label><span id="nativeValueLabel"></span><input id="nativeValue" type="number" min="0" step="any" required></label>
+          <button type="submit" id="nativeSave"></button>
+        </form>
+        <p class="note" id="nativeManualHint"></p>
+        <p class="note" id="nativeMessage" role="status" aria-live="polite"></p>
+        <ul class="native-manual-list" id="nativeManualList"></ul>
+      </details>
     </section>
 
     <section class="card" id="dailyCard">

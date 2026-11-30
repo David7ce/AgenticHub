@@ -89,6 +89,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const quotaTemp = `${quotaPath}.${process.pid}.tmp`;
   const quota = {
     generatedAt: data.limits?.measuredAt ?? null,
+    native: data.limits?.native ?? null,
     rows: buildCostsView(data).room.filter((r) => r.agent !== 'claude'
       && ['measured', 'manual'].includes(r.source) && ['week', 'month'].includes(r.label)),
   };
