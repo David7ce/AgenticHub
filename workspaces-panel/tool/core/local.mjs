@@ -51,6 +51,15 @@ export const AUTHOR = config.authorName || config.githubUser || 'local-user';
 export const OVERRIDES = readLocalJson('overrides.json', {});
 /** Top-level folder -> user, `*` for any other; see local/README.md. */
 export const USERS = readLocalJson('users.json', {});
+/**
+ * Folder path -> project (`local/projects.json`), applied to repo and usage
+ * labels. Keys are root-relative folder paths, lowercased here; the longest
+ * matching prefix wins. A per-repo `overrides.json` `project` still wins for
+ * repos. See local/README.md.
+ */
+export const PROJECTS = Object.fromEntries(Object.entries(readLocalJson('projects.json', {}))
+  .map(([path, project]) => [String(path).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase(), String(project)])
+  .filter(([path]) => path));
 /** Pinned owner avatars, keyed by normalised owner name. */
 export const OWNER_ICON_PINS = readLocalJson('icons.json', {});
 

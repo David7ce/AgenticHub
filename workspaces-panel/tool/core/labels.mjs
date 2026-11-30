@@ -33,12 +33,18 @@ export function userOf(folder, users = {}) {
 }
 
 /** Owners keep their account spelling; projects use human-readable labels. */
-export function folderLabels(parts, users = {}) {
+export function folderLabels(parts, users = {}, projects = {}) {
   const first = parts[0] ?? '';
+  const owner = userOf(first, users);
+  // An explicit folder -> project mapping wins; the longest prefix decides.
+  const path = parts.join('/').toLowerCase();
+  const prefix = Object.keys(projects)
+    .filter((key) => key && (path === key || path.startsWith(`${key}/`)))
+    .sort((a, b) => b.length - a.length)[0];
+  if (prefix) return { owner: owner || first, project: projects[prefix] };
   const folders = parts.length >= 3 ? parts.slice(1, -1) : [];
   if (folders.length > 1 && /-code$/i.test(folders[0])) folders.shift();
   const project = displayLabel(folders.map((folder) => /^website-/i.test(folder) ? 'Website' : folder).join('/'));
-  const owner = userOf(first, users);
   // A folder assigned to a user is, in turn, the project of what hangs directly from it.
   const own = owner && !/[-_]user$/i.test(first) ? displayLabel(first) : '';
   return { owner: owner || first, project: project || own };

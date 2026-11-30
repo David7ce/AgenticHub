@@ -10,6 +10,7 @@ facts that only make sense on one machine:
 | `roots.json`      | Roadmap path prefixes → folders, e.g. `{ "code\\": "D:/Workspaces/code" }`. |
 | `icons.json`      | Pinned owner avatars that cannot be read from a remote, keyed by owner name. |
 | `overrides.json`  | Hand-curated exceptions for the inventory, keyed by repository name.         |
+| `projects.json`   | Folder path → project for repos and usage labels; the longest prefix wins.   |
 | `exclusions.json` | Exact paths relative to the scanned root to omit from the inventory.         |
 | `usage-exclusions.json` | Project paths whose tokens are left out of the spend (array, see below).  |
 | `users.json`      | Whose each top-level folder is: `{ "Folder": "User", "*": "User" }`. `Name-user` folders need no entry. |
@@ -55,6 +56,24 @@ derived from the folder layout. `ignoreChanges` lists exact repo-relative paths
 that never count as pending changes — for files a scheduled job rewrites, such
 as the hourly costs refresh. Unpushed commits and any other file still count,
 and `sync` ignores this list: it never pulls over those files.
+
+`projects.json` groups a folder tree under one project, for both the inventory
+and the usage labels (a session's ledger path). Keys are root-relative folder
+paths; the longest matching prefix wins, and `overrides.json` still wins per
+repo. Example:
+
+```json
+{
+  "David7ce-user/David7ce-code/cli-app": "David7ce Code",
+  "David7ce-user/David7ce-code/games": "David7ce Code",
+  "David7ce-user/Setup": "Toolbox"
+}
+```
+
+A label with no project (a session opened at the workspace root) does not create
+a project of its own; exclude the path with `usage-exclusions.json` if its spend
+should leave the totals. `workspace-root` is the ledger label for sessions opened
+at the workspace root.
 
 `usage-exclusions.json` is an array of project paths as the usage ledger names them, such as
 `["Owner-user/old-repo", "temporary"]`; each covers its subfolders too. Their tokens leave

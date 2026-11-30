@@ -261,7 +261,9 @@ one file.
 
 Home, Repositories and AI Usage share the **User** and **Projects** filter: press one or more
 users, then pick one of their projects. `identity.mjs` gives every repo and every usage row the
-same user and project; `filter-state.mjs` holds the selection logic and travels to the browser
+same user and project; `local/projects.json` groups a folder tree under one
+project (longest prefix wins) and `overrides.json` still wins per repo. `filter-state.mjs`
+holds the selection logic and travels to the browser
 as a generated script. The selection lives in the URL fragment (`#f=…`), so it survives moving
 between pages opened from disk; `&v=dirty|ahead|noRemote` opens Repositories on one alert.
 Account quota and the roadmap are not filtered. `quotaStatus` in `rules.mjs` is the only place

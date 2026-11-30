@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildCatalog, GENERAL, makeIdentify, repoIdentity, UNASSIGNED } from '../core/identity.mjs';
+import { buildCatalog, makeIdentify, repoIdentity, UNASSIGNED } from '../core/identity.mjs';
 import { folderLabels } from '../core/labels.mjs';
 import {
   decodeFilter, encodeFilter, filterKey, filterProjects, matchesFilter, noFilter, toggleFilterUser, withProject,
@@ -30,9 +30,9 @@ test('a ledger path becomes user, project and repo, never a path', () => {
   assert.deepEqual(identify('ana-user/ana-code/web-app/ATLAS/src'), { user: 'Ana', project: 'Web App', repo: 'Atlas' });
   assert.deepEqual(identify('Hub/agent'), { user: 'Ana', project: 'Hub', repo: 'Hub' });
   assert.deepEqual(identify('Hub/panel/working'), { user: 'Ana', project: 'Hub', repo: 'Hub Private' });
-  assert.deepEqual(identify('workspace-root'), { user: 'Ana', project: GENERAL, repo: GENERAL });
+  assert.deepEqual(identify('workspace-root'), { user: 'Ana', project: '', repo: '' });
   assert.deepEqual(identify('Bea-user/wiki'), { user: 'Bea', project: 'Wiki', repo: 'Wiki' });
-  assert.deepEqual(identify('Ana-user'), { user: 'Ana', project: GENERAL, repo: GENERAL });
+  assert.deepEqual(identify('Ana-user'), { user: 'Ana', project: '', repo: '' });
   for (const label of ['temporary', 'external/Foo', 'unknown-project', '.cache', 'Hubble']) assert.deepEqual(identify(label), UNASSIGNED, label);
 });
 
@@ -43,9 +43,20 @@ test('folders outside a *-user account belong to the configured user', () => {
   assert.deepEqual(folderLabels(['Vaults', 'x']), { owner: 'Vaults', project: '' });
 });
 
+test('a folder project mapping groups its repos and usage labels', () => {
+  const projects = { 'ana-user/ana-code': 'Ana Code' };
+  assert.deepEqual(folderLabels(['Ana-user', 'Ana-code', 'web-app', 'atlas'], USERS, projects), { owner: 'Ana', project: 'Ana Code' });
+  assert.deepEqual(folderLabels(['Ana-user', 'Ana-code'], USERS, projects), { owner: 'Ana', project: 'Ana Code' });
+  // Unmapped siblings keep the folder-derived project.
+  assert.deepEqual(folderLabels(['Ana-user', 'Ana-code', 'other', 'atlas'], USERS, { 'ana-user/ana-code/web-app': 'Web' }), { owner: 'Ana', project: 'Other' });
+  const identify = makeIdentify(ROWS, ROOT, USERS, { 'bea-user/wiki/notes': 'Docs' });
+  assert.deepEqual(identify('Bea-user/wiki/notes/2026'), { user: 'Bea', project: 'Docs', repo: 'Docs' });
+});
+
 test('the catalog lists projects once, without reference clones or unassigned items', () => {
   assert.deepEqual(CATALOG, [{ user: 'Ana', project: 'Hub' }, { user: 'Ana', project: 'Web App' }, { user: 'Bea', project: 'Wiki, A/B' }]);
   assert.deepEqual(buildCatalog([UNASSIGNED]), []);
+  assert.deepEqual(buildCatalog([{ user: 'Ana', project: '' }]), [], 'a name without project is not offered');
 });
 
 test('without a user there are no projects to choose; with one, only theirs', () => {

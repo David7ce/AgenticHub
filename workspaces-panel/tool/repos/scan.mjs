@@ -9,7 +9,7 @@ import { basename, join, relative } from 'node:path';
 import { ACCOUNTS, AI_PROVIDERS, classifyCommit } from '../core/accounts.mjs';
 import { git } from '../core/git.mjs';
 import { folderLabels, withDisplayLabels } from '../core/labels.mjs';
-import { GITHUB_USER, OVERRIDES, USERS, readExclusions } from '../core/local.mjs';
+import { GITHUB_USER, OVERRIDES, PROJECTS, USERS, readExclusions } from '../core/local.mjs';
 import { resolveRoot, toWindowsPath } from '../core/paths.mjs';
 import { mapPool } from '../core/pool.mjs';
 import { resolveRemote, sanitizeRemote } from './remote.mjs';
@@ -199,7 +199,7 @@ async function describe(repo, root) {
   const { webUrl, remoteHost } = resolveRemote(remote);
   const parts = relative(root, repo).split(/[\\/]/);
   const first = parts[0] ?? '';
-  let { owner, project } = folderLabels(parts, USERS);
+  let { owner, project } = folderLabels(parts, USERS, PROJECTS);
 
   // Git-clones/ holds clones worked by the local user: a fork when it has own
   // commits, a reference clone otherwise. adoptForkProjects may rename it later.

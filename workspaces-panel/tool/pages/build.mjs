@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { buildCostsView } from '../usage/view.mjs';
 import { subscriptionHistory } from '../usage/ledger.mjs';
 import { buildCatalog, makeIdentify, repoIdentity } from '../core/identity.mjs';
-import { USERS } from '../core/local.mjs';
+import { PROJECTS, USERS } from '../core/local.mjs';
 import { DIST_DIR } from '../core/paths.mjs';
 import { CLAUDE_LIVE_PATH, claudeLiveScript, readClaudeUsage } from '../usage/subscription.mjs';
 import { OWNER_ICONS, PROJECT_ICONS } from './repos/icons.mjs';
@@ -64,7 +64,7 @@ export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows =
 /** Write the offline inventory, token report and the Inicio page after rendering all outputs. */
 export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
-  const identify = makeIdentify(rows, meta.root, USERS);
+  const identify = makeIdentify(rows, meta.root, USERS, PROJECTS);
   const usageRows = subscriptionHistory(data).map((row) => ({ ...row, ...identify(row.project) }));
   const catalog = buildCatalog([...rows.map(repoIdentity), ...usageRows]);
   const html = renderPage(rows, days, meta, activity, catalog);

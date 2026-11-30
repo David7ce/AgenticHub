@@ -5,14 +5,13 @@ import { relative } from 'node:path';
 
 import { folderLabels, userOf } from './labels.mjs';
 
-/** Sessions opened at the workspace root: the ledger cannot say which repo they touched. */
-export const GENERAL = 'Workspaces (general)';
+/** A label that names no project. */
 export const UNASSIGNED = { user: '', project: '', repo: '' };
 
 const slashes = (path) => String(path).replace(/\\/g, '/');
 
 /** `identify(label)` for a ledger label (a root-relative path), from the scanned repos. */
-export function makeIdentify(rows, root, users = {}) {
+export function makeIdentify(rows, root, users = {}, projects = {}) {
   const repos = rows
     .map((row) => ({ path: slashes(relative(root, row.local)).toLowerCase(), ...repoIdentity(row) }))
     .sort((a, b) => b.path.length - a.path.length);
@@ -21,7 +20,8 @@ export function makeIdentify(rows, root, users = {}) {
     const path = slashes(label);
     if (path === 'workspace-root') {
       const user = userOf('', users);
-      return user ? { user, project: GENERAL, repo: GENERAL } : UNASSIGNED;
+      // A session opened at the workspace root names no project.
+      return user ? { user, project: '', repo: '' } : UNASSIGNED;
     }
     const lower = path.toLowerCase();
     const hit = repos.find((r) => lower === r.path || lower.startsWith(`${r.path}/`));
@@ -29,9 +29,8 @@ export function makeIdentify(rows, root, users = {}) {
     // A folder that holds repos, without being one.
     const parts = path.split('/');
     if (!tops.has(parts[0].toLowerCase())) return UNASSIGNED;
-    const { owner, project } = folderLabels([...parts, '_'], users);
-    const name = project || GENERAL;
-    return { user: owner, project: name, repo: name };
+    const { owner, project } = folderLabels([...parts, '_'], users, projects);
+    return { user: owner, project, repo: project };
   };
 }
 
@@ -44,7 +43,7 @@ export function repoIdentity(row) {
 export function buildCatalog(items) {
   const seen = new Map();
   for (const { user, project } of items) {
-    if (user && project !== 'Git Clone') seen.set(JSON.stringify([user, project]), { user, project });
+    if (user && project && project !== 'Git Clone') seen.set(JSON.stringify([user, project]), { user, project });
   }
   return [...seen.values()].sort((a, b) => a.user.localeCompare(b.user) || a.project.localeCompare(b.project));
 }
