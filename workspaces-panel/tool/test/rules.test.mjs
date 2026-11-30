@@ -188,3 +188,32 @@ test('a build removes assets it no longer writes and keeps live readings', () =>
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a quota reads the same everywhere: measured, estimated, old or already reset', () => {
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const at = (h) => new Date(now + h * 3600_000).toISOString();
+  const read = (window, estimate = null) => rules.quotaStatus({ window, estimate, period: 'week', now });
+  const guess = { pct: .4, kind: 'record' };
+  const ok = read({ pct: .5, measuredAt: at(-1), resetsAt: at(24) }, guess);
+  assert.deepEqual([ok.pct, ok.estimated, ok.state, ok.note], [.5, false, 'ok', 'measured']);
+  assert.ok(ok.elapsed > .8 && ok.elapsed < .9);
+  assert.equal(read({ pct: .8, measuredAt: at(-1), resetsAt: at(24) }).state, 'high');
+  assert.deepEqual([read({ pct: .9, measuredAt: at(-7), resetsAt: at(24) }).state, read({ pct: .9, measuredAt: at(-7) }).note], ['soft', 'old']);
+  const gone = read({ pct: .9, measuredAt: at(-1), resetsAt: at(-1) }, guess);
+  assert.deepEqual([gone.pct, gone.note, gone.elapsed], [null, 'expired', null]);
+  const est = read(null, guess);
+  assert.deepEqual([est.pct, est.estimated, est.state, est.note], [.4, true, 'soft', 'record']);
+  assert.deepEqual([read(null).pct, read(null).note], [null, 'missing']);
+  assert.equal(read({ pct: 0, measuredAt: at(-1), resetsAt: at(24) }, guess).pct, 0, 'a measured zero is not missing');
+});
+
+test('only account readings count as a window; estimates come from the record, the reference or Go', () => {
+  const room = [{ agent: 'claude', label: '7d', source: 'record', pct: null, recordPct: .6 }, { agent: 'codex', label: 'week', source: 'measured', pct: .3 }];
+  assert.equal(rules.quotaWindow(room, 'claude', 'week'), null);
+  assert.equal(rules.quotaWindow(room, 'codex', 'week').pct, .3);
+  assert.deepEqual(rules.quotaEstimate({ room }, 'claude', 'week'), { pct: .6, kind: 'record' });
+  assert.equal(rules.quotaEstimate({ room }, 'codex', 'week'), null);
+  const view = { goLocal: { m: { weekUsd: 0, recentUsd: 2 } }, goModels: [{ id: 'm', monthly: { go: 10 } }] };
+  assert.deepEqual(rules.quotaEstimate(view, 'opencode', 'month', 'go'), { pct: .2, kind: 'go' });
+  assert.equal(rules.quotaEstimate(null, 'opencode', 'month', null), null);
+});

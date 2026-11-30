@@ -35,6 +35,45 @@ export function periodElapsed(period, resetsAt, now) {
   return Math.min(1, Math.max(0, (now - start) / (end - start)));
 }
 
+/** The account reading of a subscription for its period, among measured or copied ones. */
+export function quotaWindow(rows, agent, period) {
+  return (rows ?? []).find((r) => r.agent === agent && ['measured', 'manual'].includes(r.source)
+    && (r.label === period || (period === 'week' && r.label === '7d'))) ?? null;
+}
+
+/** What the panel can estimate without an account reading: `{ pct, kind }` or null. */
+export function quotaEstimate(view, agent, period, plan) {
+  if (agent === 'claude') {
+    const r = (view?.room ?? []).find((x) => x.agent === 'claude' && ['estimated', 'record'].includes(x.source)
+      && (x.label === period || (period === 'week' && x.label === '7d')));
+    if (Number.isFinite(r?.pct)) return { pct: r.pct, kind: 'reference' };
+    return Number.isFinite(r?.recordPct) ? { pct: r.recordPct, kind: 'record' } : null;
+  }
+  if (agent !== 'opencode') return null;
+  const share = goShare(view?.goLocal, view?.goModels, plan || 'go');
+  return share ? { pct: share[period], kind: 'go' } : null;
+}
+
+/**
+ * How a quota reads right now, the same on every page: `pct` (0..1 or null), whether it is
+ * an estimate, its state and why. An estimate never stands in for a window that expired.
+ */
+export function quotaStatus({ window, estimate, period, now }) {
+  const resetsAt = Date.parse(window?.resetsAt);
+  const expired = resetsAt <= now;
+  const old = now - Date.parse(window?.measuredAt) > 6 * 3600_000;
+  const measured = expired ? null : window?.pct ?? null;
+  const guess = measured == null && !expired ? estimate ?? null : null;
+  const pct = measured ?? guess?.pct ?? null;
+  return {
+    pct,
+    estimated: Boolean(guess),
+    state: old || guess ? 'soft' : pct >= .8 ? 'high' : 'ok',
+    note: expired ? 'expired' : old ? 'old' : measured != null ? 'measured' : guess?.kind ?? 'missing',
+    elapsed: periodElapsed(period, window?.resetsAt, now),
+  };
+}
+
 /** Model family is not billing evidence: e.g. Haiku running on Go belongs to Go. */
 export function billingOf(row, openAiViaChatGpt) {
   const provider = /\(([^()]+)\)$/.exec(row.model ?? '')?.[1];

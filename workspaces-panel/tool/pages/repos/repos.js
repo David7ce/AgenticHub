@@ -48,6 +48,12 @@ function initRepos(icons, selectedRange, filter) {
   cloneEl.hidden = !cloneTotal;
   // Working and Git clones are exclusive views: at most one is on. Clicking the
   // active one turns it off; clicking the other switches to it.
+  // Inicio links here with the alert to show (`v=dirty`); the chip removes it.
+  const ALERTS = { dirty: (r) => r.dirty > 0, ahead: (r) => r.ahead > 0, noRemote: (r) => !r.remote };
+  const asked = location.hash.slice(1).split('&').find((part) => part.startsWith('v='))?.slice(2);
+  let alert = Object.hasOwn(ALERTS, asked ?? '') ? asked : null;
+  const alertEl = $('alert');
+  alertEl.addEventListener('click', () => { alert = null; render(); q.focus(); });
   let view = null;
   const setView = (next) => {
     view = view === next ? null : next;
@@ -115,12 +121,15 @@ function initRepos(icons, selectedRange, filter) {
   }
 
   function render() {
+    alertEl.hidden = !alert;
+    if (alert) alertEl.textContent = t('alert_' + alert) + ' ×';
     const query = q.value.trim().toLowerCase();
     const range = selectedRange();
     visible = rows.filter((r) => {
       // Reference clones are hidden by default and the only rows shown when their filter is on.
       if ((r.project === CLONE) !== (view === 'clones')) return false;
       if (!filter.matches(rowIdentity(r))) return false;
+      if (alert && !ALERTS[alert](r)) return false;
       if (view === 'working' && !r.working) return false;
       if (!query) return true;
       return [r.name, r.displayName, r.owner, r.project, r.branch, r.remote, r.remoteHost, (r.otherBranches || []).join(' ')]

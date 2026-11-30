@@ -11,75 +11,51 @@ import { parseRoadmap } from '../../../../agent-hub/notes.mjs';
 import { buildCostsView } from '../../usage/view.mjs';
 import { repoIdentity } from '../../core/identity.mjs';
 import { PROJECTS_DIR } from '../../core/paths.mjs';
-import { billingOf, goShare, workTokens } from '../../usage/rules.mjs';
+import { billingOf, quotaEstimate, quotaPeriod, quotaWindow, workTokens } from '../../usage/rules.mjs';
 import { FILTER_ASSETS, readPageAsset, renderDocument } from '../shared/document.mjs';
-
 
 export const INDEX_ROOT_HTML = join(PROJECTS_DIR, 'index.html');
 
-const finite = (value) => (Number.isFinite(Number(value)) && value !== null ? Number(value) : null);
 const DAY_MS = 86400_000;
 
-const lastDays = (now, count = 7) => {
-  const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return Array.from({ length: count }, (_, i) => new Date(end - (count - 1 - i) * DAY_MS).toISOString().slice(0, 10));
-};
-
 /**
- * One row per current subscription: local work tokens for the last seven days and
- * the weekly reading its plan reports (measured, estimated or against the record).
+ * One row per current subscription: its quota reading or estimate, and its work tokens per
+ * project (last seven days and in total) so the page can recount them for the filters.
  */
-function weeklySubscriptions(rows, limits, now, view) {
-  // Readings need the full plan shape; a partial `limits` still leaves tokens and lines.
+function subscriptions(rows, limits, now, view) {
+  // Readings need the full plan shape; a partial `limits` still leaves the tokens.
   if (!view) try { view = buildCostsView({ rows, limits }, now); } catch { /* no readings */ }
-  const days = lastDays(now);
-  const byAgent = new Map();
+  const since = new Date(now.getTime() - 6 * DAY_MS).toISOString().slice(0, 10);
+  const groups = new Map();
   for (const row of rows) {
     if (!row.date) continue;
-    const agent = billingOf(row, view.openAiViaChatGpt);
-    const at = days.indexOf(row.date);
-    if (at < 0) continue;
-    const { user = '', project = '', repo = '' } = row;
-    const groups = byAgent.get(agent) ?? new Map();
-    const key = JSON.stringify([user, project, repo]);
-    const group = groups.get(key) ?? { user, project, repo, days: days.map(() => 0) };
-    group.days[at] += workTokens(row);
+    const agent = billingOf(row, view?.openAiViaChatGpt);
+    const { user = '', project = '' } = row;
+    const key = JSON.stringify([agent, user, project]);
+    const group = groups.get(key) ?? { agent, user, project, week: 0, total: 0 };
+    group.total += workTokens(row);
+    if (row.date >= since) group.week += workTokens(row);
     groups.set(key, group);
-    byAgent.set(agent, groups);
   }
-  const readings = new Map((view?.room ?? []).map((r) => [`${r.agent}-${r.label}`, r]));
-  const reading = (agent, label) => {
-    const r = readings.get(`${agent}-${label}`);
-    if (!r) return null;
-    if (Number.isFinite(r.pct)) {
-      return { pct: r.pct, kind: r.source === 'measured' ? 'measured' : r.source === 'manual' ? 'manual' : 'estimated' };
-    }
-    if (Number.isFinite(r.recordPct)) return { pct: r.recordPct, kind: 'record' };
-    return null;
-  };
   const configuredGo = view?.configuredPlans?.opencode ?? limits?.goPlan ?? null;
-  const goPlan = configuredGo && configuredGo !== 'zen' ? configuredGo : null;
-  const goWeek = goShare(view?.goLocal, view?.goModels, goPlan ?? 'go')?.week || null;
-  const items = [];
-  const add = (agent, plan, pct) => {
-    const by = [...(byAgent.get(agent)?.values() ?? [])];
-    const daily = days.map((_, i) => by.reduce((sum, group) => sum + group.days[i], 0));
-    const tokens = daily.reduce((sum, n) => sum + n, 0);
-    if (!plan && !tokens) return;
-    items.push({ agent, plan: plan ?? null, tokens, days: daily, by, pct: pct?.pct ?? null, pctKind: pct?.kind ?? null });
+  const plans = {
+    codex: view?.detectedPlans?.codex ?? limits?.codex?.plan ?? null,
+    claude: view?.configuredPlans?.claude ?? limits?.claude?.plan ?? null,
+    opencode: configuredGo === 'zen' ? null : configuredGo,
+    zen: null,
   };
-  add('codex', view?.detectedPlans?.codex ?? limits?.codex?.plan ?? null, reading('codex', 'week'));
-  add('claude', view?.configuredPlans?.claude ?? limits?.claude?.plan ?? null, reading('claude', '7d'));
-  add('opencode', goPlan, goWeek === null ? null : { pct: goWeek, kind: 'estimated' });
-  add('zen', configuredGo === 'zen' ? 'zen' : null, { pct: null, kind: 'free' });
-  return { dates: days, items };
+  return Object.entries(plans).map(([agent, plan]) => {
+    const by = [...groups.values()].filter((g) => g.agent === agent).map(({ agent: _, ...group }) => group);
+    const period = quotaPeriod(agent);
+    return { agent, plan, period, by, window: quotaWindow(view?.room, agent, period), estimate: quotaEstimate(view, agent, period, plan) };
+  }).filter((item) => item.plan || item.by.some((group) => group.week > 0));
 }
 
 /**
  * The numbers of the glance, from what the build holds.
  * Every field degrades to 0 / null / [] when its source is empty.
  */
-export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, limits = null, view = null, catalog = [], notes = [], generatedAt = null, generatedAtIso = null, now = new Date() } = {}) {
+export function summarizeHome({ rows = [], usageRows = [], limits = null, view = null, catalog = [], notes = [], generatedAt = null, generatedAtIso = null, now = new Date() } = {}) {
   const repos = {
     total: rows.length,
     dirty: rows.filter((r) => r.dirty).length,
@@ -92,25 +68,17 @@ export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, 
     ...repoIdentity(r), dirty: r.dirty > 0, ahead: Number(r.ahead) > 0, noRemote: !r.remote,
   }));
 
-  const agents = (usageSummary?.agents ?? []).map((a) => ({ agent: a.agent, workTokens: finite(a.work_tokens) ?? 0 }));
-  const codexWindow = limits?.codex?.windows?.find((w) => w.label === 'weekly') ?? limits?.codex?.windows?.[0];
-  const ia = {
-    agents,
-    codexWeeklyPct: finite(codexWindow?.usedPercent),
-    claudeWeek: finite(limits?.claude?.week?.tokens),
-  };
-
-  const weekly = weeklySubscriptions(usageRows, limits, now, view);
+  const usage = subscriptions(usageRows, limits, now, view);
 
   const roadmapText = notes.find((n) => n.id === 'roadmap')?.markdown ?? '';
   const projects = parseRoadmap(roadmapText);
   const roadmap = {
     open: projects.length,
     owner: projects.reduce((sum, project) => sum + project.ownerSteps, 0),
+    projects: projects.map((p) => ({ name: p.name, priority: p.priority, owner: p.ownerSteps > 0 })),
   };
 
-
-  return { repos, repoRows, ia, weekly, roadmap, catalog, generatedAt, generatedAtIso };
+  return { repos, repoRows, usage, roadmap, catalog, generatedAt, generatedAtIso };
 }
 
 /** The page, ready to write at workspaces-panel/index.html. */

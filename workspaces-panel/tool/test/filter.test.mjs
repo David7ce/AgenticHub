@@ -6,7 +6,7 @@ import test from 'node:test';
 import { buildCatalog, GENERAL, makeIdentify, repoIdentity, UNASSIGNED } from '../core/identity.mjs';
 import { folderLabels } from '../core/labels.mjs';
 import {
-  ALL_FILTER, allowedEntries, decodeFilter, encodeFilter, filterKey, matchesFilter, setFilterRepos, setFilterUsers,
+  decodeFilter, encodeFilter, filterKey, filterProjects, matchesFilter, noFilter, toggleFilterUser, withProject,
 } from '../pages/shared/filter-state.mjs';
 
 const ROOT = 'D:/W';
@@ -21,8 +21,8 @@ const ROWS = [
   repo('Git-clones\\x', 'Ana', 'Git Clone', 'X'),
 ];
 const CATALOG = buildCatalog(ROWS.map(repoIdentity));
-const key = (name) => filterKey(CATALOG.find((e) => e.repo === name));
-const ALL = { ...ALL_FILTER };
+const WEB = filterKey({ user: 'Ana', project: 'Web App' });
+const WIKI = filterKey({ user: 'Bea', project: 'Wiki, A/B' });
 
 test('a ledger path becomes user, project and repo, never a path', () => {
   const identify = makeIdentify(ROWS, ROOT, USERS);
@@ -43,52 +43,46 @@ test('folders outside a *-user account belong to the configured user', () => {
   assert.deepEqual(folderLabels(['Vaults', 'x']), { owner: 'Vaults', project: '' });
 });
 
-test('the catalog has no reference clones or unassigned items', () => {
-  assert.deepEqual([...new Set(CATALOG.map((e) => e.project))], ['Hub', 'Web App', 'Wiki, A/B']);
+test('the catalog lists projects once, without reference clones or unassigned items', () => {
+  assert.deepEqual(CATALOG, [{ user: 'Ana', project: 'Hub' }, { user: 'Ana', project: 'Web App' }, { user: 'Bea', project: 'Wiki, A/B' }]);
   assert.deepEqual(buildCatalog([UNASSIGNED]), []);
 });
 
-test('projects depend on users: removing a user drops theirs, adding one brings theirs', () => {
-  const onlyAna = setFilterUsers(CATALOG, ALL, ['Ana']);
-  assert.deepEqual([...new Set(allowedEntries(CATALOG, onlyAna).map((e) => e.user))], ['Ana']);
-  const picked = setFilterRepos(CATALOG, ALL, [key('Atlas'), key('Vault')]);
-  const left = setFilterUsers(CATALOG, picked, ['Ana']);
-  assert.deepEqual(left.repos, [key('Atlas')]);
-  assert.deepEqual(setFilterUsers(CATALOG, left, ['Ana', 'Bea']), { users: null, repos: [key('Atlas'), key('Vault')] });
-  // Only Bea's project was selected: without Bea, that is no project filter at all.
-  assert.deepEqual(setFilterUsers(CATALOG, setFilterRepos(CATALOG, ALL, [key('Vault')]), ['Ana']), { users: ['Ana'], repos: null });
+test('without a user there are no projects to choose; with one, only theirs', () => {
+  assert.deepEqual(filterProjects(CATALOG, noFilter()), []);
+  assert.deepEqual(withProject(CATALOG, noFilter(), WEB), noFilter());
+  const ana = toggleFilterUser(CATALOG, noFilter(), 'Ana');
+  assert.deepEqual(filterProjects(CATALOG, ana).map((e) => e.project), ['Hub', 'Web App']);
+  assert.deepEqual(withProject(CATALOG, ana, WIKI), ana);
+  assert.equal(withProject(CATALOG, ana, WEB).project, WEB);
 });
 
-test('choosing everything is the same as no filter, and none is a state of its own', () => {
-  assert.deepEqual(setFilterUsers(CATALOG, ALL, ['Bea', 'Ana']), ALL);
-  assert.deepEqual(setFilterRepos(CATALOG, ALL, CATALOG.map((e) => filterKey(e))), ALL);
-  const none = setFilterRepos(CATALOG, ALL, []);
-  assert.deepEqual(none, { users: null, repos: [] });
-  assert.ok(ROWS.map(repoIdentity).every((item) => !matchesFilter(none, item)));
-  assert.ok(ROWS.map(repoIdentity).every((item) => !matchesFilter({ users: [], repos: null }, item)));
+test('users add up; releasing one drops the project that was theirs', () => {
+  const both = toggleFilterUser(CATALOG, toggleFilterUser(CATALOG, noFilter(), 'Bea'), 'Ana');
+  assert.deepEqual(both.users, ['Ana', 'Bea']);
+  const wiki = withProject(CATALOG, both, WIKI);
+  assert.deepEqual(toggleFilterUser(CATALOG, wiki, 'Ana'), { users: ['Bea'], project: WIKI });
+  assert.deepEqual(toggleFilterUser(CATALOG, wiki, 'Bea'), { users: ['Ana'], project: '' });
+  assert.deepEqual(toggleFilterUser(CATALOG, { users: ['Ana'], project: WEB }, 'Ana'), noFilter());
 });
 
-test('items without a project show only when nothing is filtered; clones follow the user', () => {
-  const ana = setFilterUsers(CATALOG, ALL, ['Ana']);
-  assert.equal(matchesFilter(ALL, UNASSIGNED), true);
-  assert.equal(matchesFilter(ana, UNASSIGNED), false);
+test('items of no user show only when nothing is filtered; clones follow the user', () => {
+  const [atlas, , hub] = ROWS.map(repoIdentity);
   const clone = repoIdentity(ROWS.at(-1));
-  assert.equal(matchesFilter(ana, clone), true);
-  assert.equal(matchesFilter(setFilterUsers(CATALOG, ALL, ['Bea']), clone), false);
-  assert.equal(matchesFilter(setFilterRepos(CATALOG, ALL, [key('Atlas')]), clone), true);
+  const show = (state) => [atlas, hub, clone, UNASSIGNED].map((item) => matchesFilter(state, item));
+  assert.deepEqual(show(noFilter()), [true, true, true, true]);
+  assert.deepEqual(show({ users: ['Ana'], project: '' }), [true, true, true, false]);
+  assert.deepEqual(show({ users: ['Ana'], project: WEB }), [true, false, true, false]);
+  assert.deepEqual(show({ users: ['Bea'], project: '' }), [false, false, false, false]);
 });
 
 test('the URL keeps the filter, with odd names, and ignores what it does not know', () => {
-  const states = [ALL, setFilterUsers(CATALOG, ALL, ['Bea']), setFilterUsers(CATALOG, ALL, []),
-    setFilterRepos(CATALOG, ALL, []), setFilterRepos(CATALOG, ALL, [key('Vault'), key('Atlas')]),
-    setFilterRepos(CATALOG, setFilterUsers(CATALOG, ALL, ['Ana']), [key('Hub'), key('Hub Private')])];
-  for (const state of states) assert.deepEqual(decodeFilter(CATALOG, `#ws-tab-focus&${encodeFilter(CATALOG, state)}`), state);
-  assert.ok(encodeFilter(CATALOG, states.at(-1)).endsWith('p:Ana/Hub'), 'a whole project is one key');
-  assert.equal(decodeFilter(CATALOG, '#roadmap'), null);
-  assert.equal(decodeFilter(CATALOG, ''), null);
-  assert.equal(decodeFilter(CATALOG, null), null);
-  assert.deepEqual(decodeFilter(CATALOG, '#f=u:Nobody;p:Nobody/X'), ALL);
-  assert.deepEqual(decodeFilter(CATALOG, '#f=u:Ana;p:Bea/Wiki'), { users: ['Ana'], repos: null });
-  assert.deepEqual(decodeFilter(CATALOG, '#f=garbage'), ALL);
-  assert.deepEqual(decodeFilter(CATALOG, '#f=u:%E0%A4%A'), ALL);
+  for (const state of [noFilter(), { users: ['Bea'], project: WIKI }, { users: ['Ana', 'Bea'], project: '' }, { users: ['Ana', 'Bea'], project: WEB }]) {
+    assert.deepEqual(decodeFilter(CATALOG, `#ws-tab-focus&${encodeFilter(state)}&v=dirty`), state);
+  }
+  for (const none of ['#roadmap', '', null]) assert.equal(decodeFilter(CATALOG, none), null);
+  for (const text of ['#f=*', '#f=u:Nobody;p:Nobody/X', '#f=garbage', '#f=u:%E0%A4%A', '#f=p:Ana/Hub', '#f=']) {
+    assert.deepEqual(decodeFilter(CATALOG, text), noFilter(), text);
+  }
+  assert.deepEqual(decodeFilter(CATALOG, '#f=u:Ana;p:Bea/Wiki'), { users: ['Ana'], project: '' });
 });

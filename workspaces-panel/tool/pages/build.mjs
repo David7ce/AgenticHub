@@ -7,7 +7,6 @@ import { join } from 'node:path';
 
 import { buildCostsView } from '../usage/view.mjs';
 import { subscriptionHistory } from '../usage/ledger.mjs';
-import { summarizeUsage } from '../usage/report.mjs';
 import { buildCatalog, makeIdentify, repoIdentity } from '../core/identity.mjs';
 import { USERS } from '../core/local.mjs';
 import { DIST_DIR } from '../core/paths.mjs';
@@ -73,7 +72,6 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
     rows,
     usageRows,
     catalog,
-    usageSummary: summarizeUsage(data),
     limits: data.limits ?? null,
     view: buildCostsView(data),
     notes,

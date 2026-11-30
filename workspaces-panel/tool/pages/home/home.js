@@ -1,191 +1,124 @@
-// home.js — the Inicio page: copy in both languages, the numbers from HOME, the
-// refresh command. `HOME` is the inline data block; `initShell` and `formatNumber`
-// come from the shared scripts.
+// home.js — the Inicio page: copy in both languages and the numbers from HOME, recounted
+// for the filters. The quota rules come from usage/rules.js, the same the IA page uses.
 
 const HOME_COPY = {
   es: {
     repos: 'Repositorios', dirty: 'con cambios sin commit', ahead: 'con commits por subir', noRemote: 'sin remoto',
-    ia: 'Uso de IA', roadmap: 'Roadmap', roadmapOpen: 'proyectos abiertos',
-    roadmapOwner: 'pasos que esperan al dueño',
-    refresh: 'Actualizar el panel', copy: 'Copiar', copied: 'Copiado', copyFailed: 'No se pudo copiar',
-    refreshNote: 'Desde D:\\Workspaces. Gasto, páginas y notas; la tarea Workspaces-Refresh lo hace cada hora.',
-    noData: 'sin datos', codexWeek: 'Codex, semana', claudeWeek: 'Claude, 7 días', tokens: 'tokens de trabajo',
-    weekly: 'Uso semanal por suscripción',
-    weeklyNote: 'Tokens locales de los últimos 7 días y el porcentaje que cada plan reporta de su ventana semanal (de toda la cuenta: los filtros no lo cambian).',
-    weeklyDetails: 'Ver en Uso de IA',
-    measured: 'medido', estimated: 'estimado', record: 'tu récord', manual: 'copiado de la consola',
-    free: 'gratis', noReading: 'sin lectura',
-    stale: 'más de 6 h de antigüedad — ejecuta el comando de abajo', built: 'Generado',
+    clean: 'Nada pendiente', ia: 'Uso de IA', roadmap: 'Roadmap', owner: 'espera al dueño', noRoadmap: 'Sin proyectos abiertos',
+    refresh: 'Actualizar:', copy: 'Copiar', copied: 'Copiado', copyFailed: 'No se pudo copiar',
+    refreshNote: 'desde AgenticHub; la tarea Workspaces-Refresh lo hace cada hora.',
+    iaNote: 'Barra: cuota de toda la cuenta, sin filtrar. Marca vertical: parte del periodo ya pasada. Rayado: estimación. Los tokens siguen los filtros.',
+    noData: 'Sin datos de IA', week: 'Semanal', month: 'Mensual', tokens: '{week} en 7 días · {total} en total',
+    resets: 'se reinicia {date}', expired: 'ya se reinició', old: 'lectura antigua', missing: 'sin lectura',
+    record: 'estimado con tu récord', reference: 'estimado con tu referencia', go: 'estimado, últimos 30 días a precio base',
+    free: 'Sin cuota', stale: 'más de 6 h de antigüedad: actualiza', built: 'Generado',
     agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode Zen' },
   },
   en: {
     repos: 'Repositories', dirty: 'with uncommitted changes', ahead: 'with commits to push', noRemote: 'without a remote',
-    ia: 'AI Usage', roadmap: 'Roadmap', roadmapOpen: 'open projects',
-    roadmapOwner: 'steps waiting on the owner',
-    refresh: 'Update the panel', copy: 'Copy', copied: 'Copied', copyFailed: 'Could not copy',
-    refreshNote: 'From D:\\Workspaces. Spend, pages and notes; the Workspaces-Refresh task does it every hour.',
-    noData: 'no data', codexWeek: 'Codex, week', claudeWeek: 'Claude, 7 days', tokens: 'work tokens',
-    weekly: 'Weekly use per subscription',
-    weeklyNote: 'Local work tokens for the last 7 days and the percentage each plan reports for its weekly window (the whole account: filters do not change it).',
-    weeklyDetails: 'Open AI Usage',
-    measured: 'measured', estimated: 'estimated', record: 'your record', manual: 'copied from the console',
-    free: 'free', noReading: 'no reading',
-    stale: 'over 6 h old — run the command below', built: 'Built',
+    clean: 'Nothing pending', ia: 'AI Usage', roadmap: 'Roadmap', owner: 'waits on the owner', noRoadmap: 'No open projects',
+    refresh: 'Update:', copy: 'Copy', copied: 'Copied', copyFailed: 'Could not copy',
+    refreshNote: 'from AgenticHub; the Workspaces-Refresh task does it every hour.',
+    iaNote: 'Bar: quota of the whole account, unfiltered. Vertical mark: share of the period already gone. Striped: an estimate. Tokens follow the filters.',
+    noData: 'No AI data', week: 'Weekly', month: 'Monthly', tokens: '{week} in 7 days · {total} in total',
+    resets: 'resets {date}', expired: 'already reset', old: 'old reading', missing: 'no reading',
+    record: 'estimated from your record', reference: 'estimated from your reference', go: 'estimated, last 30 days at base price',
+    free: 'No quota', stale: 'over 6 h old: update it', built: 'Built',
     agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode Zen' },
   },
 };
 
 (() => {
   const $ = (id) => document.getElementById(id);
-  const isStale = () => {
-    const built = Date.parse(HOME.generatedAtIso || '');
-    return Number.isFinite(built) && Date.now() - built > 6 * 3600 * 1000;
-  };
+  const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+  const filter = createFilter({ root: $('filters'), catalog: CATALOG, onChange: () => paint() });
+  const copy = () => HOME_COPY[shellLang()];
+  const isStale = () => Date.now() - Date.parse(HOME.generatedAtIso || '') > 6 * 3600_000;
 
-  /** Seven daily points, drawn inline: no canvas and no extra request on file://. */
-  function sparkline(item, label) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const short = (n) => (typeof shortTokens === 'function' ? shortTokens(n) : String(n));
-    const width = 132;
-    const height = 34;
-    const pad = 3;
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    svg.setAttribute('class', 'spark');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', label);
-    const max = Math.max(1, ...item.days);
-    const step = item.days.length > 1 ? (width - pad * 2) / (item.days.length - 1) : 0;
-    const points = item.days.map((value, i) => [pad + i * step, height - pad - (value / max) * (height - pad * 2)]);
-    const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-    const area = document.createElementNS(ns, 'polygon');
-    area.setAttribute('class', 'spark-area');
-    area.setAttribute('points', `${pad},${height - pad} ${line} ${width - pad},${height - pad}`);
-    const poly = document.createElementNS(ns, 'polyline');
-    poly.setAttribute('class', 'spark-line');
-    poly.setAttribute('points', line);
-    svg.append(area, poly);
-    const dates = HOME.weekly?.dates ?? [];
-    points.forEach(([x, y], i) => {
-      const dot = document.createElementNS(ns, 'circle');
-      dot.setAttribute('cx', x.toFixed(1));
-      dot.setAttribute('cy', y.toFixed(1));
-      dot.setAttribute('r', '1.8');
-      const tip = document.createElementNS(ns, 'title');
-      const day = dates[i] ? new Intl.DateTimeFormat(lang, { day: '2-digit', month: 'short', timeZone: 'UTC' })
-        .format(new Date(`${dates[i]}T12:00:00Z`)) : '';
-      tip.textContent = `${day}: ${short(item.days[i])}`;
-      dot.append(tip);
-      svg.append(dot);
-    });
-    return svg;
-  }
-
-  function paint(lang) {
-    const t = HOME_COPY[lang] || HOME_COPY.es;
-    const num = (n) => (typeof formatNumber === 'function' ? formatNumber(n, lang) : String(n));
-    document.querySelectorAll('[data-k]').forEach((el) => { if (t[el.dataset.k] !== undefined) el.textContent = t[el.dataset.k]; });
+  function paintRepos(t) {
     const shown = HOME.repoRows.filter(filter.matches);
-    const count = (name) => num(shown.filter((r) => r[name]).length);
-    const values = {
-      reposTotal: num(shown.length), reposDirty: count('dirty'), reposAhead: count('ahead'), reposNoRemote: count('noRemote'), roadmapOpen: num(HOME.roadmap.open), roadmapOwner: num(HOME.roadmap.owner),
-    };
-    document.querySelectorAll('[data-v]').forEach((el) => { el.textContent = values[el.dataset.v] ?? ''; });
-
-    // IA: one line per agent with its work tokens, plus the plan windows when known.
-    const list = $('iaFacts');
-    list.textContent = '';
-    const add = (html) => { const li = document.createElement('li'); li.innerHTML = html; list.append(li); };
-    const short = (n) => (typeof shortTokens === 'function' ? shortTokens(n) : String(n));
-    const active = HOME.ia.agents.filter((a) => a.workTokens > 0);
-    // All-time totals are per subscription, not per project: with a filter only the quota stays.
-    if (!filter.active()) for (const a of active) add(`${t.agents[a.agent] || a.agent}: <b>${short(a.workTokens)}</b> ${t.tokens}`);
-    if (HOME.ia.codexWeeklyPct !== null) {
-      const pct = Math.max(0, Math.min(100, HOME.ia.codexWeeklyPct));
-      add(`${t.codexWeek}: <b>${Math.round(pct)}%</b><span class="bar" aria-hidden="true"><span style="width:${pct}%"></span></span>`);
-    }
-    if (HOME.ia.claudeWeek !== null) add(`${t.claudeWeek}: <b>${short(HOME.ia.claudeWeek)}</b>`);
-    if (!list.children.length) add(t.noData);
-
-    // One line per subscription: weekly work tokens, its plan reading and seven days.
-    const weeklyItems = (HOME.weekly?.items ?? []).map((item) => {
-      const by = item.by.filter(filter.matches);
-      const days = item.days.map((_, i) => by.reduce((sum, group) => sum + group.days[i], 0));
-      return { ...item, days, tokens: days.reduce((sum, n) => sum + n, 0) };
-    });
-    $('weekly').hidden = !weeklyItems.length;
-    const pctLabel = (item) => {
-      if (item.pct == null) return '—';
-      const value = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 1 }).format(item.pct);
-      return `${item.pctKind === 'measured' ? '' : '≈ '}${value}`;
-    };
-    $('weeklyList').replaceChildren(...weeklyItems.map((item) => {
-      const name = t.agents[item.agent] || item.agent;
-      const plan = item.agent === 'zen' ? '' : (PLANS[item.agent]?.[item.plan] || item.plan || '');
-      const row = document.createElement('li');
-      row.className = 'weekly-row';
-      row.style.setProperty('--agent-color', `var(--${item.agent})`);
-
-      const head = document.createElement('div');
-      head.className = 'weekly-name';
-      const title = document.createElement('b');
-      title.textContent = plan ? `${name} · ${plan}` : name;
-      const source = document.createElement('span');
-      source.className = 'weekly-src';
-      source.textContent = item.pctKind === 'free' ? t.free : (t[item.pctKind] || t.noReading);
-      head.append(title, source);
-
-      const tokens = document.createElement('div');
-      tokens.className = 'weekly-tokens';
-      const amount = document.createElement('b');
-      amount.textContent = short(item.tokens);
-      amount.title = num(item.tokens);
-      const unit = document.createElement('small');
-      unit.textContent = t.tokens;
-      tokens.append(amount, unit);
-
-      const pct = document.createElement('div');
-      pct.className = 'weekly-pct';
-      const value = document.createElement('b');
-      value.textContent = pctLabel(item);
-      pct.append(value);
-      if (item.pct != null) {
-        const meter = document.createElement('span');
-        meter.className = 'meter';
-        meter.setAttribute('aria-hidden', 'true');
-        const filled = document.createElement('span');
-        filled.style.width = `${Math.max(0, Math.min(100, item.pct * 100)).toFixed(1)}%`;
-        meter.append(filled);
-        pct.append(meter);
-      }
-
-      row.append(head, tokens, pct, sparkline(item, `${title.textContent}: ${t.tokens} ${short(item.tokens)} · ${pctLabel(item)}`));
-      return row;
-    }));
-
-    $('copyBtn').textContent = t.copy;
-    return t;
+    const facts = ['dirty', 'ahead', 'noRemote'].map((view) => [view, shown.filter((r) => r[view]).length]).filter(([, n]) => n);
+    $('repoFacts').replaceChildren(...(facts.length ? facts.map(([view, n]) => {
+      const li = make('li', '');
+      const link = make('a', '');
+      link.href = `dist/index.html#${filter.fragment()}&v=${view}`;
+      link.append(make('b', '', formatNumber(n, shellLang())), ` ${t[view]}`);
+      li.append(link);
+      return li;
+    }) : [make('li', '', t.clean)]));
+    return shown.length;
   }
 
-  let lang = 'es';
-  const filter = createFilter({ root: $('filters'), catalog: CATALOG, onChange: () => paint(lang) });
-  const stamp = () => {
-    const t = HOME_COPY[lang] || HOME_COPY.es;
-    return `${t.built}: ${HOME.generatedAt || '—'}${isStale() ? ` · ${t.stale}` : ''}`;
-  };
+  function meter(item, t) {
+    const locale = shellLang() === 'en' ? 'en-US' : 'es-ES';
+    const by = item.by.filter(filter.matches);
+    const sum = (name) => shortTokens(by.reduce((total, group) => total + group[name], 0));
+    const tokens = make('span', '', t.tokens.replace('{week}', sum('week')).replace('{total}', sum('total')));
+    const name = [t.agents[item.agent] ?? item.agent, PLANS[item.agent]?.[item.plan] ?? item.plan].filter(Boolean).join(' · ');
+    const li = make('li', 'meter');
+    li.style.setProperty('--agent-color', `var(--${item.agent})`);
+    const head = make('div', 'meter-head');
+    const note = make('div', 'meter-note');
+    head.append(make('span', '', name));
+    if (item.agent === 'zen') {
+      note.append(make('span', '', t.free), tokens);
+      li.append(head, note);
+      return li;
+    }
+    const q = quotaStatus({ ...item, now: Date.now() });
+    li.classList.add(`is-${q.state}`);
+    const pct = q.pct == null ? '—'
+      : `${q.estimated ? '≈ ' : ''}${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(q.pct)}`;
+    head.append(make('span', 'meter-pct', pct));
+    const date = item.window?.resetsAt && new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      .format(new Date(item.window.resetsAt));
+    const detail = q.note === 'measured' ? (date ? t.resets.replace('{date}', date) : '') : t[q.note];
+    const text = [t[item.period], detail].filter(Boolean).join(' · ');
+    const bar = make('span', 'meter-bar');
+    bar.setAttribute('role', 'meter');
+    bar.setAttribute('aria-label', name);
+    bar.setAttribute('aria-valuemin', '0');
+    bar.setAttribute('aria-valuemax', '100');
+    bar.setAttribute('aria-valuenow', String(Math.round(Math.min(1, q.pct ?? 0) * 100)));
+    bar.setAttribute('aria-valuetext', `${pct} · ${text}`);
+    if (q.pct != null) {
+      const filled = make('span', 'meter-fill');
+      filled.style.width = `${Math.min(100, q.pct * 100)}%`;
+      bar.append(filled);
+    }
+    if (q.elapsed != null) {
+      const pace = make('span', 'meter-pace');
+      pace.style.left = `${q.elapsed * 100}%`;
+      bar.append(pace);
+    }
+    note.append(make('span', '', text), tokens);
+    li.append(head, bar, note);
+    return li;
+  }
+
+  function paint() {
+    const t = copy();
+    document.querySelectorAll('[data-k]').forEach((el) => { el.textContent = t[el.dataset.k]; });
+    const values = { reposTotal: paintRepos(t), roadmapOpen: HOME.roadmap.open };
+    document.querySelectorAll('[data-v]').forEach((el) => { el.textContent = formatNumber(values[el.dataset.v], shellLang()); });
+    $('meters').replaceChildren(...(HOME.usage.length ? HOME.usage.map((item) => meter(item, t)) : [make('li', '', t.noData)]));
+    $('roadmapFacts').replaceChildren(...(HOME.roadmap.projects.length ? HOME.roadmap.projects.map((p) => {
+      const li = make('li', '');
+      li.append(make('b', '', p.priority ?? ''), ` ${p.name}${p.owner ? ` · ${t.owner}` : ''}`);
+      return li;
+    }) : [make('li', '', t.noRoadmap)]));
+  }
+
   initShell({
     tab: 'home',
-    stamp,
-    onLang: (next) => { lang = next; filter.paint(); paint(next); },
+    stamp: () => `${copy().built}: ${HOME.generatedAt || '—'}${isStale() ? ` · ${copy().stale}` : ''}`,
+    onLang: () => { filter.paint(); paint(); },
   });
-  lang = typeof shellLang === 'function' ? shellLang() : 'es';
-  paint(lang);
+  paint();
   $('shellStamp').classList.toggle('stale', isStale());
 
   $('copyBtn').addEventListener('click', async () => {
-    const t = HOME_COPY[lang] || HOME_COPY.es;
-    const ok = await copyText($('cmd').textContent.trim());
-    $('copyStatus').textContent = ok ? t.copied : t.copyFailed;
+    $('copyStatus').textContent = await copyText($('cmd').textContent.trim()) ? copy().copied : copy().copyFailed;
     setTimeout(() => { $('copyStatus').textContent = ''; }, 1600);
   });
 })();

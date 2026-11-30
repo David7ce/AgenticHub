@@ -36,23 +36,19 @@ test('summary_counts_repos', () => {
 
 test('summary_roadmap_counts_projects_and_owner_items', () => {
   const s = summarizeHome({ notes: [note('roadmap', ROADMAP)] });
-  assert.deepEqual(s.roadmap, { open: 3, owner: 2 });
+  assert.deepEqual(s.roadmap, { open: 3, owner: 2, projects: [
+    { name: 'Music App', priority: null, owner: true }, { name: 'RSS Reader', priority: null, owner: true }, { name: 'Fitness App', priority: null, owner: false }] });
 });
 
-test('summary_reads_ia_windows', () => {
-  const s = summarizeHome({
-    usageSummary: { agents: [{ agent: 'claude', work_tokens: 1500 }, { agent: 'codex', work_tokens: 0 }] },
-    limits: { codex: { windows: [{ label: 'weekly', usedPercent: 12 }] }, claude: { week: { tokens: 14389029 } } },
-  });
-  assert.deepEqual(s.ia, { agents: [{ agent: 'claude', workTokens: 1500 }, { agent: 'codex', workTokens: 0 }], codexWeeklyPct: 12, claudeWeek: 14389029 });
-});
-
-test('summary_weekly_subscriptions_show_tokens_reading_and_seven_days', () => {
+test('each subscription carries its quota reading and its tokens per project', () => {
   const now = new Date('2026-11-27T12:00:00Z');
+  const base = { source: 'claude-code', agent: 'claude', model: 'claude-sonnet-5-5', user: 'Ana' };
   const rows = [
-    { date: '2026-11-26', agent: 'claude', source: 'claude-code', model: 'claude-sonnet-5-5', input_tokens: 100, output_tokens: 50, cache_write_tokens: 10 },
-    { date: '2026-11-27', agent: 'opencode', source: 'opencode', model: 'deepseek-v4.1-flash (opencode-go)', input_tokens: 20, output_tokens: 10 },
-    { date: '2026-11-27', agent: 'opencode', source: 'opencode', model: 'free-model (opencode)', input_tokens: 5, output_tokens: 5 },
+    { ...base, date: '2026-11-26', project: 'Web App', input_tokens: 100, output_tokens: 50, cache_write_tokens: 10 },
+    { ...base, date: '2026-11-21', project: 'Web App', input_tokens: 1 },
+    { ...base, date: '2026-11-20', project: 'Web App', input_tokens: 1000 },
+    { ...base, date: '2026-11-27', project: 'Eduka', input_tokens: 3 },
+    { date: '2026-11-27', agent: 'opencode', source: 'opencode', model: 'free-model (opencode)', input_tokens: 5 },
     { date: '2026-11-27', agent: 'codex', source: 'codex', model: 'gpt (openai)', input_tokens: 7 },
   ];
   const limits = {
@@ -61,27 +57,21 @@ test('summary_weekly_subscriptions_show_tokens_reading_and_seven_days', () => {
     goPlan: 'go',
     subscription: { goModels: [], goManual: null },
   };
-  const s = summarizeHome({ usageRows: rows, limits, now });
-  assert.equal(s.weekly.dates.length, 7);
-  assert.equal(s.weekly.dates.at(-1), '2026-11-27');
-  const codex = s.weekly.items.find((i) => i.agent === 'codex');
-  const claude = s.weekly.items.find((i) => i.agent === 'claude');
-  const go = s.weekly.items.find((i) => i.agent === 'opencode');
-  const zen = s.weekly.items.find((i) => i.agent === 'zen');
-  assert.deepEqual([codex.tokens, codex.pct, codex.pctKind], [7, 0.29, 'measured']);
-  assert.deepEqual([claude.tokens, claude.pct, claude.pctKind], [160, 0.2, 'estimated']);
-  assert.deepEqual([go.tokens, go.pct], [30, null]);
-  assert.deepEqual([zen.tokens, zen.pct, zen.pctKind], [10, null, 'free']);
-  assert.equal(codex.days.length, 7);
-  assert.equal(zen.days.at(-1), 10);
+  const { usage } = summarizeHome({ usageRows: rows, limits, now });
+  assert.deepEqual(usage.map((i) => [i.agent, i.plan, i.period]), [['codex', 'plus', 'week'], ['claude', 'pro', 'week'], ['opencode', 'go', 'month'], ['zen', null, 'week']]);
+  const [codex, claude, go] = usage;
+  assert.equal(codex.window.pct, 0.29);
+  assert.equal(claude.window, null);
+  assert.deepEqual(claude.estimate, { pct: 0.2, kind: 'reference' });
+  assert.deepEqual(claude.by, [{ user: 'Ana', project: 'Web App', week: 161, total: 1161 }, { user: 'Ana', project: 'Eduka', week: 3, total: 3 }]);
+  assert.deepEqual([go.window, go.estimate, go.by], [null, null, []], 'a plan without use still has its row');
 });
 
 test('empty_ledger_and_null_limits_do_not_throw', () => {
   const s = summarizeHome({});
   assert.deepEqual(s.repos, { total: 0, dirty: 0, ahead: 0, noRemote: 0 });
-  assert.deepEqual(s.roadmap, { open: 0, owner: 0 });
-  assert.equal(s.ia.codexWeeklyPct, null);
-  assert.equal(s.ia.claudeWeek, null);
+  assert.deepEqual(s.roadmap, { open: 0, owner: 0, projects: [] });
+  assert.deepEqual(s.usage, []);
   const html = renderHomePage(s);
   assert.ok(!html.includes('NaN') && !html.includes('undefined'));
 });
@@ -96,7 +86,7 @@ test('repo_rows_carry_identity_and_leave_out_reference_clones', () => {
 
 test('missing_roadmap_note_counts_zero', () => {
   const s = summarizeHome({ notes: [note('roadmap', '_No se encontró `ROADMAP.md`._')] });
-  assert.deepEqual(s.roadmap, { open: 0, owner: 0 });
+  assert.deepEqual(s.roadmap, { open: 0, owner: 0, projects: [] });
 });
 
 test('home_has_no_handoff_or_journal_tiles', () => {
@@ -109,6 +99,12 @@ test('home_has_no_folders_or_published_sections', () => {
   const html = renderHomePage(summarizeHome({}));
   assert.ok(!html.includes('file:///D:/Workspaces/'));
   assert.ok(!/Carpetas|Publicado|Git-clones|\bWorks\b/.test(html));
+});
+
+test('home has one place for AI usage: no weekly section', () => {
+  const html = renderHomePage(summarizeHome({}));
+  assert.ok(!/weekly/i.test(html));
+  assert.equal((html.match(/id="meters"/g) ?? []).length, 1);
 });
 
 test('home_links_cards_to_pages_through_dist', () => {

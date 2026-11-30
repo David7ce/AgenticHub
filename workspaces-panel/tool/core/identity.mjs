@@ -40,12 +40,11 @@ export function repoIdentity(row) {
   return { user: row.owner, project: row.project || repo, repo };
 }
 
-/** The distinct identities the filters offer, sorted. Reference clones are not projects. */
+/** The distinct projects the filters offer, sorted. Reference clones are not projects. */
 export function buildCatalog(items) {
   const seen = new Map();
-  for (const { user, project, repo } of items) {
-    if (user && project !== 'Git Clone') seen.set(JSON.stringify([user, project, repo]), { user, project, repo });
+  for (const { user, project } of items) {
+    if (user && project !== 'Git Clone') seen.set(JSON.stringify([user, project]), { user, project });
   }
-  return [...seen.values()].sort((a, b) => a.user.localeCompare(b.user)
-    || a.project.localeCompare(b.project) || a.repo.localeCompare(b.repo));
+  return [...seen.values()].sort((a, b) => a.user.localeCompare(b.user) || a.project.localeCompare(b.project));
 }

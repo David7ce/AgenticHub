@@ -48,7 +48,7 @@
       go_usd: '≈ {amount} at base rates',
       inferred_use: '{amount} tentatively attributed from session metadata',
       quota_missing: 'No reading', quota_old: 'Old reading', quota_not_reported: 'Not reported',
-      est_record: 'of your own record · estimate', est_go: 'last 30 days of local usage at base rates · estimate, not billing cycle',
+      est_record: 'of your own record · estimate', est_reference: 'of your reference · estimated', est_go: 'last 30 days of local usage at base rates · estimate, not billing cycle',
       no_limits: 'No limits reading yet. Run: node workspaces-panel/tool/cli.mjs costs --write',
       limits_error: 'Codex/Go reading failed: {error}',
       src_measured: 'measured',
@@ -128,7 +128,7 @@
       go_usd: '≈ {amount} a tarifa base',
       inferred_use: '{amount} atribuidos provisionalmente según la sesión',
       quota_missing: 'Sin lectura', quota_old: 'Lectura antigua', quota_not_reported: 'No informado',
-      est_record: 'de tu récord · estimado', est_go: 'últimos 30 días locales a precio base · estimado, no ciclo de facturación',
+      est_record: 'de tu récord · estimado', est_reference: 'de tu referencia · estimado', est_go: 'últimos 30 días locales a precio base · estimado, no ciclo de facturación',
       no_limits: 'Aún no hay lectura de límites. Ejecuta: node workspaces-panel/tool/cli.mjs costs --write',
       limits_error: 'Falló la lectura de Codex/Go: {error}',
       src_measured: 'medido',
@@ -618,17 +618,7 @@
       list.replaceChildren(make('p', { class: 'note' }, t('no_subscriptions')));
       return;
     }
-    const go = goShare(VIEW.goLocal, VIEW.goModels, currentPlan('opencode') || 'go');
-    // Without a measurement, show what the panel can estimate, never as a reading.
-    const estimateOf = (agent, period) => {
-      if (agent === 'claude') {
-        const record = (VIEW.room || []).find((r) => r.agent === 'claude' && r.source === 'record'
-          && (r.label === period || (period === 'week' && r.label === '7d')));
-        return Number.isFinite(record?.recordPct) ? { pct: record.recordPct, note: t('est_record') } : null;
-      }
-      if (agent === 'opencode' && go) return { pct: go[period], note: t('est_go') };
-      return null;
-    };
+    const estimateOf = (agent, period) => quotaEstimate(VIEW, agent, period, currentPlan(agent));
     // One short hint under the row it belongs to, instead of a paragraph under the table.
     const hintOf = (agent) => {
       if (agent === 'claude' && !hasCurrent('claude')) return t('claude_setup');
@@ -660,19 +650,12 @@
     for (const agent of agents) {
       const period = quotaPeriod(agent);
       const r = windowOf(agent, period);
-      const expired = Date.parse(r?.resetsAt) <= now;
-      const old = now - Date.parse(r?.measuredAt) > 6 * 3600_000;
-      const measured = expired ? null : r?.pct;
-      const estimate = measured == null && !expired ? estimateOf(agent, period) : null;
-      const shown = measured ?? estimate?.pct;
-      const state = old || estimate ? 'soft' : shown >= .8 ? 'high' : 'ok';
+      const { pct: shown, estimated, state, note: why, elapsed } = quotaStatus({ window: r, estimate: estimateOf(agent, period), period, now });
       const reset = r?.resetsAt && fill(t('resets'), { date: stamp(r.resetsAt) });
       const date = r?.measuredAt && fill(t('reading'), { date: stamp(r.measuredAt) });
-      const detail = expired ? t('reset_done') : old ? t('quota_old') : measured != null ? reset
-        : estimate ? estimate.note
-        : agent === 'codex' ? t('quota_not_reported') : t('quota_missing');
-      const elapsed = periodElapsed(period, r?.resetsAt, now);
-      const pctLabel = Number.isFinite(shown) ? (estimate ? `≈ ${pctText(shown)}` : pctText(shown)) : '—';
+      const detail = { expired: t('reset_done'), old: t('quota_old'), measured: reset, record: t('est_record'),
+        reference: t('est_reference'), go: t('est_go'), missing: t(agent === 'codex' ? 'quota_not_reported' : 'quota_missing') }[why];
+      const pctLabel = Number.isFinite(shown) ? (estimated ? `≈ ${pctText(shown)}` : pctText(shown)) : '—';
 
       const li = make('li', { class: `quota-meter is-${state}`, 'data-agent': agent,
         title: [r && t(`src_${r.source}`), date, reset].filter(Boolean).join(' · ') });
@@ -691,7 +674,7 @@
         bar.append(make('span', { class: 'quota-pace', style: `left:${elapsed * 100}%`, title: paceText }));
       }
       const note = [t(period), detail].filter(Boolean).join(' · ');
-      const pace = elapsed != null && Number.isFinite(shown) && !estimate
+      const pace = elapsed != null && Number.isFinite(shown) && !estimated
         ? (shown > elapsed ? t('pace_over') : t('pace_under')) : '';
       li.append(
         nameOf(agent, scopeName(agent)),
