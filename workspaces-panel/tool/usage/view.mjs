@@ -1,5 +1,5 @@
 // view.mjs — what the AI usage page needs beyond the rows: quota room and freshness.
-import { subscriptionHistory } from './ledger.mjs';
+import { joinExcluded, subscriptionHistory } from './ledger.mjs';
 import { roomRows } from './limits.mjs';
 import { workTokens } from './rules.mjs';
 import { estimateGoLocal } from './subscription.mjs';
@@ -25,7 +25,7 @@ export function buildCostsView(ledger, now = new Date()) {
     noLimits: !ledger?.limits,
     limitsError: ledger?.limits?.error ?? null,
     goModels,
-    goLocal: estimateGoLocal(subscriptionHistory(ledger), goModels, now),
+    goLocal: estimateGoLocal(subscriptionHistory(joinExcluded(ledger)), goModels, now),
     openAiViaChatGpt: ledger?.limits?.subscription?.openAiViaChatGpt === true,
     codexAccount: ledger?.limits?.subscription?.codexAccount ?? null,
     codexLocal: codexDays.length ? {

@@ -4,9 +4,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { AUTHOR } from './core/local.mjs';
+import { AUTHOR, readUsageExclusions } from './core/local.mjs';
 import { collectUsage } from './usage/collectors.mjs';
-import { mergeCostLedger, readCostLedger } from './usage/ledger.mjs';
+import { joinExcluded, keepRecords, mergeCostLedger, readCostLedger, splitExcluded } from './usage/ledger.mjs';
 import { writeCostLedger } from './usage/report.mjs';
 import { limitsForRun } from './usage/limits.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
@@ -135,14 +135,16 @@ async function commandSync(options) {
 async function commandCosts(options) {
   const previous = readCostLedger();
   const incoming = collectUsage({ workspaceRoot: options.root || resolveRoot() });
-  const ledger = mergeCostLedger(previous, incoming);
+  // Merge and quota see every row; the spend that is written and shown does not.
+  const full = mergeCostLedger(joinExcluded(previous), incoming);
+  const ledger = splitExcluded(full, readUsageExclusions());
   console.log(`costs: ${incoming.rows.length} buckets seen, ${ledger.rows.length} retained`);
   for (const [name, source] of Object.entries(incoming.sources)) {
     console.log(`  ${name}: ${source.available ? `${source.records} records` : 'unavailable'}`
       + `${source.firstDate ? ` (${source.firstDate} → ${source.lastDate})` : ''}`);
   }
   console.log(renderCostTotals(ledger));
-  ledger.limits = limitsForRun({ rows: ledger.rows, write: options.write });
+  ledger.limits = keepRecords(limitsForRun({ rows: full.rows, write: options.write }), previous.limits);
   if (!options.write) {
     console.log(renderLimitsLine(ledger.limits));
     console.log('dry-run; add --write to update working/costs.json and working/COSTS.md');

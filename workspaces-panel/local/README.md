@@ -11,6 +11,7 @@ facts that only make sense on one machine:
 | `icons.json`      | Pinned owner avatars that cannot be read from a remote, keyed by owner name. |
 | `overrides.json`  | Hand-curated exceptions for the inventory, keyed by repository name.         |
 | `exclusions.json` | Exact paths relative to the scanned root to omit from the inventory.         |
+| `usage-exclusions.json` | Project paths whose tokens are left out of the spend (array, see below).  |
 | `stars.json`      | GitHub star cache written by the `stars` command.                            |
 | `limits.json`     | Optional default subscription labels and Claude's local estimate settings.  |
 | `go-usage.json`   | Optional manual snapshot of the OpenCode Go subscription meters.           |
@@ -53,6 +54,12 @@ derived from the folder layout. `ignoreChanges` lists exact repo-relative paths
 that never count as pending changes — for files a scheduled job rewrites, such
 as the hourly costs refresh. Unpushed commits and any other file still count,
 and `sync` ignores this list: it never pulls over those files.
+
+`usage-exclusions.json` is an array of project paths as the usage ledger names them, such as
+`["Owner-user/old-repo", "temporary"]`; each covers its subfolders too. Their tokens leave
+`costs.json` on the next `costs --write` and do not come back from the transcripts. The last
+35 days stay apart in `quotaOnly`, read only to measure the plan quota. List a path on purpose:
+a renamed repository is never dropped on its own.
 
 `exclusions.json` is an array such as `["Git-clones/example"]`. Entries match
 the complete root-relative path, not the repository name, so another clone with

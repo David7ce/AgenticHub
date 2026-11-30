@@ -28,10 +28,9 @@ const lastDays = (now, count = 7) => {
  * One row per current subscription: local work tokens for the last seven days and
  * the weekly reading its plan reports (measured, estimated or against the record).
  */
-function weeklySubscriptions(rows, limits, now) {
+function weeklySubscriptions(rows, limits, now, view) {
   // Readings need the full plan shape; a partial `limits` still leaves tokens and lines.
-  let view = null;
-  try { view = buildCostsView({ rows, limits }, now); } catch { /* no readings */ }
+  if (!view) try { view = buildCostsView({ rows, limits }, now); } catch { /* no readings */ }
   const days = lastDays(now);
   const byAgent = new Map();
   for (const row of rows) {
@@ -73,7 +72,7 @@ function weeklySubscriptions(rows, limits, now) {
  * The numbers of the glance, from what the build holds.
  * Every field degrades to 0 / null / [] when its source is empty.
  */
-export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, limits = null, notes = [], generatedAt = null, generatedAtIso = null, now = new Date() } = {}) {
+export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, limits = null, view = null, notes = [], generatedAt = null, generatedAtIso = null, now = new Date() } = {}) {
   const repos = {
     total: rows.length,
     dirty: rows.filter((r) => r.dirty).length,
@@ -89,7 +88,7 @@ export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, 
     claudeWeek: finite(limits?.claude?.week?.tokens),
   };
 
-  const weekly = weeklySubscriptions(usageRows, limits, now);
+  const weekly = weeklySubscriptions(usageRows, limits, now, view);
 
   const roadmapText = notes.find((n) => n.id === 'roadmap')?.markdown ?? '';
   const projects = parseRoadmap(roadmapText);

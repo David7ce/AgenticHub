@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import { collectAgentHubCoverage, collectClaudeUsage, collectCodexUsage, collectOpenCodeUsage, collectUsage, projectLabel } from '../usage/collectors.mjs';
-import { mergeCostLedger, mergeOpenCodeAttribution, readCostLedger, subscriptionHistory } from '../usage/ledger.mjs';
+import { joinExcluded, keepRecords, mergeCostLedger, mergeOpenCodeAttribution, readCostLedger, splitExcluded, subscriptionHistory } from '../usage/ledger.mjs';
 import { summarizeUsage, renderCostsMarkdown, writeCostLedger } from '../usage/report.mjs';
 import { renderCostsPage } from '../pages/build.mjs';
 
@@ -535,4 +535,43 @@ test('reply rows of a deleted OpenCode session survive the next scan with their 
     ['2026-11-24', 9, 'kimi (opencode-go)', 6],
     ['2026-11-25', 8, 'kimi (opencode-go)', 3],
   ]);
+});
+
+const spend = (project, date, tokens, extra = {}) => ({
+  date, hour: 9, source: 'claude-code', agent: 'claude', model: 'm', project,
+  input_tokens: tokens, cache_write_tokens: 0, cache_read_tokens: 0, output_tokens: 0, reasoning_tokens: 0, unknown_tokens: 0,
+  observations: 1, sessions: 1, ...extra,
+});
+const NOW_X = new Date('2026-11-30T12:00:00Z');
+
+test('excluded projects leave the spend, and only whole path segments match', () => {
+  const rows = [spend('Hub/projects', '2026-11-24', 5), spend('Hub/projects/sub', '2026-11-24', 7),
+    spend('Hub/projects-x', '2026-11-24', 11), spend('Hub', '2026-11-24', 13), spend('Hub/projects', '2026-10-01', 17)];
+  const covered = [spend('Hub/projects', '2026-11-24', 1), spend('Hub', '2026-11-24', 2)];
+  const split = splitExcluded({ schemaVersion: 2, sources: {}, rows, openCodeAttribution: { first: '2026-11-20', rows: [], covered } }, ['Hub/projects'], NOW_X);
+  assert.deepEqual(split.rows.map((r) => r.project), ['Hub/projects-x', 'Hub']);
+  assert.deepEqual(split.openCodeAttribution.covered.map((r) => r.project), ['Hub']);
+  assert.deepEqual(split.quotaOnly.rows.map((r) => r.input_tokens), [5, 7], 'older than 35 days is dropped');
+  const whole = joinExcluded(split);
+  assert.equal(whole.quotaOnly, undefined);
+  assert.equal(whole.rows.length, 4);
+  assert.equal(whole.openCodeAttribution.covered.length, 2);
+  assert.equal(splitExcluded({ rows, sources: {} }, [], NOW_X).quotaOnly, undefined);
+});
+
+test('a second scan of the same transcripts neither restores nor doubles excluded spend', () => {
+  const incoming = { rows: [spend('Old', '2026-11-29', 5), spend('New', '2026-11-29', 7)], sources: {} };
+  let ledger = { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
+  for (let i = 0; i < 3; i += 1) ledger = splitExcluded(mergeCostLedger(joinExcluded(ledger), incoming), ['Old'], NOW_X);
+  assert.deepEqual(ledger.rows.map((r) => [r.project, r.input_tokens]), [['New', 7]]);
+  assert.deepEqual(ledger.quotaOnly.rows.map((r) => r.input_tokens), [5]);
+  const restored = splitExcluded(mergeCostLedger(joinExcluded(ledger), incoming), [], NOW_X);
+  assert.equal(restored.rows.length, 2, 'removing the exclusion brings the recent rows back');
+});
+
+test('records only go up', () => {
+  const limits = keepRecords({ claude: { record5h: { tokens: 5 }, recordWeek: { tokens: 90 } } },
+    { claude: { record5h: { tokens: 8, start: 'x' }, recordWeek: { tokens: 70 } } });
+  assert.deepEqual(limits.claude, { record5h: { tokens: 8, start: 'x' }, recordWeek: { tokens: 90 } });
+  assert.equal(keepRecords(null, null), null);
 });

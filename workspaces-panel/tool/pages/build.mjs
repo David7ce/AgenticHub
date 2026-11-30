@@ -68,6 +68,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
     usageRows: subscriptionHistory(data),
     usageSummary: summarizeUsage(data),
     limits: data.limits ?? null,
+    view: buildCostsView(data),
     notes,
     generatedAt: meta.generatedAt,
     // `2026-11-24 14:24 UTC` -> ISO, so the page can tell when it is stale.

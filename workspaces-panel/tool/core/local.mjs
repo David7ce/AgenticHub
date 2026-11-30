@@ -54,11 +54,16 @@ export const OVERRIDES = readLocalJson('overrides.json', {});
 /** Pinned owner avatars, keyed by normalised owner name. */
 export const OWNER_ICON_PINS = readLocalJson('icons.json', {});
 
-/** Root-relative paths to leave out of the scan. */
-export function readExclusions(dir) {
-  const value = readLocalJson('exclusions.json', [], dir);
+function readPathList(name, dir) {
+  const value = readLocalJson(name, [], dir);
   if (value.some((entry) => typeof entry !== 'string')) {
-    throw new Error('workspaces-panel/local/exclusions.json must contain only root-relative path strings');
+    throw new Error(`workspaces-panel/local/${name} must contain only root-relative path strings`);
   }
   return value;
 }
+
+/** Root-relative paths to leave out of the scan. */
+export const readExclusions = (dir) => readPathList('exclusions.json', dir);
+/** Root-relative project paths whose tokens do not count as spend. */
+export const readUsageExclusions = (dir) => readPathList('usage-exclusions.json', dir)
+  .map((path) => path.replace(/\\/g, '/').replace(/\/+$/, '')).filter(Boolean);

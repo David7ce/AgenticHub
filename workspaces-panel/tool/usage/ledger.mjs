@@ -186,3 +186,58 @@ export function mergeCostLedger(previous, incoming, generatedAt = new Date().toI
       || a.project.localeCompare(b.project)),
   };
 }
+
+const QUOTA_DAYS = 35;
+
+const mapAttribution = (attribution, keep) => attribution && {
+  ...attribution,
+  ...Object.fromEntries(['rows', 'covered', 'retained']
+    .filter((name) => Array.isArray(attribution[name]))
+    .map((name) => [name, attribution[name].filter(keep)])),
+};
+
+/**
+ * Takes the projects the owner excluded (local/usage-exclusions.json) out of the spend.
+ * The plan did pay for them, so their last 35 days stay in `quotaOnly`, which only the
+ * quota reads; older ones are dropped. A prefix matches whole path segments.
+ */
+export function splitExcluded(ledger, prefixes, now = new Date()) {
+  const excluded = (row) => prefixes.some((p) => row.project === p || row.project.startsWith(`${p}/`));
+  const since = new Date(now.getTime() - QUOTA_DAYS * 86400_000).toISOString().slice(0, 10);
+  const recent = (row) => excluded(row) && row.date >= since;
+  const kept = (row) => !excluded(row);
+  const { quotaOnly: _, ...rest } = ledger;
+  const aside = { rows: ledger.rows.filter(recent), openCodeAttribution: mapAttribution(ledger.openCodeAttribution, recent) };
+  const any = aside.rows.length || ['rows', 'covered', 'retained'].some((n) => aside.openCodeAttribution?.[n]?.length);
+  return {
+    ...rest,
+    rows: ledger.rows.filter(kept),
+    openCodeAttribution: mapAttribution(ledger.openCodeAttribution, kept),
+    ...(any ? { quotaOnly: aside } : {}),
+  };
+}
+
+/** The whole ledger again: what a merge needs to dedupe and the quota to measure. */
+export function joinExcluded(ledger) {
+  const { quotaOnly, ...rest } = ledger ?? {};
+  if (!quotaOnly) return rest;
+  const extra = quotaOnly.openCodeAttribution;
+  const own = rest.openCodeAttribution;
+  const names = ['rows', 'covered', 'retained'].filter((n) => own?.[n] || extra?.[n]);
+  return {
+    ...rest,
+    rows: [...(rest.rows ?? []), ...quotaOnly.rows],
+    openCodeAttribution: own && {
+      ...own, ...Object.fromEntries(names.map((n) => [n, [...(own[n] ?? []), ...(extra?.[n] ?? [])]])),
+    },
+  };
+}
+
+/** Claude's heaviest windows only go up: the rows they came from may be gone by now. */
+export function keepRecords(limits, previous) {
+  for (const name of ['record5h', 'recordWeek']) {
+    const old = previous?.claude?.[name];
+    if (limits?.claude && (old?.tokens ?? 0) > (limits.claude[name]?.tokens ?? 0)) limits.claude[name] = old;
+  }
+  return limits;
+}
