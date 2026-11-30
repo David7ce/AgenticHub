@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { buildHandoffPrompt, recentRunsFor, MAX_PROMPT } from '../../acp/handoff.mjs';
 
 const fakeGit = (args) => {
@@ -37,4 +40,13 @@ test('a failover prompt carries the original task and still respects the cap', (
   assert.match(prompt, /Task to carry out/);
   assert.match(prompt, /Fix the parser bug/);
   assert.ok(prompt.length <= MAX_PROMPT);
+});
+
+test('the prompt points at notes that exist, and at none when there are none', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'handoff-notes-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const build = () => buildHandoffPrompt({ cwd: 'D:/r', target: 'codex', run: (_c, args) => fakeGit(args), workingDir: dir });
+  assert.doesNotMatch(build(), /ROADMAP|docs\/agent/);
+  writeFileSync(join(dir, 'ROADMAP.md'), '# R\n');
+  assert.ok(build().includes(join(dir, 'ROADMAP.md')));
 });

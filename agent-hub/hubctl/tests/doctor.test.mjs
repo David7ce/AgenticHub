@@ -7,6 +7,7 @@ import {
   checkFrontier,
   checkGrants,
   checkHandoffFresh,
+  checkRoadmap,
   checkHooks,
   checkLeftovers,
   checkOpencodeMcp,
@@ -243,4 +244,13 @@ test('checkCodexLimits: silent without a fresh reading, ok/warn/fail by the full
   assert.equal(checkCodexLimits(cache(50, { reached: 'rate_limit_reached' }), { now: NOW })[0].level, 'fail');
   // the weekly window reset at 00:53 on the 14th: a 92% reading taken the evening before must not warn
   assert.deepEqual(checkCodexLimits(cache(92, { measuredAt: '2026-11-13T23:00:00Z' }), { now: Date.parse('2026-11-14T10:00:00Z') }), []);
+});
+
+test('the roadmap check warns about several P0 and past dates; today is not past', () => {
+  const block = (name, text) => `### ${name}\n\n- **Prioridad:** ${text}\n\n`;
+  const levels = (text) => checkRoadmap(text, '2026-12-01').map((r) => r.level);
+  assert.deepEqual(levels(block('A', 'P0 — antes del 2026-12-01.')), ['ok']);
+  assert.deepEqual(levels(block('A', 'P0 — antes del 2026-11-30.')), ['warn']);
+  assert.deepEqual(levels(block('A', 'P0.') + block('B', 'P0.')), ['warn']);
+  assert.deepEqual(levels(''), ['ok']);
 });

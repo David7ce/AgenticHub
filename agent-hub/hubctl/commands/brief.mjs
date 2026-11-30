@@ -1,14 +1,15 @@
 /**
  * `hubctl brief` — the state of the world in <=40 lines, for a session that
  * has just started. It only reads: `doctor --fast`, git status of the watched
- * repos, the newest audit lines, today's spend and the "Pendiente" section of
- * `working/HANDOFF.md`.
+ * repos, the newest audit lines, today's spend and the open projects of
+ * `working/ROADMAP.md`. `--project NAME` prints only what the notes say about one.
  */
 import { closeSync, existsSync, openSync, readFileSync, statSync, utimesSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { spentTodayAll } from "../../acp/spend-estimate.mjs";
 import { cacheAgeMs, describeLimits, dropReset, limitsPath, needsRefresh, readLimitsCache } from "../../acp/codex-limits.mjs";
+import { parseRoadmap, projectNotes, renderProjectNotes } from "../../notes.mjs";
 import { gatherDoctor } from "../doctor.mjs";
 import { readLocks } from "../live.mjs";
 import { CONSENT_PATH, HUB, HUBCTL_ENTRY, LOCKS_DIR, LOG_PATH, ROOT, STATE_DIR, readJson, summarizeConsent } from "../common.mjs";
@@ -28,59 +29,6 @@ export function parseWatchList(text, base) {
   return out;
 }
 
-/** The lines of the `## Pendiente...` section, up to the next `## `, blanks dropped. */
-export function pendingSection(markdown) {
-  const lines = String(markdown ?? "").split(/\r?\n/);
-  const start = lines.findIndex((line) => /^##\s+Pendiente\b/i.test(line));
-  if (start < 0) return [];
-  const body = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s/.test(line)) break;
-    if (line.trim()) body.push(line.trimEnd());
-  }
-  return body;
-}
-
-const BULLET = /^\s{0,2}(?:[-*+]|\d+[a-zA-Z]?[.)])\s+/;
-// Hard-wrapped paragraphs in HANDOFF continue either indented or at column 0
-// starting lowercase (or a closing bracket), so indentation alone is not enough.
-const CONTINUES = /^\s{2,}|^[a-záéíóúñü,;:)\]]/u;
-
-function firstSentence(text, width) {
-  const match = text.match(/^(.{20,}?\.)\s+(?=[A-ZÁÉÍÓÚÑ0-9])/u);
-  const sentence = match ? match[1] : text;
-  if (sentence.length <= width) return sentence;
-  const cut = sentence.slice(0, width - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${(space > 40 ? cut.slice(0, space) : cut).trimEnd()}…`;
-}
-
-/**
- * One line per pending item: wrapped continuation lines are joined, links keep
- * their text, inline code loses its backticks, and only the first sentence is
- * kept. A raw clip cut bullets mid-word ("...aviso de …") and made the one
- * section a new session actually reads unreadable.
- */
-export function summarizePending(lines, { width = MAX_WIDTH } = {}) {
-  const items = [];
-  for (const raw of lines) {
-    const line = String(raw ?? "");
-    if (!line.trim()) continue;
-    // A deeper indent, or a lowercase wrap at column 0, continues the item above.
-    if (!items.length || BULLET.test(line) || !CONTINUES.test(line)) items.push(line.trim());
-    else items[items.length - 1] += ` ${line.trim()}`;
-  }
-  return items.map((text) => firstSentence(
-    text
-      .replace(BULLET, "")
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/`/g, "")
-      .replace(/\s+/g, " ")
-      .trim(),
-    width,
-  ));
-}
-
 export function gitDirty(dir) {
   if (!existsSync(dir)) return { dir, name: basename(dir), missing: true, changed: 0 };
   const result = spawnSync("git", ["-C", dir, "status", "--porcelain"], { encoding: "utf8", windowsHide: true });
@@ -88,6 +36,10 @@ export function gitDirty(dir) {
   const changed = result.stdout.split("\n").filter((line) => line.trim()).length;
   return { dir, name: basename(dir), missing: false, changed };
 }
+
+const readNote = (stateDir, name) => {
+  try { return readFileSync(join(stateDir, "working", name), "utf8"); } catch { return null; }
+};
 
 export function gatherBrief({
   root = ROOT,
@@ -122,8 +74,8 @@ export function gatherBrief({
   const agents = summarizeConsent(readJson(consentPath)).map((row) => row.name);
   const spend = Object.fromEntries(agents.map((name) => [name, spentTodayAll(name, logPath, { now })]));
 
-  const handoff = join(stateDir, "working", "HANDOFF.md");
-  const pending = existsSync(handoff) ? pendingSection(readFileSync(handoff, "utf8")) : null;
+  const roadmap = readNote(stateDir, "ROADMAP.md");
+  const projects = roadmap == null ? null : parseRoadmap(roadmap).map(({ body, ...project }) => project);
 
   const codexLimits = dropReset(readLimitsCache(limitsPath(stateDir)), now.getTime());
 
@@ -138,7 +90,7 @@ export function gatherBrief({
     repos,
     runs,
     spend,
-    pending,
+    projects,
   };
 }
 
@@ -178,15 +130,18 @@ export function renderBrief(brief) {
     lines.push(clip(`uso de codex: ${describeLimits(brief.codexLimits)} · ${age}`));
   }
 
-  if (brief.pending == null) {
-    lines.push("pendiente: no hay working/HANDOFF.md");
-  } else if (brief.pending.length) {
-    lines.push("pendiente (working/HANDOFF.md):");
+  if (brief.projects == null) lines.push("trabajo abierto: no hay working/ROADMAP.md");
+  else if (!brief.projects.length) lines.push("trabajo abierto: ninguno en working/ROADMAP.md");
+  else {
+    lines.push("trabajo abierto (detalle: brief --project NOMBRE):");
     const room = Math.max(0, MAX_LINES - lines.length);
-    const items = summarizePending(brief.pending);
-    const shown = items.slice(0, room > 1 ? room - 1 : 0);
-    for (const item of shown) lines.push(clip(`  • ${item}`));
-    if (shown.length < items.length) lines.push(`  … ${items.length - shown.length} puntos más en HANDOFF.md`);
+    const all = brief.projects;
+    const shown = all.length > room ? all.slice(0, Math.max(0, room - 1)) : all;
+    for (const p of shown) {
+      const head = `  ${p.priority ?? "--"} ${p.name}${p.ownerSteps ? " [dueño]" : ""}`;
+      lines.push(clip(p.summary ? `${head}: ${p.summary}` : head));
+    }
+    if (shown.length < all.length) lines.push(`  … ${all.length - shown.length} proyectos más en ROADMAP.md`);
   }
   return lines.slice(0, MAX_LINES).join("\n");
 }
@@ -211,7 +166,27 @@ export function refreshCodexLimitsInBackground({ stateDir = STATE_DIR, consent =
   }
 }
 
+/** The notes of one project, as text: its roadmap block, how to start it, its last journal lines. */
+export function briefProject(name, { stateDir = STATE_DIR } = {}) {
+  return renderProjectNotes(projectNotes({
+    roadmap: readNote(stateDir, "ROADMAP.md"),
+    handoff: readNote(stateDir, "HANDOFF.md"),
+    journal: readNote(stateDir, "JOURNAL.md"),
+  }, name));
+}
+
 export async function runBrief(argv) {
+  const at = argv.indexOf("--project");
+  if (at >= 0) {
+    const name = argv.slice(at + 1).filter((arg) => !arg.startsWith("--")).join(" ").trim();
+    if (!name) {
+      process.stderr.write("hubctl brief: --project needs a name\n");
+      process.exitCode = 2;
+      return;
+    }
+    process.stdout.write(`${briefProject(name)}\n`);
+    return;
+  }
   refreshCodexLimitsInBackground();
   const brief = gatherBrief();
   process.stdout.write(argv.includes("--json") ? `${JSON.stringify(brief, null, 2)}\n` : `${renderBrief(brief)}\n`);

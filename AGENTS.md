@@ -23,8 +23,9 @@ in each project repo; scripts and installers live in the toolbox repo.
 ## Before you start
 
 0. Run `node agent-hub/hubctl/hubctl.mjs brief` first: doctor, dirty repos, last runs,
-   today's spend and the pending list in ≤40 lines.
-1. No task given? Read [`workspaces-panel/working/ROADMAP.md`](workspaces-panel/working/ROADMAP.md) for open items.
+   today's spend and the roadmap's open projects in ≤40 lines.
+1. Working on one project? `brief --project NAME` prints only its notes; do not read the three
+   files whole. They are the source: [`ROADMAP.md`](workspaces-panel/working/ROADMAP.md) and its siblings.
 2. Touching `agent-hub/`: read [`agent-hub/AGENTS.md`](agent-hub/AGENTS.md). Touching
    `workspaces-panel/`: read [`workspaces-panel/README.md`](workspaces-panel/README.md).
 3. Touching a project repo: read **its** `AGENTS.md` first. Open work goes to

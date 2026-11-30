@@ -47,8 +47,8 @@ export const INSTRUCTIONS = [
     'checked against the owner\'s consent grant and logged. The person talks to you and does not run commands: ' +
     'you choose the tool.',
   '',
-  '- Start of a session, or "where are we", "the roadmap", "what is next": call `brief`. The roadmap itself is ' +
-    'workspaces-panel/working/ROADMAP.md in the workspace folder; read it yourself.',
+  '- Start of a session, or "where are we", "the roadmap", "what is next": call `brief`. Working on one ' +
+    'project: `brief` with `project` gives its notes, so you need not read the whole roadmap.',
   '- "Ask", "consult", "get a second opinion from" Claude or Codex: `ask_agent`. The callee sees nothing of this ' +
     'conversation, so the prompt must carry the task, the paths that matter and what you want back.',
   '- The same question to several agents (for example Claude and Codex on a plan): `fanout`, with `synthesize` ' +
@@ -331,7 +331,8 @@ export async function callTool(name, args, handlers, ctx = {}) {
     }
     case 'brief': {
       if (args.json !== undefined && typeof args.json !== 'boolean') throw new ToolError('"json" must be a boolean');
-      const text = await handlers.brief({ json: args.json === true });
+      const project = optionalString(args, 'project');
+      const text = await handlers.brief({ json: args.json === true, ...(project === undefined ? {} : { project }) });
       return { text, isError: false };
     }
     case 'search': {

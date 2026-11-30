@@ -19,6 +19,17 @@ Chat history is **not** shared between harnesses (Claude Code, OpenCode, Codex, 
 a session that dies mid-task leaves its context in a transcript the next harness
 cannot read. These three files are how it picks up where the last one stopped.
 
+## Reading them without spending context
+
+All readers share `agent-hub/notes.mjs`; the Markdown files stay the only source.
+
+- `hubctl brief` lists the open projects of the roadmap, the most urgent first.
+- `hubctl brief --project NAME` (MCP: `brief` with `project`) prints only that project's
+  roadmap block, how to start it and its last journal lines. Part of the name is
+  enough; an ambiguous one lists the options.
+- `hubctl search` covers the three notes; `hubctl doctor` warns about more than one P0
+  and about ISO dates (`2026-12-01`) that have passed.
+
 ## For a project repo
 
 A project repo keeps its `AGENTS.md` (entry point) and its own `README`/`docs`. It has

@@ -7,6 +7,7 @@
 
 import { join } from 'node:path';
 
+import { parseRoadmap } from '../../../../agent-hub/notes.mjs';
 import { buildCostsView } from '../../usage/view.mjs';
 import { PROJECTS_DIR } from '../../core/paths.mjs';
 import { billingOf, goShare, workTokens } from '../../usage/rules.mjs';
@@ -91,9 +92,10 @@ export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, 
   const weekly = weeklySubscriptions(usageRows, limits, now);
 
   const roadmapText = notes.find((n) => n.id === 'roadmap')?.markdown ?? '';
+  const projects = parseRoadmap(roadmapText);
   const roadmap = {
-    open: (roadmapText.match(/^###\s+\S/gm) ?? []).length,
-    owner: (roadmapText.match(/^\s*[-*]\s+\*\*Dueño:\*\*/gm) ?? []).length,
+    open: projects.length,
+    owner: projects.reduce((sum, project) => sum + project.ownerSteps, 0),
   };
 
 

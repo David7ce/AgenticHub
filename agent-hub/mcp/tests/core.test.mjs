@@ -608,6 +608,13 @@ test('brief returns the handler text, and asks for json only when told to', asyn
   assert.match(json.result.content[0].text, /"doctor"/);
 });
 
+test('brief passes the project through and rejects a bad one', async () => {
+  const { handlers, calls } = fakeHandlers();
+  await call(handlers, 'brief', { project: 'Alfa' });
+  assert.deepEqual(calls.at(-1).args, { json: false, project: 'Alfa' });
+  await assert.rejects(() => callTool('brief', { project: 3 }, handlers), /project/);
+});
+
 test('brief refuses a non-boolean json', async () => {
   const { handlers, calls } = fakeHandlers();
   await assert.rejects(() => callTool('brief', { json: 'yes' }, handlers), /"json" must be a boolean/);

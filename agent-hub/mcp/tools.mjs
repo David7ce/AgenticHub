@@ -320,11 +320,14 @@ export const TOOLS = [
     name: 'brief',
     description:
       "The state of the hub's workspace in at most 40 lines, as `hubctl brief` prints it: config health (doctor), " +
-      'repositories with uncommitted changes, the last runs, today\'s spend per agent and the pending list from the ' +
-      'handoff. Call it first in a new session to resume without reading the whole docs trail. Read-only; no agent runs.',
+      'repositories with uncommitted changes, the last runs, today\'s spend per agent and the open projects of the ' +
+      'roadmap. With `project`, only what the working notes say about that one, instead of the whole files. Call it first in a new session to resume without reading the whole docs trail. Read-only; no agent runs.',
     inputSchema: {
       type: 'object',
-      properties: { json: { type: 'boolean', description: 'Return the structured object instead of the text.' } },
+      properties: {
+        json: { type: 'boolean', description: 'Return the structured object instead of the text.' },
+        project: { type: 'string', description: 'Name (or part of it) of one roadmap project: its open work, how to start it and its last journal lines.' },
+      },
       additionalProperties: false,
     },
   },

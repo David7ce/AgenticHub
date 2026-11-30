@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -78,6 +78,13 @@ function indexFixture(t) {
   t.after(() => { db.close(); rmSync(root, { recursive: true, force: true }); });
   return { root, logs, working, db };
 }
+// Two writes can share one file-system timestamp; a rewrite seconds later never does.
+let clock = Date.now();
+function rewrite(file, text) {
+  writeFileSync(file, text);
+  clock += 2000;
+  utimesSync(file, new Date(clock), new Date(clock));
+}
 const runLine = (output) => JSON.stringify({ time: "2026-11-15T00:00:00Z", agent: "a", status: "ok", output }) + "\n";
 
 test("rotation preserves old hits once and indexes a larger replacement from its first line", (t) => {
@@ -97,11 +104,11 @@ test("same-size and shorter rewrites replace stale indexed rows", (t) => {
   const live = join(logs, "runs.jsonl");
   writeFileSync(live, runLine("oldmarker"));
   indexRuns(db, logs);
-  writeFileSync(live, runLine("newmarker"));
+  rewrite(live, runLine("newmarker"));
   indexRuns(db, logs);
   assert.equal(search(db, "oldmarker").length, 0);
   assert.equal(search(db, "newmarker").length, 1);
-  writeFileSync(live, runLine("short"));
+  rewrite(live, runLine("short"));
   indexRuns(db, logs);
   assert.equal(search(db, "newmarker").length, 0);
   assert.equal(search(db, "short").length, 1);
@@ -152,6 +159,13 @@ test("deleted and renamed notes are reconciled without touching git history", (t
   assert.equal(search(db, "gitmarker").length, 1);
 });
 
+test("the roadmap is searchable as a note", (t) => {
+  const { working, db } = indexFixture(t);
+  writeFileSync(join(working, "ROADMAP.md"), "# R\n\n## Uno\n\n### Proyecto\n\nroadmapmarker\n");
+  indexNotes(db, working);
+  assert.equal(search(db, "roadmapmarker", { source: "notes" }).length, 1);
+});
+
 test("note filenames containing SQL wildcard characters do not erase neighboring files", (t) => {
   const { working, db } = indexFixture(t);
   const first = join(working, "history", "a_.md");
@@ -170,7 +184,7 @@ test("an interrupted refresh rolls back rows and offsets so retry loses no recor
   const live = join(logs, "runs.jsonl");
   writeFileSync(live, runLine("oldmarker"));
   indexRuns(db, logs);
-  writeFileSync(live, runLine("newmarker"));
+  rewrite(live, runLine("newmarker"));
   db.exec(`create trigger fail_refresh before insert on meta
     when new.key like 'runs-state:%' begin select raise(abort, 'refresh interrupted'); end`);
   assert.throws(() => indexRuns(db, logs), /refresh interrupted/);

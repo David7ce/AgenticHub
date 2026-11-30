@@ -77,7 +77,7 @@ async function main() {
         "",
         "  init [--workspace] [--dry-run]   first-time setup: local consent.json and agents.json, pre-commit hook; --workspace adds the client launcher files",
         "  status [--json] [--no-color]     one-shot snapshot",
-        "  brief [--json]                   the state of the world in <=40 lines: doctor, dirty repos, last runs, spend, pending",
+        "  brief [--json] [--project NAME]  the state of the world in <=40 lines; with --project, only that project's notes",
         "  search \"text\" [--since DATE] [--source runs|notes|git] [--json]   full-text search of runs, notes and git history (index: logs/index.db)",
         "  wrap [--json] [--write --yes] [--mark]   draft of the session-end JOURNAL entry (commits, bad runs, warnings, dirty repos)",
         "  live [--once] [--json] [--interval MS] [--no-external]  who is working now; q quits, r refreshes, p pauses",

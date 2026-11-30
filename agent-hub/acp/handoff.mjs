@@ -6,6 +6,10 @@
 // The prompt stays under the hub's 4000-character prompt cap.
 
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { HUB_CONFIG } from './config.mjs';
 
 export const MAX_PROMPT = 3800;
 
@@ -17,6 +21,14 @@ function git(cwd, args, run = spawnSync) {
 function clip(text, max) {
   const t = String(text ?? '').trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+/** Where the open work is. Says nothing when this machine has no notes: a path that does not exist misleads. */
+function notesLine(workingDir) {
+  const roadmap = join(workingDir, 'ROADMAP.md');
+  return existsSync(roadmap)
+    ? `Open work: the MCP tool \`brief\` with \`project\`, or this project's block in ${roadmap}.`
+    : '';
 }
 
 /** Last N finished audit lines that ran in `cwd`, newest last. */
@@ -34,7 +46,7 @@ export function recentRunsFor(logText, cwd, count = 4) {
   return out.slice(-count);
 }
 
-export function buildHandoffPrompt({ cwd, target, from = 'claude', note = '', task = '', logText = '', run = spawnSync }) {
+export function buildHandoffPrompt({ cwd, target, from = 'claude', note = '', task = '', logText = '', run = spawnSync, workingDir = join(HUB_CONFIG.stateDir, 'working') }) {
   const branch = git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD'], run) || '?';
   const status = git(cwd, ['status', '--short'], run);
   const commits = git(cwd, ['log', '--oneline', '-n', '3'], run);
@@ -45,7 +57,8 @@ export function buildHandoffPrompt({ cwd, target, from = 'claude', note = '', ta
     `You are taking over work from ${from}, which is out of quota. You are ${target}.`,
     `Tree: ${cwd} (branch ${branch}). Treat it as live: you are the only writer.`,
     '',
-    'First read, in this order, whichever exist: AGENTS.md, working/ROADMAP.md, docs/agent/HANDOFF.md.',
+    'First read the AGENTS.md of the tree, if it has one.',
+    notesLine(workingDir),
     'Then continue; do not redo what the log below shows as done.',
     task ? `\nTask to carry out (the one ${from} was given):\n${clip(task, 1600)}` : '',
     note ? `\nInstruction from the owner: ${clip(note, 700)}` : '',
@@ -53,7 +66,7 @@ export function buildHandoffPrompt({ cwd, target, from = 'claude', note = '', ta
     commits ? `\nLast commits:\n${commits}` : '',
     runs ? `\nRecent hub runs in this tree:\n${runs}` : '',
     '\nRules: never print secrets; do not widen consent; do not commit or push unless asked;',
-    'finish by writing what you did and the next step to the tree\'s handoff file.',
+    'finish by reporting what you did and the next step in your answer.',
   ];
   return clip(lines.filter((l) => l !== '').join('\n'), MAX_PROMPT);
 }

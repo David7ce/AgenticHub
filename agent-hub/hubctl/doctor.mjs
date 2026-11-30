@@ -17,6 +17,7 @@ import { checkByokModels, userConfigPath } from '../tools/vscode-models.mjs';
 import { spentTodayAll, spentTokensToday } from '../acp/spend-estimate.mjs';
 import { toWsl } from '../acp/paths.mjs';
 import { cacheAgeMs, describeLimits, dropReset, limitsPath, readLimitsCache } from '../acp/codex-limits.mjs';
+import { parseRoadmap } from '../notes.mjs';
 
 const DAY = 86_400_000;
 
@@ -253,6 +254,20 @@ export function checkHandoffFresh({ handoffMtimeMs, lastCommitMs, text = '', com
   return out;
 }
 
+// One P0 at a time, and a date that has gone by is work nobody closed. Only ISO
+// dates count: prose such as "lunes 30" cannot be read without guessing.
+export function checkRoadmap(text, today = new Date().toISOString().slice(0, 10)) {
+  const projects = parseRoadmap(text);
+  const out = [];
+  const urgent = projects.filter((p) => p.priority === 'P0');
+  if (urgent.length > 1) out.push(row('roadmap', 'warn', `working/ROADMAP.md has ${urgent.length} P0: ${urgent.map((p) => p.name).join(', ')}`));
+  for (const p of projects.filter((x) => x.due && x.due < today)) {
+    out.push(row('roadmap', 'warn', `${p.name} was due ${p.due}`));
+  }
+  if (!out.length) out.push(row('roadmap', 'ok', `${projects.length} open project(s)`));
+  return out;
+}
+
 function gitOut(root, args) {
   const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true });
   return r.status === 0 ? r.stdout.trim() : null;
@@ -448,6 +463,8 @@ export function gatherDoctor({ root, stateDir, hub, readJson, inflight, locks, f
   checks.push(...checkHooks(root, { hooksPath: gitOut(root, ['config', 'core.hooksPath']) }));
   const handoff = handoffInputs(root, stateDir);
   if (handoff) checks.push(...checkHandoffFresh(handoff));
+  const roadmap = join(stateDir, 'working', 'ROADMAP.md');
+  if (existsSync(roadmap)) checks.push(...checkRoadmap(readFileSync(roadmap, 'utf8')));
   // OpenCode starts its MCP servers lazily; on a loaded machine the first listing
   // can say "not connected" for a server that is a moment from ready. Look up to
   // three times, a few seconds apart, before reporting a failure. --fast does not query OpenCode at all, so it must

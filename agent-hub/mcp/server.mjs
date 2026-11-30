@@ -35,7 +35,7 @@ import {
   shouldTryNextModel,
 } from '../acp/router.mjs';
 import { CONSENT_PATH, normalizeTree, testConsent } from '../acp/consent.mjs';
-import { gatherBrief, renderBrief } from '../hubctl/commands/brief.mjs';
+import { briefProject, gatherBrief, renderBrief } from '../hubctl/commands/brief.mjs';
 import { ROOT as WORKSPACE_ROOT, STATE_DIR, INDEX_PATH } from '../hubctl/common.mjs';
 import { openIndex, reindex, search as searchIndex } from '../hubctl/search.mjs';
 import { gatherStatus, readInflight, renderStatus } from '../hubctl/hubctl.mjs';
@@ -775,7 +775,8 @@ async function startJob(request) {
 }
 
 // Read-only views over the same files hubctl reads; neither starts an agent.
-async function brief({ json }) {
+async function brief({ json, project }) {
+  if (project) return briefProject(project);
   const snapshot = gatherBrief();
   return json ? JSON.stringify(snapshot, null, 2) : renderBrief(snapshot);
 }

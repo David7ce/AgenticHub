@@ -137,7 +137,7 @@ const dateOf = (text, fallback) => text.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? fallb
 
 export function indexNotes(db, workingDir) {
   const files = [];
-  for (const name of ["JOURNAL.md", "HANDOFF.md"]) {
+  for (const name of ["ROADMAP.md", "JOURNAL.md", "HANDOFF.md"]) {
     const file = resolve(workingDir, name);
     if (existsSync(file)) files.push({ file, source: name.replace(".md", "").toLowerCase() });
   }
