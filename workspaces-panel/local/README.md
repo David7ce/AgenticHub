@@ -70,6 +70,7 @@ repo. Example:
 ```json
 {
   "David7ce-user/David7ce-code/cli-app": "David7ce Code",
+  "David7ce-user/David7ce-code/desktop-app": "David7ce Code",
   "David7ce-user/David7ce-code/games": "David7ce Code",
   "David7ce-user/Setup": "Toolbox"
 }
