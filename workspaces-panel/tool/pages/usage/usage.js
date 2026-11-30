@@ -565,7 +565,7 @@
     const choices = [
       ['nativeAgent', ['codex', 'claude', 'opencode'], (key) => USAGE_COPY[state.lang].agents[key]],
       ['nativeMetric', ['tokens', 'usd', 'percent'], (key) => t(`native_${key}`)],
-      ['nativePeriod', ['session', 'day', 'week', 'month', 'lifetime'], (key) => t(key === 'lifetime' ? 'native_lifetime_period' : `native_${key}`)],
+      ['nativePeriod', ['session', '5h', 'day', 'week', 'month', 'lifetime'], (key) => t(key === 'lifetime' ? 'native_lifetime_period' : `native_${key}`)],
     ];
     for (const [id, values, label] of choices) {
       const select = $(id);

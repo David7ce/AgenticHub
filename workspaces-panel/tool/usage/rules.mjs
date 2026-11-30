@@ -243,7 +243,7 @@ export function breakdown(rows, range) {
 export function manualNativeReading(input) {
   if (!input || !['codex', 'claude', 'opencode'].includes(input.agent)
       || !['tokens', 'usd', 'percent'].includes(input.metric)
-      || !['session', 'day', 'week', 'month', 'lifetime'].includes(input.period)
+      || !['session', '5h', 'day', 'week', 'month', 'lifetime'].includes(input.period)
       || !['number', 'string'].includes(typeof input.value)
       || (typeof input.value === 'string' && !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(input.value))) return null;
   const value = Number(input.value);

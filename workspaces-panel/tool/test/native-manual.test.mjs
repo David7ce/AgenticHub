@@ -11,4 +11,5 @@ test('manual native readings store only validated numeric fields, never pasted t
     { ...base, period: 'unknown' }, { ...base, measuredAt: 'invalid' },
   ]) assert.equal(manualNativeReading(invalid), null);
   assert.equal(manualNativeReading({ ...base, metric: 'usd', value: 0 }).value, 0);
+  assert.equal(manualNativeReading({ ...base, period: '5h' }).period, '5h');
 });
