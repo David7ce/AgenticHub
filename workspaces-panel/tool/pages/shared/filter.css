@@ -1,0 +1,37 @@
+/* filter.css — the Users and Projects dropdowns. */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filter-box { position: relative; }
+.filter-button { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; cursor: pointer;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.filter-button::after { content: '▾'; color: var(--muted); font-size: 11px; }
+.filter-button:hover, .filter-button[aria-expanded="true"] { border-color: var(--accent); }
+.filter-label { font-weight: 600; }
+.filter-value { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.filter-panel { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 320px; max-width: calc(100vw - 32px);
+  padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+.filter-search { width: 100%; padding: 6px 8px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.filter-bulk { display: flex; gap: 12px; padding: 6px 2px; }
+.filter-bulk button, .filter-clear { padding: 2px 0; color: var(--accent); background: none; border: 0; font-size: 12px; cursor: pointer; }
+.filter-bulk button:hover, .filter-clear:hover { text-decoration: underline; }
+.filter-list { max-height: min(50vh, 380px); overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.filter-list ul { margin: 0 0 4px; padding: 0 0 0 26px; list-style: none; }
+.filter-row { display: flex; align-items: center; }
+.filter-expand { flex: 0 0 24px; padding: 4px 0; color: var(--muted); background: none; border: 0; text-align: center; cursor: pointer; }
+span.filter-expand { cursor: default; }
+.filter-check { display: flex; flex: 1; gap: 8px; align-items: center; min-width: 0; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.filter-check:hover { background: var(--hover); }
+.filter-check span { flex: 1; overflow-wrap: anywhere; }
+.filter-check small { color: var(--muted); }
+.filter-check input { accent-color: var(--accent); }
+.filter-empty { padding: 8px; color: var(--muted); font-size: 12px; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filter-chip { padding: 2px 10px; color: var(--ink); background: var(--hover); border: 1px solid var(--line); border-radius: 999px; font-size: 12px; cursor: pointer; }
+.filter-chip:hover { border-color: var(--accent); }
+.filter-more { color: var(--muted); font-size: 12px; }
+.filters :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 480px) {
+  .filter-box { flex: 1 1 100%; position: relative; }
+  .filter-button { width: 100%; }
+  .filter-value { margin-left: auto; }
+  .filter-panel { width: 100%; max-width: none; }
+}

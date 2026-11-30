@@ -9,9 +9,10 @@ import { join } from 'node:path';
 
 import { parseRoadmap } from '../../../../agent-hub/notes.mjs';
 import { buildCostsView } from '../../usage/view.mjs';
+import { repoIdentity } from '../../core/identity.mjs';
 import { PROJECTS_DIR } from '../../core/paths.mjs';
 import { billingOf, goShare, workTokens } from '../../usage/rules.mjs';
-import { readPageAsset, renderDocument } from '../shared/document.mjs';
+import { FILTER_ASSETS, readPageAsset, renderDocument } from '../shared/document.mjs';
 
 
 export const INDEX_ROOT_HTML = join(PROJECTS_DIR, 'index.html');
@@ -36,9 +37,15 @@ function weeklySubscriptions(rows, limits, now, view) {
   for (const row of rows) {
     if (!row.date) continue;
     const agent = billingOf(row, view.openAiViaChatGpt);
-    const perDay = byAgent.get(agent) ?? new Map();
-    perDay.set(row.date, (perDay.get(row.date) ?? 0) + workTokens(row));
-    byAgent.set(agent, perDay);
+    const at = days.indexOf(row.date);
+    if (at < 0) continue;
+    const { user = '', project = '', repo = '' } = row;
+    const groups = byAgent.get(agent) ?? new Map();
+    const key = JSON.stringify([user, project, repo]);
+    const group = groups.get(key) ?? { user, project, repo, days: days.map(() => 0) };
+    group.days[at] += workTokens(row);
+    groups.set(key, group);
+    byAgent.set(agent, groups);
   }
   const readings = new Map((view?.room ?? []).map((r) => [`${r.agent}-${r.label}`, r]));
   const reading = (agent, label) => {
@@ -55,11 +62,11 @@ function weeklySubscriptions(rows, limits, now, view) {
   const goWeek = goShare(view?.goLocal, view?.goModels, goPlan ?? 'go')?.week || null;
   const items = [];
   const add = (agent, plan, pct) => {
-    const perDay = byAgent.get(agent);
-    const daily = days.map((day) => perDay?.get(day) ?? 0);
+    const by = [...(byAgent.get(agent)?.values() ?? [])];
+    const daily = days.map((_, i) => by.reduce((sum, group) => sum + group.days[i], 0));
     const tokens = daily.reduce((sum, n) => sum + n, 0);
     if (!plan && !tokens) return;
-    items.push({ agent, plan: plan ?? null, tokens, days: daily, pct: pct?.pct ?? null, pctKind: pct?.kind ?? null });
+    items.push({ agent, plan: plan ?? null, tokens, days: daily, by, pct: pct?.pct ?? null, pctKind: pct?.kind ?? null });
   };
   add('codex', view?.detectedPlans?.codex ?? limits?.codex?.plan ?? null, reading('codex', 'week'));
   add('claude', view?.configuredPlans?.claude ?? limits?.claude?.plan ?? null, reading('claude', '7d'));
@@ -72,13 +79,18 @@ function weeklySubscriptions(rows, limits, now, view) {
  * The numbers of the glance, from what the build holds.
  * Every field degrades to 0 / null / [] when its source is empty.
  */
-export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, limits = null, view = null, notes = [], generatedAt = null, generatedAtIso = null, now = new Date() } = {}) {
+export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, limits = null, view = null, catalog = [], notes = [], generatedAt = null, generatedAtIso = null, now = new Date() } = {}) {
   const repos = {
     total: rows.length,
     dirty: rows.filter((r) => r.dirty).length,
     ahead: rows.filter((r) => Number(r.ahead) > 0).length,
     noRemote: rows.filter((r) => !r.remote).length,
   };
+
+  // What the filters recount in the page. Reference clones are nobody's work.
+  const repoRows = rows.filter((r) => r.project !== 'Git Clone').map((r) => ({
+    ...repoIdentity(r), dirty: r.dirty > 0, ahead: Number(r.ahead) > 0, noRemote: !r.remote,
+  }));
 
   const agents = (usageSummary?.agents ?? []).map((a) => ({ agent: a.agent, workTokens: finite(a.work_tokens) ?? 0 }));
   const codexWindow = limits?.codex?.windows?.find((w) => w.label === 'weekly') ?? limits?.codex?.windows?.[0];
@@ -98,13 +110,13 @@ export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, 
   };
 
 
-  return { repos, ia, weekly, roadmap, generatedAt, generatedAtIso };
+  return { repos, repoRows, ia, weekly, roadmap, catalog, generatedAt, generatedAtIso };
 }
 
 /** The page, ready to write at workspaces-panel/index.html. */
 export function renderHomePage(summary) {
   return renderDocument(readPageAsset('home/home.html'), 'home', {
-    base: 'dist/', stamp: summary.generatedAt ?? '', page: ['home/home.css', 'usage/rules.js', 'home/home.js'],
-    data: { HOME: summary },
+    base: 'dist/', stamp: summary.generatedAt ?? '', page: [...FILTER_ASSETS, 'home/home.css', 'usage/rules.js', 'home/home.js'],
+    data: { CATALOG: summary.catalog, HOME: { ...summary, catalog: undefined } },
   });
 }

@@ -154,6 +154,11 @@ export function rankBy(rows, keyFn) {
   return [...groups.values()].sort((a, b) => b.work - a.work || String(a.key).localeCompare(String(b.key)));
 }
 
+/** `Web App › Atlas`; just the project when the repo has its name. */
+export function projectName(row) {
+  return row.repo && row.repo !== row.project ? `${row.project} › ${row.repo}` : row.project;
+}
+
 /** Agents, top 8 projects and models, and token totals per agent for the range. */
 export function breakdown(rows, range) {
   const selected = inRange(rows, range);
@@ -164,7 +169,7 @@ export function breakdown(rows, range) {
   }
   return {
     agents: rankBy(selected, (row) => row.agent),
-    projects: rankBy(selected, (row) => row.project).slice(0, 8),
+    projects: rankBy(selected, projectName).slice(0, 8),
     models: rankBy(selected, (row) => `${row.agent} · ${row.model}`).slice(0, 8),
     totals,
   };

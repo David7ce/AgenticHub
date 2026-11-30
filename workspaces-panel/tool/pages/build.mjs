@@ -8,12 +8,14 @@ import { join } from 'node:path';
 import { buildCostsView } from '../usage/view.mjs';
 import { subscriptionHistory } from '../usage/ledger.mjs';
 import { summarizeUsage } from '../usage/report.mjs';
+import { buildCatalog, makeIdentify, repoIdentity } from '../core/identity.mjs';
+import { USERS } from '../core/local.mjs';
 import { DIST_DIR } from '../core/paths.mjs';
 import { CLAUDE_LIVE_PATH, claudeLiveScript, readClaudeUsage } from '../usage/subscription.mjs';
 import { OWNER_ICONS, PROJECT_ICONS } from './repos/icons.mjs';
 import { INDEX_ROOT_HTML, renderHomePage, summarizeHome } from './home/home.mjs';
 import { NOTES_HTML, readNotes, renderNotesPage } from './notes/notes.mjs';
-import { readPageAsset, renderDocument, writeSharedAssets } from './shared/document.mjs';
+import { FILTER_ASSETS, readPageAsset, renderDocument, writeSharedAssets } from './shared/document.mjs';
 
 export { SHARED_ASSETS, writeSharedAssets } from './shared/document.mjs';
 export { NOTES_HTML } from './notes/notes.mjs';
@@ -31,7 +33,7 @@ export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
  * @param meta  { root, generatedAt, author, toolDir }
  * @param activity  `{ accounts: [{ name, days }], ai: [{ provider, days }] }` for the year summary
  */
-export function renderPage(rows, days, meta, activity = null) {
+export function renderPage(rows, days, meta, activity = null, catalog = []) {
   const data = {
     ...meta,
     activity,
@@ -41,16 +43,17 @@ export function renderPage(rows, days, meta, activity = null) {
     repos: rows.map((row, i) => ({ ...row, days: days[i] ?? {} })),
   };
   return renderDocument(readPageAsset('repos/repos.html'), 'repos', {
-    page: ['repos/repos.css', ...CLIENT_SCRIPTS.map((name) => `repos/${name}`)],
-    data: { DATA: data },
+    page: [...FILTER_ASSETS, 'repos/repos.css', ...CLIENT_SCRIPTS.map((name) => `repos/${name}`)],
+    data: { CATALOG: catalog, DATA: data },
   });
 }
 
-export function renderCostsPage(ledger, now = new Date()) {
+export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows = subscriptionHistory(ledger) } = {}) {
   return renderDocument(readPageAsset('usage/usage.html'), 'ia', {
-    page: ['usage/usage.css', 'usage/rules.js', 'usage/usage.js'],
+    page: [...FILTER_ASSETS, 'usage/usage.css', 'usage/rules.js', 'usage/usage.js'],
     data: {
-      LEDGER: { generatedAt: ledger.generatedAt, rows: subscriptionHistory(ledger) },
+      CATALOG: catalog,
+      LEDGER: { generatedAt: ledger.generatedAt, rows },
       VIEW: buildCostsView(ledger, now),
     },
   });
@@ -59,13 +62,17 @@ export function renderCostsPage(ledger, now = new Date()) {
 /** Write the offline inventory, token report, notes and the Inicio page after rendering all outputs. */
 export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
-  const html = renderPage(rows, days, meta, activity);
-  const costsHtml = renderCostsPage(data);
+  const identify = makeIdentify(rows, meta.root, USERS);
+  const usageRows = subscriptionHistory(data).map((row) => ({ ...row, ...identify(row.project) }));
+  const catalog = buildCatalog([...rows.map(repoIdentity), ...usageRows]);
+  const html = renderPage(rows, days, meta, activity, catalog);
+  const costsHtml = renderCostsPage(data, new Date(), { catalog, rows: usageRows });
   const notes = readNotes();
   const notesHtml = renderNotesPage({ notes, generatedAt: meta.generatedAt });
   const homeHtml = renderHomePage(summarizeHome({
     rows,
-    usageRows: subscriptionHistory(data),
+    usageRows,
+    catalog,
     usageSummary: summarizeUsage(data),
     limits: data.limits ?? null,
     view: buildCostsView(data),

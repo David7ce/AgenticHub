@@ -13,6 +13,12 @@ function commitsIn(days, range) {
   return { count, last };
 }
 
+/** The same names the filters offer (repoIdentity in core/identity.mjs). */
+function rowIdentity(r) {
+  const repo = r.displayName || r.name;
+  return { user: r.owner, project: r.project || repo, repo };
+}
+
 /** Git letters and counts stay compact; tooltips explain each status. */
 function gitChangeParts(r) {
   if (!(r.dirty > 0)) return [];
@@ -26,18 +32,16 @@ function gitChangeParts(r) {
   });
 }
 
-function initRepos(icons, selectedRange) {
+function initRepos(icons, selectedRange, filter) {
   const rows = DATA.repos;
   const CLONE = 'Git Clone';
   const workingTotal = rows.filter((r) => r.working).length;
   const cloneTotal = rows.filter((r) => r.project === CLONE).length;
-  const owners = [...new Set(rows.map((r) => r.owner))].sort();
   // Counts and dates read best biggest/newest first.
   const state = { key: null, dir: 1, defaultDir: { pending: -1, shownCommits: -1, stars: -1, created: -1, lastCommit: -1 } };
   let visible = [];
 
   const q = $('q');
-  const ownerEl = $('owner');
   const workEl = $('workingOnly');
   const cloneEl = $('clonesOnly');
   const body = $('reposBody');
@@ -111,13 +115,12 @@ function initRepos(icons, selectedRange) {
   }
 
   function render() {
-    fillSelect(ownerEl, t('allOwners'), owners, ownerEl.value);
     const query = q.value.trim().toLowerCase();
     const range = selectedRange();
     visible = rows.filter((r) => {
       // Reference clones are hidden by default and the only rows shown when their filter is on.
       if ((r.project === CLONE) !== (view === 'clones')) return false;
-      if (ownerEl.value && r.owner !== ownerEl.value) return false;
+      if (!filter.matches(rowIdentity(r))) return false;
       if (view === 'working' && !r.working) return false;
       if (!query) return true;
       return [r.name, r.displayName, r.owner, r.project, r.branch, r.remote, r.remoteHost, (r.otherBranches || []).join(' ')]
@@ -144,7 +147,6 @@ function initRepos(icons, selectedRange) {
   }
 
   q.addEventListener('input', render);
-  ownerEl.addEventListener('change', render);
   workEl.addEventListener('click', () => setView('working'));
   cloneEl.addEventListener('click', () => setView('clones'));
   wireSort($('reposTable'), state, render);

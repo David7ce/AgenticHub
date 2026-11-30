@@ -21,7 +21,10 @@ export const SHARED_SCRIPTS = ['shell.js', 'format.js'];
 /** Only for pages that render the year calendar. */
 export const CALENDAR_STYLES = ['calendar.css'];
 export const CALENDAR_SCRIPTS = ['calendar.js'];
-export const SHARED_ASSETS = [...SHARED_STYLES, ...SHARED_SCRIPTS, ...CALENDAR_STYLES, ...CALENDAR_SCRIPTS];
+/** The Users and Projects filters; filter-state.js is generated from its module. */
+export const FILTER_ASSETS = ['filter.css', 'filter-state.js', 'filter.js'];
+export const SHARED_ASSETS = [...SHARED_STYLES, ...SHARED_SCRIPTS, ...CALENDAR_STYLES, ...CALENDAR_SCRIPTS,
+  'filter.css', 'filter.js'];
 export const ASSETS_DIRNAME = 'shared';
 
 /**
@@ -33,7 +36,7 @@ export const PAGE_ASSETS = [
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
   'usage/usage.css', 'usage/rules.js', 'usage/usage.js',
-  'notes/notes.css', 'notes/notes.js', 'notes/roadmap-editor.css', 'notes/roadmap-editor.js', 'md-browser.js',
+  'notes/notes.css', 'notes/notes.js', 'notes/roadmap-editor.css', 'notes/roadmap-editor.js', 'md-browser.js', 'filter-state.js',
 ];
 const PAGE_URL = new URL('../', import.meta.url);
 export const readPageAsset = (name) => readFileSync(new URL(name, PAGE_URL), 'utf8');
@@ -55,6 +58,7 @@ export function buildMdBrowser() {
 /** Modules served to the browser: the build and the pages run the same source. */
 const GENERATED = {
   'md-browser.js': buildMdBrowser,
+  'filter-state.js': () => GENERATED_NOTE('shared/filter-state.mjs') + toClassicScript(readPageAsset('shared/filter-state.mjs')),
   'usage/rules.js': () => GENERATED_NOTE('usage/rules.mjs') + toClassicScript(readPageAsset('../usage/rules.mjs')),
 };
 

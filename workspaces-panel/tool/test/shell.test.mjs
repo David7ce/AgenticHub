@@ -188,8 +188,16 @@ test('navigation transfers focus to the current tab without affecting modified c
   c.initTabFocus([tab('ia', `${root}ai-usage.html`, true)], arrives, history);
   assert.deepEqual(focuses, [['ia', true]]);
   assert.equal(urls.at(-1), `${root}ai-usage.html`);
+  // The filter in the fragment survives the focus mark, both ways.
+  const filtered = tab('ia', `${root}ai-usage.html#f=u:Ana`, false);
+  c.initTabFocus([projects, filtered], go, {});
+  handlers.get('ia')({ ...click, defaultPrevented: false });
+  assert.equal(urls.at(-1), `${root}ai-usage.html#ws-tab-focus&f=u:Ana`);
+  c.initTabFocus([tab('ia', urls.at(-1), true)], { href: urls.at(-1), hash: '#ws-tab-focus&f=u:Ana' }, history);
+  assert.equal(focuses.length, 2);
+  assert.equal(urls.at(-1), `${root}ai-usage.html#f=u:Ana`);
   c.initTabFocus([tab('notes', `${root}notes.html`, true)], { href: `${root}notes.html#roadmap`, hash: '#roadmap' }, history);
-  assert.equal(focuses.length, 1);
+  assert.equal(focuses.length, 2);
 });
 
 test('skip_link_targets_content_anchor', () => {

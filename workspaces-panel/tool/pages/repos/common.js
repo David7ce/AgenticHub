@@ -198,13 +198,6 @@ function wireSort(table, state, render) {
   paint();
 }
 
-function fillSelect(select, allLabel, values, current, label = (v) => v) {
-  select.innerHTML = '<option value="">' + esc(allLabel) + '</option>'
-    + values.map((v) => '<option value="' + esc(v) + '">' + esc(label(v)) + '</option>').join('');
-  select.value = values.includes(current) ? current : '';
-  return select.value;
-}
-
 function applyStaticText() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });

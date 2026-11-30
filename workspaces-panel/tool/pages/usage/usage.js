@@ -4,6 +4,7 @@
   const COPY = {
     en: {
       usage_kicker: 'LOCAL ACTIVITY · ACCOUNT LIMITS',
+      no_project: 'No project',
       usage_title: 'AI Usage',
       usage_lede: 'Explore recorded work tokens, subscription limits and activity over time.',
       overview_title: 'Usage at a glance',
@@ -36,7 +37,7 @@
       show_subscription: 'Show or hide {name}', zen_quota: 'No allowance · free or pay-as-you-go',
       peak_day: 'Peak day: {day} · {amount}', streak: 'Streak: {current} · best {longest}',
       account_line: 'Account ({date}): {lifetime} lifetime · peak {peak}', detected: 'detected',
-      room_hint: 'Claude and Codex: weekly. OpenCode Go: monthly; its daily cap is not measured here. Estimates are not account readings.',
+      room_hint: 'Claude and Codex: weekly. OpenCode Go: monthly; its daily cap is not measured here. Estimates are not account readings. It covers the whole account: the filters do not change it.',
       daily_cap_unmeasured: 'Daily cap: no account reading.',
       more_info: 'More about this reading', pace: '{pct} of the period gone',
       pace_over: 'ahead of pace', pace_under: 'within pace',
@@ -83,6 +84,7 @@
     },
     es: {
       usage_kicker: 'ACTIVIDAD LOCAL · CUOTAS DE CUENTA',
+      no_project: 'Sin proyecto',
       usage_title: 'Uso de IA',
       usage_lede: 'Explora los tokens de trabajo registrados, las cuotas de suscripción y la actividad a lo largo del tiempo.',
       overview_title: 'Resumen de uso',
@@ -115,7 +117,7 @@
       show_subscription: 'Mostrar u ocultar {name}', zen_quota: 'Sin cuota · gratis o pago por uso',
       peak_day: 'Día pico: {day} · {amount}', streak: 'Racha: {current} · máx. {longest}',
       account_line: 'Cuenta ({date}): {lifetime} acumulados · pico {peak}', detected: 'detectado',
-      room_hint: 'Claude y Codex: semanal. OpenCode Go: mensual; su máximo diario no se mide aquí. Las estimaciones no son lecturas de cuenta.',
+      room_hint: 'Claude y Codex: semanal. OpenCode Go: mensual; su máximo diario no se mide aquí. Las estimaciones no son lecturas de cuenta. Es de toda la cuenta: los filtros no la cambian.',
       daily_cap_unmeasured: 'Límite diario: sin lectura de cuenta.',
       more_info: 'Más sobre esta lectura', pace: '{pct} del periodo transcurrido',
       pace_over: 'por encima del ritmo', pace_under: 'dentro del ritmo',
@@ -194,7 +196,7 @@
   const visibleAgents = () => enabledAgents().filter((agent) => !hiddenSubscriptions.has(scopeKey(agent)));
   const visibleRows = () => {
     const active = new Set(visibleAgents());
-    return rows.filter((row) => active.has(row.agent));
+    return rows.filter((row) => active.has(row.agent) && filter.matches(row));
   };
   const METRICS = ['work_tokens', 'cache_read_tokens', 'cache_write_tokens', 'input_tokens', 'output_tokens', 'reasoning_tokens', 'unknown_tokens'];
   const state = { lang: shellLang(), metric: 'work_tokens', range: null };
@@ -238,6 +240,8 @@
     if (text !== null) node.textContent = text;
     return node;
   };
+
+  const filter = createFilter({ root: $('filters'), catalog: CATALOG, onChange: applyScope });
 
   function group(items, keyOf) {
     const out = new Map();
@@ -778,7 +782,7 @@
     const visible = visibleRows();
     const period = breakdown(visible, state.range);
     rankTable($('spendAgents'), t('agent'), period.agents, { nameOf: (e) => scopeName(e.key), colorOf: (e) => COLORS[e.key] || 'var(--muted)' });
-    rankTable($('spendProjects'), t('projects'), period.projects);
+    rankTable($('spendProjects'), t('projects'), period.projects, { nameOf: (e) => e.key || t('no_project') });
     rankTable($('spendModels'), t('models'), period.models, { nameOf: (e) => {
       const [agent, ...model] = e.key.split(' · ');
       return `${scopeName(agent)} · ${model.join(' · ')}`;
@@ -840,6 +844,7 @@
     $('modelRecommendation').replaceChildren(document.createTextNode(`${copy.model_recommendation} `),
       make('a', { href: '../../agent-hub/docs/benchmarks/README.md#results-so-far-2026-10-30' }, copy.benchmark));
     paintStamp();
+    filter.paint();
     paintScope();
     $('dailyChart').setAttribute('aria-label', copy.daily_title);
     $('hourlyChart').setAttribute('aria-label', copy.hourly_title);

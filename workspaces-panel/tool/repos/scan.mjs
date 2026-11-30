@@ -8,8 +8,8 @@ import { basename, join, relative } from 'node:path';
 
 import { ACCOUNTS, AI_PROVIDERS, classifyCommit } from '../core/accounts.mjs';
 import { git } from '../core/git.mjs';
-import { displayLabel, withDisplayLabels } from '../core/labels.mjs';
-import { GITHUB_USER, OVERRIDES, readExclusions } from '../core/local.mjs';
+import { folderLabels, withDisplayLabels } from '../core/labels.mjs';
+import { GITHUB_USER, OVERRIDES, USERS, readExclusions } from '../core/local.mjs';
 import { resolveRoot, toWindowsPath } from '../core/paths.mjs';
 import { mapPool } from '../core/pool.mjs';
 import { resolveRemote, sanitizeRemote } from './remote.mjs';
@@ -168,15 +168,6 @@ async function commitActivity(repo) {
   return { days, accounts, ai, accountAi };
 }
 
-/** Owners keep their account spelling; projects use human-readable labels. */
-export function folderLabels(parts) {
-  const first = parts[0] ?? '';
-  const folders = parts.length >= 3 ? parts.slice(1, -1) : [];
-  if (folders.length > 1 && /-code$/i.test(folders[0])) folders.shift();
-  const project = displayLabel(folders.map((folder) => /^website-/i.test(folder) ? 'Website' : folder).join('/'));
-  return { owner: first.replace(/[-_]user$/i, '') || first, project };
-}
-
 const normalizeName = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function webAccount(webUrl) {
@@ -208,7 +199,7 @@ async function describe(repo, root) {
   const { webUrl, remoteHost } = resolveRemote(remote);
   const parts = relative(root, repo).split(/[\\/]/);
   const first = parts[0] ?? '';
-  let { owner, project } = folderLabels(parts);
+  let { owner, project } = folderLabels(parts, USERS);
 
   // Git-clones/ holds clones worked by the local user: a fork when it has own
   // commits, a reference clone otherwise. adoptForkProjects may rename it later.

@@ -44,18 +44,27 @@ function initTabFocus(links, location = globalThis.location, history = globalThi
       if (link === current || event.defaultPrevented || event.button !== 0
           || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const target = new URL(link.href, location.href);
-      target.hash = marker;
+      const filter = target.hash.slice(1);
+      target.hash = filter ? `${marker}&${filter}` : marker;
       event.preventDefault();
       location.assign(target.href);
     });
   }
-  if (current && location.hash === marker) {
+  if (current && (location.hash === marker || location.hash.startsWith(`${marker}&`))) {
     current.focus({ preventScroll: true });
     try {
       const clean = new URL(location.href);
-      clean.hash = '';
+      clean.hash = location.hash.slice(marker.length + 1);
       history.replaceState(history.state, '', clean.href);
     } catch { /* navigation focus still works if history is restricted */ }
+  }
+}
+
+/** Put the filter (`f=…`) on the links to the other pages; links to a section keep theirs. */
+function setFilterLinks(fragment) {
+  for (const link of document.querySelectorAll('.tabs a, #brandHome, a.tile, a.more')) {
+    const own = link.getAttribute('href').split('#')[1] ?? '';
+    if (!own || own.startsWith('f=')) link.setAttribute('href', `${link.getAttribute('href').split('#')[0]}#${fragment}`);
   }
 }
 
@@ -112,6 +121,9 @@ function initShell({ tab, stamp, onLang }) {
     });
   }
   paint();
+  // Pages without filters (Roadmap) still pass them on.
+  const filter = (globalThis.location?.hash ?? '').slice(1).split('&').find((part) => part.startsWith('f='));
+  if (filter) setFilterLinks(filter);
   initTabFocus(['tabRepos', 'tabIa', 'tabNotes'].map(byId));
   return { paint };
 }

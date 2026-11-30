@@ -241,16 +241,22 @@ one file.
 ## Code layout
 
     tool/cli.mjs          build | sync | stars | costs | refresh
-    tool/core/            paths, local (everything in local/), git, pool, accounts, labels
+    tool/core/            paths, local (everything in local/), git, pool, accounts, labels, identity
     tool/repos/           scan, remote, stars, sync
     tool/usage/           collectors (agent histories) · ledger (merge) · records (token rows) ·
                           limits and subscription (quota) · view (page data) · report (COSTS.md)
     tool/pages/build.mjs  prepares the four pages and publishes dist/
     tool/pages/shared/    document.mjs (renderDocument, hashed assets), tokens, base, shell,
-                          format and calendar
+                          format, calendar and filter
     tool/pages/{home,repos,usage,notes}/   each page keeps its template, styles and scripts together
     tool/schedule/        optional hourly Windows task running refresh
     tool/test/            node --test
+
+Home, Repositories and AI Usage share the **Users** and **Projects** filters. `identity.mjs`
+gives every repo and every usage row the same user, project and repo; `filter-state.mjs` holds
+the selection logic and travels to the browser as a generated script. The selection lives in
+the URL fragment (`#f=…`), so it survives moving between pages opened from disk. Account quota
+and the roadmap are not filtered.
 
 All four pages use `renderDocument` in `document.mjs`. Their templates share title,
 data and shell placeholders; the page functions prepare their own data and content.

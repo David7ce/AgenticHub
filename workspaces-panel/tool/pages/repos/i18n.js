@@ -6,7 +6,6 @@ const I18N = {
     generated: 'Repos under {root} · data from {date} · update: node workspaces-panel/tool/cli.mjs refresh',
 
     search: 'Search name, account, project, branch, remote...',
-    allOwners: 'All accounts',
     working: 'Working',
     workingLabelTitle: 'Show only repos with pending work: uncommitted changes, unpushed commits, behind upstream, stashes or unpushed branches',
     gitClones: 'Git clones',
@@ -79,7 +78,6 @@ const I18N = {
     generated: 'Repos en {root} · datos del {date} · actualizar: node workspaces-panel/tool/cli.mjs refresh',
 
     search: 'Buscar nombre, cuenta, proyecto, rama, remoto...',
-    allOwners: 'Todas las cuentas',
     working: 'Working',
     workingLabelTitle: 'Muestra solo los repos con trabajo pendiente: cambios sin commitear, commits sin push, por detrás del upstream, stashes o ramas sin publicar',
     gitClones: 'Git clones',

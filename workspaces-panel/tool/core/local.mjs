@@ -51,6 +51,8 @@ export const AUTHOR = config.authorName || config.githubUser || 'local-user';
 export const authorPattern = (email) => email.replace(/[.*^$[\]\\]/g, '\\$&');
 /** Per-repo `owner` / `project` / `name` / `working` / `ignoreChanges` exceptions, keyed by folder name. */
 export const OVERRIDES = readLocalJson('overrides.json', {});
+/** Top-level folder -> user, `*` for any other; see local/README.md. */
+export const USERS = readLocalJson('users.json', {});
 /** Pinned owner avatars, keyed by normalised owner name. */
 export const OWNER_ICON_PINS = readLocalJson('icons.json', {});
 

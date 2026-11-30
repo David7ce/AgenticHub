@@ -11,7 +11,7 @@ const HOME_COPY = {
     refreshNote: 'Desde D:\\Workspaces. Gasto, páginas y notas; la tarea Workspaces-Refresh lo hace cada hora.',
     noData: 'sin datos', codexWeek: 'Codex, semana', claudeWeek: 'Claude, 7 días', tokens: 'tokens de trabajo',
     weekly: 'Uso semanal por suscripción',
-    weeklyNote: 'Tokens locales de los últimos 7 días y el porcentaje que cada plan reporta de su ventana semanal.',
+    weeklyNote: 'Tokens locales de los últimos 7 días y el porcentaje que cada plan reporta de su ventana semanal (de toda la cuenta: los filtros no lo cambian).',
     weeklyDetails: 'Ver en Uso de IA',
     measured: 'medido', estimated: 'estimado', record: 'tu récord', manual: 'copiado de la consola',
     free: 'gratis', noReading: 'sin lectura',
@@ -26,7 +26,7 @@ const HOME_COPY = {
     refreshNote: 'From D:\\Workspaces. Spend, pages and notes; the Workspaces-Refresh task does it every hour.',
     noData: 'no data', codexWeek: 'Codex, week', claudeWeek: 'Claude, 7 days', tokens: 'work tokens',
     weekly: 'Weekly use per subscription',
-    weeklyNote: 'Local work tokens for the last 7 days and the percentage each plan reports for its weekly window.',
+    weeklyNote: 'Local work tokens for the last 7 days and the percentage each plan reports for its weekly window (the whole account: filters do not change it).',
     weeklyDetails: 'Open AI Usage',
     measured: 'measured', estimated: 'estimated', record: 'your record', manual: 'copied from the console',
     free: 'free', noReading: 'no reading',
@@ -85,9 +85,10 @@ const HOME_COPY = {
     const t = HOME_COPY[lang] || HOME_COPY.es;
     const num = (n) => (typeof formatNumber === 'function' ? formatNumber(n, lang) : String(n));
     document.querySelectorAll('[data-k]').forEach((el) => { if (t[el.dataset.k] !== undefined) el.textContent = t[el.dataset.k]; });
+    const shown = HOME.repoRows.filter(filter.matches);
+    const count = (name) => num(shown.filter((r) => r[name]).length);
     const values = {
-      reposTotal: num(HOME.repos.total), reposDirty: num(HOME.repos.dirty), reposAhead: num(HOME.repos.ahead),
-      reposNoRemote: num(HOME.repos.noRemote), roadmapOpen: num(HOME.roadmap.open), roadmapOwner: num(HOME.roadmap.owner),
+      reposTotal: num(shown.length), reposDirty: count('dirty'), reposAhead: count('ahead'), reposNoRemote: count('noRemote'), roadmapOpen: num(HOME.roadmap.open), roadmapOwner: num(HOME.roadmap.owner),
     };
     document.querySelectorAll('[data-v]').forEach((el) => { el.textContent = values[el.dataset.v] ?? ''; });
 
@@ -97,7 +98,8 @@ const HOME_COPY = {
     const add = (html) => { const li = document.createElement('li'); li.innerHTML = html; list.append(li); };
     const short = (n) => (typeof shortTokens === 'function' ? shortTokens(n) : String(n));
     const active = HOME.ia.agents.filter((a) => a.workTokens > 0);
-    for (const a of active) add(`${t.agents[a.agent] || a.agent}: <b>${short(a.workTokens)}</b> ${t.tokens}`);
+    // All-time totals are per subscription, not per project: with a filter only the quota stays.
+    if (!filter.active()) for (const a of active) add(`${t.agents[a.agent] || a.agent}: <b>${short(a.workTokens)}</b> ${t.tokens}`);
     if (HOME.ia.codexWeeklyPct !== null) {
       const pct = Math.max(0, Math.min(100, HOME.ia.codexWeeklyPct));
       add(`${t.codexWeek}: <b>${Math.round(pct)}%</b><span class="bar" aria-hidden="true"><span style="width:${pct}%"></span></span>`);
@@ -106,7 +108,11 @@ const HOME_COPY = {
     if (!list.children.length) add(t.noData);
 
     // One line per subscription: weekly work tokens, its plan reading and seven days.
-    const weeklyItems = HOME.weekly?.items ?? [];
+    const weeklyItems = (HOME.weekly?.items ?? []).map((item) => {
+      const by = item.by.filter(filter.matches);
+      const days = item.days.map((_, i) => by.reduce((sum, group) => sum + group.days[i], 0));
+      return { ...item, days, tokens: days.reduce((sum, n) => sum + n, 0) };
+    });
     $('weekly').hidden = !weeklyItems.length;
     const pctLabel = (item) => {
       if (item.pct == null) return '—';
@@ -162,6 +168,7 @@ const HOME_COPY = {
   }
 
   let lang = 'es';
+  const filter = createFilter({ root: $('filters'), catalog: CATALOG, onChange: () => paint(lang) });
   const stamp = () => {
     const t = HOME_COPY[lang] || HOME_COPY.es;
     return `${t.built}: ${HOME.generatedAt || '—'}${isStale() ? ` · ${t.stale}` : ''}`;
@@ -169,7 +176,7 @@ const HOME_COPY = {
   initShell({
     tab: 'home',
     stamp,
-    onLang: (next) => { lang = next; paint(next); },
+    onLang: (next) => { lang = next; filter.paint(); paint(next); },
   });
   lang = typeof shellLang === 'function' ? shellLang() : 'es';
   paint(lang);

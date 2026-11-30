@@ -15,7 +15,8 @@ import { AUTHOR, authorPattern, readExclusions, readLocalJson } from '../core/lo
 import { resolveRoot, toLocalPath, toWindowsPath } from '../core/paths.mjs';
 import { mapPool } from '../core/pool.mjs';
 import { resolveRemote, sanitizeRemote } from '../repos/remote.mjs';
-import { filterExcludedRepos, folderLabels } from '../repos/scan.mjs';
+import { filterExcludedRepos } from '../repos/scan.mjs';
+import { folderLabels } from '../core/labels.mjs';
 import { applyStars, repoKeyFromWebUrl } from '../repos/stars.mjs';
 import { CLIENT_SCRIPTS, renderPage } from '../pages/build.mjs';
 
@@ -267,7 +268,7 @@ test('renderPage: links ordered scripts and embeds data safely', () => {
     { root: 'D:\\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\\t' },
   );
   // Shared scripts, page scripts and the inline data block.
-  assert.equal((html.match(/<\/script>/g) || []).length, 8, 'three shared scripts, four page scripts and the data block');
+  assert.equal((html.match(/<\/script>/g) || []).length, 10, 'three shared scripts, two filter scripts, four page scripts and the data block');
   assert.ok(html.includes('\\u003c/script>'), 'the data escapes <');
   assert.ok(!html.includes('/*STYLES*/') && !html.includes('/*SCRIPT*/'));
   for (const name of CLIENT_SCRIPTS) assert.ok(html.includes(`shared/repos/${name}?v=`), `${name} linked`);

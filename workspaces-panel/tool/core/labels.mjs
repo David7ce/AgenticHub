@@ -22,3 +22,24 @@ export function displayLabel(value) {
 export function withDisplayLabels(row) {
   return { ...row, displayName: row.displayName || displayLabel(row.name), project: displayLabel(row.project) };
 }
+
+/**
+ * Whose a top-level folder is: `Name-user` says it itself; any other folder is looked up
+ * in local/users.json (folder -> user, `*` for the rest). '' when nothing says.
+ */
+export function userOf(folder, users = {}) {
+  if (/[-_]user$/i.test(folder)) return folder.replace(/[-_]user$/i, '');
+  return (Object.hasOwn(users, folder) ? users[folder] : users['*']) ?? '';
+}
+
+/** Owners keep their account spelling; projects use human-readable labels. */
+export function folderLabels(parts, users = {}) {
+  const first = parts[0] ?? '';
+  const folders = parts.length >= 3 ? parts.slice(1, -1) : [];
+  if (folders.length > 1 && /-code$/i.test(folders[0])) folders.shift();
+  const project = displayLabel(folders.map((folder) => /^website-/i.test(folder) ? 'Website' : folder).join('/'));
+  const owner = userOf(first, users);
+  // A folder assigned to a user is, in turn, the project of what hangs directly from it.
+  const own = owner && !/[-_]user$/i.test(first) ? displayLabel(first) : '';
+  return { owner: owner || first, project: project || own };
+}

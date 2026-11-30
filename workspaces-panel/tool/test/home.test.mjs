@@ -86,6 +86,14 @@ test('empty_ledger_and_null_limits_do_not_throw', () => {
   assert.ok(!html.includes('NaN') && !html.includes('undefined'));
 });
 
+test('repo_rows_carry_identity_and_leave_out_reference_clones', () => {
+  const s = summarizeHome({ rows: [
+    { owner: 'Ana', project: 'Web App', name: 'atlas', displayName: 'Atlas', dirty: 2, ahead: 0, remote: '' },
+    { owner: 'Ana', project: 'Git Clone', name: 'x', dirty: 1, ahead: 1, remote: 'r' },
+  ] });
+  assert.deepEqual(s.repoRows, [{ user: 'Ana', project: 'Web App', repo: 'Atlas', dirty: true, ahead: false, noRemote: true }]);
+});
+
 test('missing_roadmap_note_counts_zero', () => {
   const s = summarizeHome({ notes: [note('roadmap', '_No se encontró `ROADMAP.md`._')] });
   assert.deepEqual(s.roadmap, { open: 0, owner: 0 });
@@ -115,7 +123,7 @@ test('home_links_cards_to_pages_through_dist', () => {
 
 test('home_data_block_parses_and_escapes_script_end', () => {
   const html = renderHomePage({ ...summarizeHome({}), generatedAt: '</script>x' });
-  const data = html.match(/<script>\s*(const HOME = [\s\S]*?);\s*<\/script>/)[1];
+  const data = html.match(/<script>\s*(const CATALOG = [\s\S]*?);\s*<\/script>/)[1];
   assert.doesNotThrow(() => new Function(`${data}; return HOME;`)());
   assert.ok(!html.includes('</script>x'));
 });
