@@ -80,7 +80,11 @@ export function billingOf(row, openAiViaChatGpt) {
   if (provider === 'opencode-go') return 'opencode';
   // OpenCode Zen: free or pay-as-you-go models, outside the Go allowance.
   if (provider === 'opencode') return 'zen';
-  if (row.source === 'claude-code' && (!provider || provider === 'anthropic')) return 'claude';
+  // Claude Code's own harness labels models without a provider (or anthropic); OpenCode
+  // reaches the same subscription through its `claude-agent` (or `anthropic`) provider.
+  if (provider === 'claude-agent'
+      || (provider === 'anthropic' && (row.source === 'claude-code' || row.source === 'opencode'))
+      || (row.source === 'claude-code' && !provider)) return 'claude';
   if ((row.source === 'codex' && (!provider || provider === 'openai'))
       || (row.source === 'opencode' && provider === 'openai' && openAiViaChatGpt)) return 'codex';
   return 'other';

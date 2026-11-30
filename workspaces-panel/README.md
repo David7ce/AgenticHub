@@ -228,7 +228,10 @@ one file.
     tokens no reply explains go to the session's model, or are split by each model's
     share, marked as provisional; retained aggregates of a single provider keep their
     labels, and mixed providers stay separate. OpenCode Zen (free or pay-as-you-go)
-    has its own group, outside the Go allowance. Its single OpenAI OAuth connection can infer
+    has its own group, outside the Go allowance (hideable with `hiddenAgents` in
+    `local/config.json`). Claude models served through OpenCode's Claude Agent
+    connection count as Claude; OpenAI models count as Codex only with the single
+    ChatGPT OAuth connection. Its single OpenAI OAuth connection can infer
     ChatGPT billing but does not prove which account historical requests used.
     Codex is read per call from its rollouts, each with its own hour and breakdown.
     A single selected day shows hourly bars for every source timed per step (Claude

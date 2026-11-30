@@ -74,6 +74,11 @@ test('bills by provider rather than client or model name, and merges the same mo
   assert.equal(c.billingOf(source[0], false), 'other');
   // OpenCode Zen (free or pay-as-you-go) is OpenCode, but not the Go allowance.
   assert.equal(c.billingOf(source[3], false), 'zen');
+  // Claude reached through OpenCode is still Claude; OpenAI only with the ChatGPT connection.
+  assert.equal(c.billingOf(r({ source: 'opencode', model: 'claude-opus-5 (claude-agent)' }), false), 'claude');
+  assert.equal(c.billingOf(r({ source: 'opencode', model: 'claude-sonnet-5 (anthropic)' }), false), 'claude');
+  assert.equal(c.billingOf(r({ source: 'opencode', model: 'gpt-6.1-sol (openai)' }), true), 'codex');
+  assert.equal(c.billingOf(r({ source: 'opencode', model: 'gpt-6.1-sol (openai)' }), false), 'other');
   const models = c.breakdown(c.billedRows(source, true), null).models.map((entry) => [entry.key, entry.work]);
   assert.deepEqual(JSON.parse(JSON.stringify(models)), [
     ['opencode · claude-haiku', 25], ['codex · gpt-sol', 15], ['zen · claude-haiku', 2],
