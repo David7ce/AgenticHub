@@ -18,3 +18,15 @@ function shortTokens(n) {
 function formatNumber(value, lang) {
   return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'es-ES').format(Number(value) || 0);
 }
+
+/** Copies text; resolves to whether it worked. navigator.clipboard may be missing on file://. */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.append(area);
+  area.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { area.remove(); }
+}

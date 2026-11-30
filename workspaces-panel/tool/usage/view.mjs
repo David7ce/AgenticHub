@@ -1,7 +1,7 @@
 // view.mjs — what the AI usage page needs beyond the rows: quota room and freshness.
 import { subscriptionHistory } from './ledger.mjs';
 import { roomRows } from './limits.mjs';
-import { workTokens } from './records.mjs';
+import { workTokens } from './rules.mjs';
 import { estimateGoLocal } from './subscription.mjs';
 
 const STALE_MS = 6 * 3_600_000;

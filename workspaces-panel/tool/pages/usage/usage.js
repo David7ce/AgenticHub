@@ -3,7 +3,6 @@
 (() => {
   const COPY = {
     en: {
-      latest: 'Snapshot',
       usage_kicker: 'LOCAL ACTIVITY · ACCOUNT LIMITS',
       usage_title: 'AI Usage',
       usage_lede: 'Explore recorded work tokens, subscription limits and activity over time.',
@@ -21,14 +20,12 @@
       daily_hint: 'Grouped by subscription, not client. Hover over a bar to see its models.',
       metric: 'Token category',
       hourly_title: 'Hourly breakdown',
-      hourly_hint: 'UTC. Claude is grouped by message time; OpenCode and Codex by session/thread start.',
       hour: 'Hour (UTC)',
       no_data: 'No token records for this range.',
       unknown_hour: 'Records without a recoverable hour',
       unknown_note: 'These tokens are preserved in the daily ledger but are not assigned to an hour.',
       generated: 'Snapshot generated {date}.',
       source: 'Source coverage is shown in COSTS.md. Categories are kept separate because provider counters can overlap.',
-      daily_table: 'Day',
       work_tokens: 'Work tokens',
       work_hint: 'input + output + cache writes',
       data_at: 'Data at {date}',
@@ -40,47 +37,43 @@
       peak_day: 'Peak day: {day} · {amount}', streak: 'Streak: {current} · best {longest}',
       account_line: 'Account ({date}): {lifetime} lifetime · peak {peak}', detected: 'detected',
       room_hint: 'Claude and Codex: weekly. OpenCode Go: monthly; its daily cap is not measured here. Estimates are not account readings.',
-      quota_usage: 'Usage', daily_cap_unmeasured: 'Daily cap: no account reading.',
+      daily_cap_unmeasured: 'Daily cap: no account reading.',
       more_info: 'More about this reading', pace: '{pct} of the period gone',
       pace_over: 'ahead of pace', pace_under: 'within pace',
-      scope: 'Subscriptions', plan_off: 'Not subscribed', no_subscriptions: 'No subscriptions selected.',
+      scope: 'Subscriptions', no_subscriptions: 'No subscriptions selected.',
       billing_hint: 'OpenCode’s current ChatGPT OAuth connection is used to infer attribution for OpenAI history when billing metadata is missing.',
       model_recommendation: 'Quality for cost: start with DeepSeek V4.1 Flash on Go for routine coding (15/15 in the local benchmark). Try Sonnet on Claude or a Codex model you already pay for if the first pass fails. Pick by results per task, not token volume.',
       benchmark: 'Local benchmark',
       go_usd: '≈ {amount} at base rates',
       inferred_use: '{amount} tentatively attributed from session metadata',
-      quota_missing: 'No reading', quota_old: 'Old reading', quota_not_reported: 'Not reported', quota_na: 'Not part of the plan',
+      quota_missing: 'No reading', quota_old: 'Old reading', quota_not_reported: 'Not reported',
       est_record: 'of your own record · estimate', est_go: 'last 30 days of local usage at base rates · estimate, not billing cycle',
       no_limits: 'No limits reading yet. Run: node workspaces-panel/tool/cli.mjs costs --write',
       limits_error: 'Codex/Go reading failed: {error}',
-      src_measured: 'measured', src_estimated: 'estimated', src_record: 'own record', src_free: 'free',
+      src_measured: 'measured',
       resets: 'resets {date}', reset_done: 'already reset',
-      of_record: '{pct} of your heaviest {window} ({record})',
-      no_reference: 'No {plan} reference yet: it is filled in when a limit is first hit, or set it in workspaces-panel/local/limits.json.',
-      ref_from: 'Plan reference: {source}',
-      win_5h: 'last 5 h', win_7d: 'last 7 days',
-      week: 'Weekly', month: 'Monthly', '5h': '5 h', src_unavailable: 'no reading',
-      settings: 'Settings · subscription plans', automatic: 'Auto', unknown_plan: 'Not detected',
+
+
+
+      week: 'Weekly', month: 'Monthly', '5h': '5 h',
+      automatic: 'Auto', unknown_plan: 'Not detected',
       configured: 'Local setting',
-      settings_hint: 'Select your plan if it is not detected. This does not change the account being measured.',
       src_manual: 'copied from console',
       go_manual: 'OpenCode Go: copy the current percentages and resets from your Console to workspaces-panel/local/go-usage.json. No credentials needed.',
-      month_unavailable: 'No monthly subscription meter reported.',
       claude_setup: 'Claude figures are estimates against your own record. For a measured reading, open claude in a terminal and send one message: the VS Code extension does not run the status line.',
       reading: 'Reading: {date}',
-      go_model: 'OpenCode · allowance by model',
-      go_week_capacity: 'Weekly reference', go_month_capacity: 'Monthly reference',
-      go_week_local: 'This week · local', go_recent_local: 'Last 30 days · local',
-      go_equivalent: '{input} in or {output} out',
-      go_summary: 'Shared allowance estimate from known local usage: {week} this week (UTC); {recent} of a monthly allowance over the last 30 days, not a billing cycle.',
-      go_explainer: 'The models share one allowance. Equivalents assume one model, base rates and no cache. Local estimates use session start and base rates; they miss usage from other clients and can differ from the account.',
-      codex_stats: 'Codex · account statistics and local history',
-      codex_snapshot: 'Copied from the account dashboard on {date}. These numbers are not usage limits.',
-      codex_local: 'Codex client only: {total} locally recorded tokens, {first} → {last}. Other clients are counted in the charts when attributable.',
-      codex_sessions: 'Local scan: {sessions} threads.',
-      codex_tokens: 'Local tokens',
-      lifetimeTokens: 'Lifetime tokens', peakTokens: 'Peak tokens', longestChatMinutes: 'Longest chat',
-      currentStreakDays: 'Current streak', longestStreakDays: 'Longest streak',
+
+
+
+
+
+
+
+
+
+
+
+
       spend_title: 'Who spends most',
       spend_hint: 'Local work tokens for the selected period and filters, not billed dollars. Cache reads are shown separately.',
       cal_title: 'Local usage history', cal_year: '{total} recorded work tokens in {year}', cal_hint: '— charts use only the local records for this period.',
@@ -89,7 +82,6 @@
       hourly_claude_note: 'Claude messages, Codex calls and OpenCode replies at their own hour; OpenCode session totals only have a start time and are left out.',
     },
     es: {
-    latest: 'Snapshot',
       usage_kicker: 'ACTIVIDAD LOCAL · CUOTAS DE CUENTA',
       usage_title: 'Uso de IA',
       usage_lede: 'Explora los tokens de trabajo registrados, las cuotas de suscripción y la actividad a lo largo del tiempo.',
@@ -107,14 +99,12 @@
       daily_hint: 'Agrupado por suscripción, no por cliente. Pasa el cursor por una barra para ver sus modelos.',
       metric: 'Categoría de token',
       hourly_title: 'Desglose por hora',
-      hourly_hint: 'UTC. Claude se agrupa por hora de mensaje; OpenCode y Codex por inicio de sesión/hilo.',
       hour: 'Hora (UTC)',
       no_data: 'No hay tokens registrados en este periodo.',
       unknown_hour: 'Registros sin hora recuperable',
       unknown_note: 'Se conservan en el ledger diario, pero no se asignan a una hora.',
       generated: 'Snapshot generado {date}.',
       source: 'La cobertura de fuentes está en COSTS.md. Las categorías se separan porque los contadores pueden solaparse.',
-      daily_table: 'Día',
       work_tokens: 'Tokens de trabajo',
       work_hint: 'entrada + salida + escritura de caché',
       data_at: 'Datos de {date}',
@@ -126,47 +116,43 @@
       peak_day: 'Día pico: {day} · {amount}', streak: 'Racha: {current} · máx. {longest}',
       account_line: 'Cuenta ({date}): {lifetime} acumulados · pico {peak}', detected: 'detectado',
       room_hint: 'Claude y Codex: semanal. OpenCode Go: mensual; su máximo diario no se mide aquí. Las estimaciones no son lecturas de cuenta.',
-      quota_usage: 'Uso', daily_cap_unmeasured: 'Límite diario: sin lectura de cuenta.',
+      daily_cap_unmeasured: 'Límite diario: sin lectura de cuenta.',
       more_info: 'Más sobre esta lectura', pace: '{pct} del periodo transcurrido',
       pace_over: 'por encima del ritmo', pace_under: 'dentro del ritmo',
-      scope: 'Suscripciones', plan_off: 'No tengo suscripción', no_subscriptions: 'No hay suscripciones seleccionadas.',
+      scope: 'Suscripciones', no_subscriptions: 'No hay suscripciones seleccionadas.',
       billing_hint: 'La conexión actual de OpenCode por OAuth de ChatGPT se usa para inferir a qué plan pertenece el historial OpenAI cuando el registro no indica quién lo cubrió.',
       model_recommendation: 'Calidad-precio: empieza con DeepSeek V4.1 Flash en Go para código habitual (15/15 en el benchmark local). Si no resuelve la tarea, prueba Sonnet en Claude o un modelo de Codex que ya pagues. Compara resultados por tarea, no volumen de tokens.',
       benchmark: 'Benchmark local',
       go_usd: '≈ {amount} a tarifa base',
       inferred_use: '{amount} atribuidos provisionalmente según la sesión',
-      quota_missing: 'Sin lectura', quota_old: 'Lectura antigua', quota_not_reported: 'No informado', quota_na: 'No aplica',
+      quota_missing: 'Sin lectura', quota_old: 'Lectura antigua', quota_not_reported: 'No informado',
       est_record: 'de tu récord · estimado', est_go: 'últimos 30 días locales a precio base · estimado, no ciclo de facturación',
       no_limits: 'Aún no hay lectura de límites. Ejecuta: node workspaces-panel/tool/cli.mjs costs --write',
       limits_error: 'Falló la lectura de Codex/Go: {error}',
-      src_measured: 'medido', src_estimated: 'estimado', src_record: 'tu récord', src_free: 'gratis',
+      src_measured: 'medido',
       resets: 'se reinicia {date}', reset_done: 'ya se reinició',
-      of_record: '{pct} de tu {window} más intensa ({record})',
-      no_reference: 'Aún no hay referencia de {plan}: se rellena la primera vez que llegues al límite, o ponla en workspaces-panel/local/limits.json.',
-      ref_from: 'Referencia del plan: {source}',
-      win_5h: 'últimas 5 h', win_7d: 'últimos 7 días',
-      week: 'Semanal', month: 'Mensual', '5h': '5 h', src_unavailable: 'sin lectura',
-      settings: 'Ajustes · planes de suscripción', automatic: 'Automático', unknown_plan: 'No detectado',
+
+
+
+      week: 'Semanal', month: 'Mensual', '5h': '5 h',
+      automatic: 'Automático', unknown_plan: 'No detectado',
       configured: 'Configuración local',
-      settings_hint: 'Elige tu plan si no se detecta. Esto no cambia la cuenta cuya cuota se mide.',
       src_manual: 'copiado de consola',
       go_manual: 'OpenCode Go: copia los porcentajes y reinicios vigentes de tu consola a workspaces-panel/local/go-usage.json. No hacen falta credenciales.',
-      month_unavailable: 'La lectura de la suscripción no incluye un límite mensual.',
       claude_setup: 'Las cifras de Claude son estimaciones frente a tu propio récord. Para una lectura medida, abre claude en un terminal y envía un mensaje: la extensión de VS Code no ejecuta la barra de estado.',
       reading: 'Lectura: {date}',
-      go_model: 'OpenCode · cuota por modelo',
-      go_week_capacity: 'Referencia semanal', go_month_capacity: 'Referencia mensual',
-      go_week_local: 'Esta semana · local', go_recent_local: 'Últimos 30 días · local',
-      go_equivalent: '{input} de entrada o {output} de salida',
-      go_summary: 'Cuota compartida estimada a partir del uso local conocido: {week} esta semana (UTC); {recent} de una cuota mensual en los últimos 30 días, no en el ciclo de facturación.',
-      go_explainer: 'Los modelos comparten la cuota. Las equivalencias suponen un solo modelo, tarifa base y sin caché. La estimación local usa el inicio de sesión y tarifas base, no ve otros clientes y puede diferir de lo que marca la cuenta.',
-      codex_stats: 'Codex · estadísticas de cuenta e historial local',
-      codex_snapshot: 'Datos copiados de la cuenta el {date}. No son límites de uso.',
-      codex_local: 'Solo cliente Codex: {total} tokens locales, del {first} al {last}. En las gráficas se suman otros clientes cuando se puede atribuir su uso.',
-      codex_sessions: 'Lectura local: {sessions} hilos.',
-      codex_tokens: 'Tokens locales',
-      lifetimeTokens: 'Tokens acumulados', peakTokens: 'Pico de tokens', longestChatMinutes: 'Chat más largo',
-      currentStreakDays: 'Racha actual', longestStreakDays: 'Racha más larga',
+
+
+
+
+
+
+
+
+
+
+
+
       spend_title: 'Quién gasta más',
       spend_hint: 'Tokens de trabajo locales del periodo y filtros elegidos, no dinero facturado. Las lecturas de caché van aparte.',
       cal_title: 'Historial local de uso', cal_year: '{total} tokens de trabajo registrados en {year}', cal_hint: '— las gráficas solo usan los registros locales de este periodo.',
@@ -182,11 +168,6 @@
   // Groups with no plan or allowance: shown only when they have rows.
   const UNPLANNED = ['zen', 'other'];
   const AGENTS = [...SUBSCRIPTIONS, ...UNPLANNED];
-  const PLANS = {
-    opencode: { go: 'Go', 'go-plus': 'Go Plus', 'go-teams': 'Go Teams', zen: 'Zen' },
-    codex: { go: 'Go', plus: 'Plus', pro: 'Pro', business: 'Business', enterprise: 'Enterprise', edu: 'Edu' },
-    claude: { pro: 'Pro', max: 'Max', ultra: 'Ultra', team: 'Team', enterprise: 'Enterprise' },
-  };
   const planChoice = Object.fromEntries(SUBSCRIPTIONS.map((agent) => [agent, readStored(`usage.plan.${agent}`)]));
   const detectedPlan = (agent) => VIEW.detectedPlans?.[agent];
   const configuredPlan = (agent) => VIEW.configuredPlans?.[agent];
@@ -234,8 +215,7 @@
     return rate ? ((row.input_tokens ?? 0) * rate.input + (row.output_tokens ?? 0) * rate.output
       + (row.cache_read_tokens ?? 0) * (rate.cacheRead ?? 0) + (row.cache_write_tokens ?? 0) * (rate.cacheWrite ?? 0)) / 1e6 : 0;
   };
-  const work = (row) => (Number(row.input_tokens) || 0) + (Number(row.output_tokens) || 0)
-    + (Number(row.cache_write_tokens) || 0) + (Number(row.unknown_tokens) || 0);
+  const work = workTokens;
   const valueOf = (row, metric) => (metric === 'work_tokens' ? work(row) : Number(row[metric]) || 0);
   const short = (n) => shortTokens(n);
   const pctText = (p) => !Number.isFinite(p) ? '—' : new Intl.NumberFormat(state.lang, {

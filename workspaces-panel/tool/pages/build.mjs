@@ -48,7 +48,7 @@ export function renderPage(rows, days, meta, activity = null) {
 
 export function renderCostsPage(ledger, now = new Date()) {
   return renderDocument(readPageAsset('usage/usage.html'), 'ia', {
-    page: ['usage/usage.css', 'usage/range.js', 'usage/usage.js'],
+    page: ['usage/usage.css', 'usage/rules.js', 'usage/usage.js'],
     data: {
       LEDGER: { generatedAt: ledger.generatedAt, rows: subscriptionHistory(ledger) },
       VIEW: buildCostsView(ledger, now),

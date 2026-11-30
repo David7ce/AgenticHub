@@ -409,7 +409,7 @@ test('ledger merge is idempotent, monotonic, and retains buckets missing after t
     input_tokens: 3, cache_write_tokens: 5, cache_read_tokens: 7, output_tokens: 11, reasoning_tokens: 0, unknown_tokens: 0,
     observations: 2, sessions: 1,
   };
-  const empty = { schemaVersion: 1, generatedAt: null, sources: {}, rows: [] };
+  const empty = { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
   const incoming = { rows: [row], sources: { claudeCode: { available: true, records: 2 } } };
   const once = mergeCostLedger(empty, incoming, now);
   const twice = mergeCostLedger(once, incoming, now);
@@ -424,47 +424,13 @@ test('ledger merge is idempotent, monotonic, and retains buckets missing after t
   assert.equal(mergeCostLedger(twice, { rows: [], sources: {} }, now).rows.length, 1);
 });
 
-test('daily v1 buckets migrate to hours without double-counting and retain unassignable remainder', () => {
-  const v1 = {
-    schemaVersion: 1,
-    generatedAt: '2026-11-04T00:00:00Z',
-    sources: {},
-    rows: [{
-      date: '2026-11-03', hour: 10, source: 'claude-code', agent: 'claude', model: 'opus', project: 'Owner/Repo',
-      input_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 30, output_tokens: 0, reasoning_tokens: 0, unknown_tokens: 0,
-      observations: 3, sessions: 1,
-    }],
-  };
-  const dir = mkdtempSync(join(tmpdir(), 'projects-costs-v1-'));
-  const ledgerPath = join(dir, 'costs.json');
-  writeFileSync(ledgerPath, JSON.stringify(v1));
-  try {
-    const migrated = readCostLedger(ledgerPath);
-    assert.equal(migrated.schemaVersion, 2);
-    assert.equal(migrated.rows[0].legacyDaily, true);
-    const hourly = [
-      { ...v1.rows[0], hour: 9, cache_read_tokens: 10, observations: 1, legacyDaily: undefined },
-      { ...v1.rows[0], hour: 10, cache_read_tokens: 15, observations: 1, legacyDaily: undefined },
-    ];
-    const incoming = { rows: hourly, sources: {} };
-    const first = mergeCostLedger(migrated, incoming);
-    const unknown = first.rows.find((row) => row.hour === null);
-    assert.equal(unknown.cache_read_tokens, 5);
-    const again = mergeCostLedger(first, incoming);
-    assert.equal(again.rows.find((row) => row.hour === null).cache_read_tokens, 5);
-    assert.equal(again.rows.reduce((sum, row) => sum + row.cache_read_tokens, 0), 30);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test('ledger normalizes prior OpenCode roles without duplicating their tokens', () => {
   const base = {
     date: '2026-11-03', source: 'opencode', model: 'model-a', project: 'Owner/Repo',
     output_tokens: 0, reasoning_tokens: 0, unknown_tokens: 0,
   };
   const previous = {
-    schemaVersion: 1, generatedAt: null, sources: {},
+    schemaVersion: 2, generatedAt: null, sources: {},
     rows: [
       { ...base, agent: 'build', input_tokens: 3, cache_write_tokens: 5, cache_read_tokens: 7, observations: 1, sessions: 1 },
       { ...base, agent: 'plan', input_tokens: 11, cache_write_tokens: 13, cache_read_tokens: 17, observations: 2, sessions: 2 },

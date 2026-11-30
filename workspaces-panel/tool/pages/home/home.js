@@ -2,12 +2,6 @@
 // refresh command. `HOME` is the inline data block; `initShell` and `formatNumber`
 // come from the shared scripts.
 
-// Product names, not translated.
-const PLAN_NAMES = {
-  go: 'Go', 'go-plus': 'Go Plus', 'go-teams': 'Go Teams', plus: 'Plus', pro: 'Pro', max: 'Max',
-  ultra: 'Ultra', team: 'Team', enterprise: 'Enterprise', edu: 'Edu', zen: 'Zen',
-};
-
 const HOME_COPY = {
   es: {
     repos: 'Repositorios', dirty: 'con cambios sin commit', ahead: 'con commits por subir', noRemote: 'sin remoto',
@@ -121,7 +115,7 @@ const HOME_COPY = {
     };
     $('weeklyList').replaceChildren(...weeklyItems.map((item) => {
       const name = t.agents[item.agent] || item.agent;
-      const plan = item.agent === 'zen' ? '' : (PLAN_NAMES[item.plan] || item.plan || '');
+      const plan = item.agent === 'zen' ? '' : (PLANS[item.agent]?.[item.plan] || item.plan || '');
       const row = document.createElement('li');
       row.className = 'weekly-row';
       row.style.setProperty('--agent-color', `var(--${item.agent})`);
@@ -181,17 +175,6 @@ const HOME_COPY = {
   paint(lang);
   $('shellStamp').classList.toggle('stale', isStale());
 
-  // navigator.clipboard does not exist on file://; the textarea is the fallback.
-  async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    document.body.append(area);
-    area.select();
-    try { return document.execCommand('copy'); } catch { return false; } finally { area.remove(); }
-  }
   $('copyBtn').addEventListener('click', async () => {
     const t = HOME_COPY[lang] || HOME_COPY.es;
     const ok = await copyText($('cmd').textContent.trim());

@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { PROJECTS_DIR } from '../core/paths.mjs';
 import { COST_LEDGER_PATH } from './ledger.mjs';
 import { DEFAULT_CACHE_WEIGHT, roomRows } from './limits.mjs';
-import { EMPTY_TOKENS, numeric, TOKEN_FIELDS, workTokens } from './records.mjs';
+import { EMPTY_TOKENS, numeric, TOKEN_FIELDS } from './records.mjs';
+import { workTokens } from './rules.mjs';
 
 const COST_REPORT_PATH = join(PROJECTS_DIR, 'working', 'COSTS.md');
 

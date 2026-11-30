@@ -1,18 +1,27 @@
-// range.js — what the IA page shows for a calendar selection, from the
-// ledger rows alone. Pure functions; `range` is [startISO, endISO] or null (all).
+// rules.mjs — the usage rules every page shares: what counts as work, who is billed,
+// plans, quota periods and aggregation. Pure and without imports: the build also serves
+// it to the browser as a classic script (`usage/rules.js`), so each rule exists once.
+// `range` is [startISO, endISO] or null (all).
+
+/** Plans per subscription. Product names, not translated. */
+export const PLANS = {
+  opencode: { go: 'Go', 'go-plus': 'Go Plus', 'go-teams': 'Go Teams', zen: 'Zen' },
+  codex: { go: 'Go', plus: 'Plus', pro: 'Pro', business: 'Business', enterprise: 'Enterprise', edu: 'Edu' },
+  claude: { pro: 'Pro', max: 'Max', ultra: 'Ultra', team: 'Team', enterprise: 'Enterprise' },
+};
 
 const RANGE_AGENTS = ['claude', 'opencode', 'codex', 'zen', 'other'];
 const RANGE_FIELDS = ['input_tokens', 'cache_write_tokens', 'cache_read_tokens', 'output_tokens', 'reasoning_tokens', 'unknown_tokens'];
 
 /** Account windows differ by subscription; never label Go's monthly allowance as weekly. */
-function quotaPeriod(agent) {
+export function quotaPeriod(agent) {
   return agent === 'opencode' ? 'month' : 'week';
 }
 
 /** Share of a quota period already gone (0..1), from its next reset: the pace mark on the
  *  usage bar. A week is 7 days; a month runs from the same day one calendar month before
  *  the reset. No reset, or one already past, gives null rather than a guessed mark. */
-function periodElapsed(period, resetsAt, now) {
+export function periodElapsed(period, resetsAt, now) {
   const end = Date.parse(resetsAt);
   if (!Number.isFinite(end) || end <= now) return null;
   let start;
@@ -27,7 +36,7 @@ function periodElapsed(period, resetsAt, now) {
 }
 
 /** Model family is not billing evidence: e.g. Haiku running on Go belongs to Go. */
-function billingOf(row, openAiViaChatGpt) {
+export function billingOf(row, openAiViaChatGpt) {
   const provider = /\(([^()]+)\)$/.exec(row.model ?? '')?.[1];
   if (provider === 'opencode-go') return 'opencode';
   // OpenCode Zen: free or pay-as-you-go models, outside the Go allowance.
@@ -39,7 +48,7 @@ function billingOf(row, openAiViaChatGpt) {
 }
 
 /** Rows timed per step (message, call or reply); totals at a session start would pile a day into one hour. */
-function hasStepHour(row) {
+export function hasStepHour(row) {
   if (!Number.isInteger(row.hour)) return false;
   if (row.source === 'claude-code') return true;
   if (row.source === 'codex') return !(Number(row.unknown_tokens) > 0);
@@ -51,7 +60,7 @@ function hasStepHour(row) {
  * Each model has its own monthly allowance for the plan (the week is half of
  * it); a model without one is left out. An estimate, not an account reading.
  */
-function goShare(local, models, plan) {
+export function goShare(local, models, plan) {
   let week = 0;
   let month = 0;
   let used = false;
@@ -71,10 +80,10 @@ function goShare(local, models, plan) {
  * most work and runs of consecutive days with any work. A streak is current
  * while it reaches today or yesterday (today may not have started yet).
  */
-function activityStats(rows, today) {
+export function activityStats(rows, today) {
   const byDay = new Map();
   for (const row of rows) {
-    const value = workOf(row);
+    const value = workTokens(row);
     if (value > 0) byDay.set(row.date, (byDay.get(row.date) ?? 0) + value);
   }
   if (!byDay.size) return null;
@@ -95,46 +104,50 @@ function activityStats(rows, today) {
   return { peakDay, peakWork: byDay.get(peakDay), currentStreak: current, longestStreak, activeDays: days.length };
 }
 
-function billedRows(rows, openAiViaChatGpt) {
+export function billedRows(rows, openAiViaChatGpt) {
   return rows.map((row) => ({
     ...row, client: row.agent, agent: billingOf(row, openAiViaChatGpt),
     model: row.model?.replace(/ \((opencode-go|opencode|openai|anthropic)\)$/, '') || 'unknown-model',
   }));
 }
 
-function modelScopeKey(row) {
+export function modelScopeKey(row) {
   return JSON.stringify([row.agent, row.model]);
 }
 
-/** Work tokens: input + output + cache writes + undisclosed (same as workTokens in costs.mjs). */
-function workOf(row) {
+/**
+ * Tokens that cost allowance: input + output + cache writes, plus totals a
+ * source cannot split (Codex reports one undisclosed total per thread).
+ * Cache reads are shown apart.
+ */
+export function workTokens(row) {
   return (Number(row.input_tokens) || 0) + (Number(row.output_tokens) || 0)
     + (Number(row.cache_write_tokens) || 0) + (Number(row.unknown_tokens) || 0);
 }
 
 /** Work tokens per date over every agent, rows without an hour included. */
-function dailyWork(rows) {
+export function dailyWork(rows) {
   const days = new Map();
   for (const row of rows) {
     if (!row.date) continue;
-    days.set(row.date, (days.get(row.date) || 0) + workOf(row));
+    days.set(row.date, (days.get(row.date) || 0) + workTokens(row));
   }
   return days;
 }
 
-function inRange(rows, range) {
+export function inRange(rows, range) {
   if (!range) return rows;
   return rows.filter((row) => row.date >= range[0] && row.date <= range[1]);
 }
 
 /** Groups by `keyFn`, sorted by work tokens, then key. */
-function rankBy(rows, keyFn) {
+export function rankBy(rows, keyFn) {
   const groups = new Map();
   for (const row of rows) {
     const key = keyFn(row);
     const g = groups.get(key) || { key, work: 0, cacheRead: 0 };
-    g.work += workOf(row);
-    if (row.inferred) g.inferredWork = (g.inferredWork ?? 0) + workOf(row);
+    g.work += workTokens(row);
+    if (row.inferred) g.inferredWork = (g.inferredWork ?? 0) + workTokens(row);
     g.cacheRead += Number(row.cache_read_tokens) || 0;
     groups.set(key, g);
   }
@@ -142,7 +155,7 @@ function rankBy(rows, keyFn) {
 }
 
 /** Agents, top 8 projects and models, and token totals per agent for the range. */
-function breakdown(rows, range) {
+export function breakdown(rows, range) {
   const selected = inRange(rows, range);
   const totals = Object.fromEntries(RANGE_AGENTS.map((agent) => [agent, Object.fromEntries(RANGE_FIELDS.map((f) => [f, 0]))]));
   for (const row of selected) {

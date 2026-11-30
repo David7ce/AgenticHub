@@ -6,7 +6,7 @@ import test from 'node:test';
 
 import { buildCostsView } from '../usage/view.mjs';
 import { cacheWeight, claudeReference, claudeWindows, collectLimits, DEFAULT_CACHE_WEIGHT, findLimitHits, fitCacheWeight, quotaTokens } from '../usage/limits.mjs';
-import { workTokens } from '../usage/records.mjs';
+import { workTokens } from '../usage/rules.mjs';
 
 const USAGE = {
   codex: { source: 'live', summary: { plan: 'plus', windows: [

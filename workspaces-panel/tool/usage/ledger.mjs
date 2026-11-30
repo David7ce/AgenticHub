@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { PROJECTS_DIR } from '../core/paths.mjs';
-import { addObservation, EMPTY_TOKENS, finishGroups, numeric, rowKey, TOKEN_FIELDS } from './records.mjs';
+import { addObservation, finishGroups, numeric, rowKey, TOKEN_FIELDS } from './records.mjs';
 
 const COST_LEDGER_VERSION = 2;
 export const COST_LEDGER_PATH = join(PROJECTS_DIR, 'working', 'costs.json');
@@ -70,13 +70,9 @@ export function subscriptionHistory(ledger) {
   return [...legacy, ...retained, ...replies, ...finishGroups(previous)];
 }
 
-function dayKey(row) {
-  return [row.date, row.source, row.agent, row.model, row.project].join('\u001f');
-}
-
 function validPreviousLedger(value) {
   return value
-    && (value.schemaVersion === 1 || value.schemaVersion === COST_LEDGER_VERSION)
+    && value.schemaVersion === COST_LEDGER_VERSION
     && Array.isArray(value.rows)
     && value.sources
     && typeof value.sources === 'object';
@@ -95,13 +91,7 @@ export function readCostLedger(path = COST_LEDGER_PATH) {
   if (!validPreviousLedger(parsed)) {
     throw new Error(`El ledger ${path} no tiene un esquema compatible.`);
   }
-  return parsed.schemaVersion === 1
-    ? {
-      ...parsed,
-      schemaVersion: COST_LEDGER_VERSION,
-      rows: parsed.rows.map((row) => ({ ...row, hour: null, legacyDaily: true })),
-    }
-    : parsed;
+  return parsed;
 }
 
 /**
@@ -160,34 +150,6 @@ export function mergeCostLedger(previous, incoming, generatedAt = new Date().toI
     }
   }
 
-  // v1 stored only daily aggregates. When a current scan can reconstruct
-  // hourly entries for that day/source/project, retain only any old remainder
-  // that cannot be explained by the new hourly data, labelled hour=null.
-  const freshByDay = new Map();
-  for (const row of incoming.rows) {
-    const key = dayKey(row);
-    let total = freshByDay.get(key);
-    if (!total) {
-      total = { ...EMPTY_TOKENS(), observations: 0, sessions: 0 };
-      freshByDay.set(key, total);
-    }
-    for (const field of TOKEN_FIELDS) total[field] += numeric(row[field]);
-    total.observations += numeric(row.observations);
-    total.sessions += numeric(row.sessions);
-  }
-  for (const [key, row] of [...rows.entries()]) {
-    if (row.hour !== null || !row.legacyDaily) continue;
-    const fresh = freshByDay.get(dayKey(row));
-    if (!fresh) continue;
-    const remainder = { ...row };
-    for (const field of TOKEN_FIELDS) remainder[field] = Math.max(0, numeric(row[field]) - numeric(fresh[field]));
-    remainder.observations = Math.max(0, numeric(row.observations) - numeric(fresh.observations));
-    remainder.sessions = Math.max(0, numeric(row.sessions) - numeric(fresh.sessions));
-    const hasRemainder = TOKEN_FIELDS.some((field) => remainder[field] > 0)
-      || remainder.observations > 0 || remainder.sessions > 0;
-    if (hasRemainder) rows.set(key, { ...remainder, legacyDaily: false });
-    else rows.delete(key);
-  }
   // OpenCode stores one total per session under the session's current model,
   // and that label changes when the model is switched mid-session. A bucket
   // the fresh scan still sees is therefore replaced, not merged per model:

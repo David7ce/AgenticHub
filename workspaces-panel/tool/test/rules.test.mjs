@@ -3,17 +3,21 @@
 //   node --test workspaces-panel/tool/test/
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 
+import { toClassicScript, writeSharedAssets } from '../pages/shared/document.mjs';
+import * as rules from '../usage/rules.mjs';
 import { renderCostsPage } from '../pages/build.mjs';
 
-const source = readFileSync(new URL('../pages/usage/range.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../usage/rules.mjs', import.meta.url), 'utf8');
 
 function load() {
   const context = { Map };
-  vm.runInNewContext(source, context);
+  vm.runInNewContext(toClassicScript(source), context);
   return context;
 }
 
@@ -56,7 +60,7 @@ test('range_totals_include_rows_without_hour', () => {
 
 test('work_counts_undisclosed_but_not_cache_reads', () => {
   const c = load();
-  assert.equal(c.workOf(r({ input_tokens: 1, output_tokens: 2, cache_write_tokens: 3, unknown_tokens: 4, cache_read_tokens: 1000 })), 10);
+  assert.equal(c.workTokens(r({ input_tokens: 1, output_tokens: 2, cache_write_tokens: 3, unknown_tokens: 4, cache_read_tokens: 1000 })), 10);
 });
 
 test('bills by provider rather than client or model name, and merges the same model across clients', () => {
@@ -157,4 +161,30 @@ test('activity stats: peak day and streaks of days with work, the same for every
   assert.equal(c.activityStats(rows, '2026-11-27').currentStreak, 2);
   assert.equal(c.activityStats(rows, '2026-11-28').currentStreak, 0);
   assert.equal(c.activityStats([], '2026-11-26'), null);
+});
+
+test('the browser script and the module apply the same rules', () => {
+  const browser = {};
+  vm.runInNewContext(toClassicScript(source), browser);
+  const row = { source: 'opencode', model: 'x (opencode-go)', input_tokens: 1, output_tokens: 2, unknown_tokens: 4 };
+  for (const name of Object.keys(rules).filter((n) => typeof rules[n] === 'function')) assert.equal(typeof browser[name], 'function', name);
+  assert.equal(browser.workTokens(row), 7);
+  assert.equal(rules.workTokens(row), 7);
+  assert.equal(browser.billingOf(row), rules.billingOf(row));
+  assert.throws(() => toClassicScript("import x from 'y';"), /cannot import/);
+});
+
+test('a build removes assets it no longer writes and keeps live readings', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'panel-assets-'));
+  try {
+    mkdirSync(join(dir, 'shared', 'client'), { recursive: true });
+    writeFileSync(join(dir, 'shared', 'client', 'old.js'), '');
+    writeFileSync(join(dir, 'shared', 'claude-usage-live.js'), 'live');
+    writeSharedAssets(dir);
+    assert.equal(existsSync(join(dir, 'shared', 'client', 'old.js')), false);
+    assert.equal(readFileSync(join(dir, 'shared', 'claude-usage-live.js'), 'utf8'), 'live');
+    assert.ok(existsSync(join(dir, 'shared', 'usage', 'rules.js')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

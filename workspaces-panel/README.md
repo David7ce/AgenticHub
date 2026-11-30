@@ -269,8 +269,3 @@ acronyms and brands such as ArkSys OS, ArkSys Pkgbuilds and MediaHub Org.
 Repository metadata keeps the original `name` for CLI compatibility and adds
 `displayName` for the UI. Search accepts both forms; sync accepts either name.
 The canonical visible brand and directory are Workspaces Panel and `workspaces-panel/`.
-The former `workspace-panel/` directory was renamed, including the nested private
-repository and ignored data. Local scheduled actions, shortcuts and the Claude
-status-line command were updated too. Runtime state discovery still recognizes an
-existing old directory on machines that have not moved their ignored data; it never
-widens consent grants or modifies either directory.

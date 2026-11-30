@@ -9,8 +9,8 @@
 // a page with a calendar needs (calendar.css/js). The calendar is added when the
 // template has the `<!--CALENDAR-->` placeholder.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
 
 const SHARED_DIR = new URL('./', import.meta.url);
 export const readShared = (name) => readFileSync(new URL(name, SHARED_DIR), 'utf8');
@@ -32,23 +32,40 @@ export const ASSETS_DIRNAME = 'shared';
 export const PAGE_ASSETS = [
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
-  'usage/usage.css', 'usage/range.js', 'usage/usage.js',
+  'usage/usage.css', 'usage/rules.js', 'usage/usage.js',
   'notes/notes.css', 'notes/notes.js', 'notes/roadmap-editor.css', 'notes/roadmap-editor.js', 'md-browser.js',
 ];
 const PAGE_URL = new URL('../', import.meta.url);
 export const readPageAsset = (name) => readFileSync(new URL(name, PAGE_URL), 'utf8');
 
-/** md.mjs as a classic script: no `export`, wrapped so its helpers stay private. */
+/** A dependency-free module as a classic script: pages opened from disk cannot import. */
+export function toClassicScript(source) {
+  if (/^import /m.test(source)) throw new Error('A page module cannot import other modules');
+  return source.replace(/^export /gm, '');
+}
+
+const GENERATED_NOTE = (from) => `// Generated from ${from} by the build; do not edit.\n`;
+
+/** notes/md.mjs for the roadmap editor, wrapped so its helpers stay private. */
 export function buildMdBrowser() {
-  const source = readPageAsset('notes/md.mjs').replace(/^export /gm, '');
-  return `// md-browser.js — generated from md.mjs by the build; do not edit.\n(function () {\n${source}\n`
+  return `${GENERATED_NOTE('notes/md.mjs')}(function () {\n${toClassicScript(readPageAsset('notes/md.mjs'))}\n`
     + 'window.MD = { renderMarkdown, slugify, wrapProjects, tagLabels };\n})();\n';
+}
+
+/** Modules served to the browser: the build and the pages run the same source. */
+const GENERATED = {
+  'md-browser.js': buildMdBrowser,
+  'usage/rules.js': () => GENERATED_NOTE('usage/rules.mjs') + toClassicScript(readPageAsset('../usage/rules.mjs')),
+};
+
+function assetSource(name) {
+  if (GENERATED[name]) return GENERATED[name]();
+  return PAGE_ASSETS.includes(name) ? readPageAsset(name) : readShared(name);
 }
 
 /** Every shared and page asset, as `{ name, content, hash }`. */
 export const sharedAssets = () => [...SHARED_ASSETS, ...PAGE_ASSETS].map((name) => {
-  const content = name === 'md-browser.js' ? buildMdBrowser()
-    : PAGE_ASSETS.includes(name) ? readPageAsset(name) : readShared(name);
+  const content = assetSource(name);
   return { name, content, hash: createHash('sha256').update(content).digest('hex').slice(0, 10) };
 });
 
@@ -56,7 +73,15 @@ export const sharedAssets = () => [...SHARED_ASSETS, ...PAGE_ASSETS].map((name) 
 export function writeSharedAssets(distDir) {
   const dir = join(distDir, ASSETS_DIRNAME);
   mkdirSync(dir, { recursive: true });
-  for (const asset of sharedAssets()) {
+  const assets = sharedAssets();
+  // Leftovers of earlier builds go; the `*-live.js` readings are written by others.
+  const expected = new Set(assets.map((asset) => asset.name));
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || entry.name.endsWith('-live.js')) continue;
+    const path = join(entry.parentPath, entry.name);
+    if (!expected.has(relative(dir, path).split(sep).join('/'))) rmSync(path);
+  }
+  for (const asset of assets) {
     const target = join(dir, asset.name);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, asset.content);
@@ -118,7 +143,7 @@ export function renderDocument(template, tab, { data = {}, slots = {}, ...option
   }).join('\n');
   // Validate data and ordered classic scripts together, including lexical collisions.
   const sources = (options.page ?? []).filter((name) => name.endsWith('.js'))
-    .map((name) => name === 'md-browser.js' ? buildMdBrowser() : readPageAsset(name));
+    .map(assetSource);
   try { new Function([script, ...sources].join('\n')); }
   catch (error) { throw new Error(`${tab} page script does not parse: ${error.message}`); }
   let html = template.replace('<!--PAGE_DATA-->', () => script ? `<script>\n${script}\n</script>` : '')

@@ -47,16 +47,6 @@ export function readJsonLines(path) {
   return out;
 }
 
-/**
- * Tokens that cost allowance: input + output + cache writes, plus totals a
- * source cannot split (Codex reports one undisclosed total per thread).
- * Cache reads are shown apart.
- */
-export function workTokens(row) {
-  return numeric(row.input_tokens) + numeric(row.output_tokens) + numeric(row.cache_write_tokens)
-    + numeric(row.unknown_tokens);
-}
-
 export const TOKEN_FIELDS = [
   'input_tokens',
   'cache_write_tokens',

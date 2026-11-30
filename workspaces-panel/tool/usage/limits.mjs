@@ -5,7 +5,8 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PROJECTS_DIR } from '../core/paths.mjs';
 import { GO_WINDOWS } from './subscription.mjs';
-import { collectFiles, numeric, readJsonLines, workTokens } from './records.mjs';
+import { collectFiles, numeric, readJsonLines } from './records.mjs';
+import { workTokens } from './rules.mjs';
 
 // ---------------------------------------------------------------- limits
 

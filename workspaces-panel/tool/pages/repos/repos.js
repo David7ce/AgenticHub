@@ -151,7 +151,7 @@ function initRepos(icons, selectedRange) {
 
   body.addEventListener('click', (event) => {
     const button = event.target.closest('button.copy-code');
-    if (button) copyText(button, codeNewWindowCommand(button.dataset.path), '✓', '×');
+    if (button) copyWithFeedback(button, codeNewWindowCommand(button.dataset.path), '✓', '×');
   });
 
   // The sync command for what the table shows. Only repos sync can act on (a remote
@@ -174,7 +174,7 @@ function initRepos(icons, selectedRange) {
         + (skipped ? '\n' + t('copySyncSkipped', { n: skipped }) : '')
       : t('copySyncNone');
   }
-  syncBtn.addEventListener('click', () => { if (syncCmd) copyText(syncBtn, syncCmd, t('copyOk'), t('copyFail')); });
+  syncBtn.addEventListener('click', () => { if (syncCmd) copyWithFeedback(syncBtn, syncCmd, t('copyOk'), t('copyFail')); });
 
   // "/" jumps to the search box; Escape clears it.
   document.addEventListener('keydown', (event) => {

@@ -174,14 +174,9 @@ function store(key, value) { try { localStorage.setItem(key, value); } catch { /
 
 const $ = (id) => document.getElementById(id);
 
-async function copyText(button, text, ok, fail) {
+async function copyWithFeedback(button, text, ok, fail) {
   const original = button.textContent;
-  try {
-    await navigator.clipboard.writeText(text);
-    button.textContent = ok;
-  } catch {
-    button.textContent = fail;
-  }
+  button.textContent = await copyText(text) ? ok : fail;
   setTimeout(() => { button.textContent = original; }, 1300);
 }
 

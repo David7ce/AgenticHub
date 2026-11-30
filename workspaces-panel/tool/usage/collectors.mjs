@@ -5,7 +5,8 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { PROJECTS_DIR, resolveRoot } from '../core/paths.mjs';
-import { addObservation, collectFiles, EMPTY_TOKENS, finishGroups, numeric, readJsonLines, TOKEN_FIELDS, workTokens } from './records.mjs';
+import { addObservation, collectFiles, EMPTY_TOKENS, finishGroups, numeric, readJsonLines, TOKEN_FIELDS } from './records.mjs';
+import { workTokens } from './rules.mjs';
 
 const require = createRequire(import.meta.url);
 
