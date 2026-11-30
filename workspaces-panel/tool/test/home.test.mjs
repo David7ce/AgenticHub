@@ -89,10 +89,12 @@ test('missing_roadmap_note_counts_zero', () => {
   assert.deepEqual(s.roadmap, { open: 0, owner: 0, projects: [] });
 });
 
-test('home_has_no_handoff_or_journal_tiles', () => {
+test('home_links_the_markdown_notes_instead_of_a_rendered_page', () => {
   const html = renderHomePage(summarizeHome({}));
-  assert.ok(!/notes\.html#(handoff|journal)/.test(html));
-  assert.ok(!/Handoff|Journal/.test(html));
+  for (const file of ['ROADMAP.md', 'HANDOFF.md', 'JOURNAL.md']) {
+    assert.ok(html.includes(`href="working/${file}"`), file);
+  }
+  assert.ok(!html.includes('notes.html'));
 });
 
 test('home_has_no_folders_or_published_sections', () => {
@@ -109,7 +111,7 @@ test('home has one place for AI usage: no weekly section', () => {
 
 test('home_links_cards_to_pages_through_dist', () => {
   const html = renderHomePage(summarizeHome({}));
-  for (const href of ['dist/index.html', 'dist/ai-usage.html', 'dist/notes.html#roadmap']) {
+  for (const href of ['dist/index.html', 'dist/ai-usage.html', 'working/ROADMAP.md']) {
     assert.ok(html.includes(`href="${href}"`), href);
   }
   assert.match(html, /<a id="brandHome" class="brand" href="index\.html" aria-current="page"/);

@@ -11,7 +11,7 @@ import vm from 'node:vm';
 
 import { renderPage } from '../pages/build.mjs';
 import { renderCostsPage } from '../pages/build.mjs';
-import { renderNotesPage } from '../pages/notes/notes.mjs';
+import { renderHomePage, summarizeHome } from '../pages/home/home.mjs';
 import { SHARED_ASSETS, readShared, sharedAssets, sharedTags, writeSharedAssets } from '../pages/shared/document.mjs';
 
 const shellSource = readFileSync(new URL('../pages/shared/shell.js', import.meta.url), 'utf8');
@@ -48,7 +48,7 @@ test('renderPage: shared shell with the Repos tab current', () => {
   for (const p of placeholders) assert.ok(!html.includes(p), `${p} replaced`);
   assert.match(html, /<a id="tabRepos" href="index\.html" aria-current="page">/);
   assert.match(html, /<a id="tabIa" href="ai-usage\.html">/);
-  assert.match(html, /<a id="tabNotes" href="notes\.html">/);
+  assert.match(html, /<a id="tabNotes" href="\.\.\/working\/ROADMAP\.md">/);
   for (const asset of ['tokens.css', 'base.css', 'shell.css', 'calendar.css']) {
     assert.match(html, new RegExp(`<link rel="stylesheet" href="shared/${asset.replace('.', '\\.')}\\?v=[0-9a-f]{10}">`));
   }
@@ -76,10 +76,10 @@ test('renderCostsPage: shared shell with the IA tab current', () => {
 });
 
 test('the calendar is only served to pages that show it', () => {
-  const notes = renderNotesPage({ notes: [] });
-  assert.ok(!notes.includes('calendar.css') && !notes.includes('calendar.js'), 'notes has no calendar');
-  assert.match(notes, /shared\/base\.css\?v=[0-9a-f]{10}/);
-  assert.match(notes, /shared\/format\.js\?v=[0-9a-f]{10}/);
+  const home = renderHomePage(summarizeHome({}));
+  assert.ok(!home.includes('calendar.css') && !home.includes('calendar.js'), 'Inicio has no calendar');
+  assert.match(home, /shared\/base\.css\?v=[0-9a-f]{10}/);
+  assert.match(home, /shared\/format\.js\?v=[0-9a-f]{10}/);
   const repos = renderPage([], [], { root: 'D:\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\t' }, null);
   assert.match(repos, /shared\/calendar\.js\?v=[0-9a-f]{10}/);
 });
@@ -138,7 +138,6 @@ const META = { root: 'D:\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\t' 
 const pages = () => ({
   repos: renderPage([], [], META, null),
   ia: renderCostsPage({ schemaVersion: 2, rows: [] }),
-  notes: renderNotesPage({ notes: [] }),
 });
 
 test('brand_links_home_with_an_icon_on_all_pages', () => {
@@ -153,7 +152,7 @@ test('home_page_tabs_use_dist_prefix', () => {
   assert.match(html, /<a id="brandHome" class="brand" href="index\.html" aria-current="page"/);
   assert.match(html, /<a id="tabRepos" href="dist\/index\.html">/);
   assert.match(html, /<a id="tabIa" href="dist\/ai-usage\.html">/);
-  assert.match(html, /<a id="tabNotes" href="dist\/notes\.html">/);
+  assert.match(html, /<a id="tabNotes" href="working\/ROADMAP\.md">/);
 });
 
 test('exactly_one_aria_current_per_page', () => {
@@ -198,8 +197,6 @@ test('navigation transfers focus to the current tab without affecting modified c
   c.initTabFocus([tab('ia', urls.at(-1), true)], { href: urls.at(-1), hash: '#ws-tab-focus&f=u:Ana' }, history);
   assert.equal(focuses.length, 2);
   assert.equal(urls.at(-1), `${root}ai-usage.html#f=u:Ana`);
-  c.initTabFocus([tab('notes', `${root}notes.html`, true)], { href: `${root}notes.html#roadmap`, hash: '#roadmap' }, history);
-  assert.equal(focuses.length, 2);
 });
 
 test('skip_link_targets_content_anchor', () => {
@@ -232,10 +229,10 @@ test('every_page_carries_the_same_icon', () => {
   }
 });
 
-test('page_without_selector_follows_the_stored_language_but_stays_a_spanish_document', () => {
+test('header follows the stored language', () => {
   const nodes = {};
   const element = () => ({ textContent: '', title: '', value: '', addEventListener() {}, setAttribute() {}, getAttribute: () => null });
-  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabRepos', 'tabIa', 'tabNotes', 'themeBtn', 'shellStamp']) nodes[id] = element();
+  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabRepos', 'tabIa', 'tabNotes', 'themeBtn', 'shellStamp', 'lang']) nodes[id] = element();
   const root = { lang: '', getAttribute: () => null, setAttribute() {} };
   const context = {
     localStorage: { getItem: (k) => (k === 'lang' ? 'en' : null), setItem() {} },
@@ -243,8 +240,8 @@ test('page_without_selector_follows_the_stored_language_but_stays_a_spanish_docu
     matchMedia: () => ({ matches: false }),
   };
   vm.runInNewContext(`${shellSource}\nthis.initShell = initShell;`, context);
-  context.initShell({ tab: 'notes' });
+  context.initShell({ tab: 'repos' });
   assert.equal(nodes.tabNotes.textContent, 'Roadmap');
   assert.equal(nodes.tabRepos.textContent, 'Repositories', 'tabs follow the stored English');
-  assert.equal(root.lang, 'es', 'the document language stays Spanish');
+  assert.equal(root.lang, 'en');
 });

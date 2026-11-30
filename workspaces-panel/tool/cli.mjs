@@ -15,7 +15,7 @@ import { DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
 import { syncRepos } from './repos/sync.mjs';
 import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
-import { COSTS_HTML, INDEX_HTML, NOTES_HTML, REPOS_JSON, writeSite } from './pages/build.mjs';
+import { COSTS_HTML, INDEX_HTML, REPOS_JSON, writeSite } from './pages/build.mjs';
 
 const USAGE = `workspaces-panel — inventory of the git repos under the workspace root
 
@@ -118,7 +118,6 @@ async function commandBuild(options, { withStars = false } = {}) {
   console.log(`wrote ${REPOS_JSON}`);
   console.log(`wrote ${INDEX_HTML}`);
   console.log(`wrote ${COSTS_HTML}`);
-  console.log(`wrote ${NOTES_HTML}`);
   console.log(`repos: ${rows.length}, working: ${rows.filter((r) => r.working).length}, `
     + `your commits: ${commits} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
   return failed ? 1 : 0;

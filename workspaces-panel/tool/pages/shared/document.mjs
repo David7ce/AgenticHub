@@ -29,14 +29,13 @@ export const ASSETS_DIRNAME = 'shared';
 
 /**
  * Assets that belong to one page (its own CSS/JS), still served from dist/shared/ as
- * hashed files instead of being inlined. They live next to the page sources;
- * `md-browser.js` is generated from md.mjs, so the browser renders what the build does.
+ * hashed files instead of being inlined. They live next to the page sources.
  */
 export const PAGE_ASSETS = [
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
   'usage/usage.css', 'usage/rules.js', 'usage/copy.js', 'usage/chart.js', 'usage/usage.js',
-  'notes/notes.css', 'notes/notes.js', 'notes/roadmap-editor.css', 'notes/roadmap-editor.js', 'md-browser.js', 'filter-state.js',
+  'filter-state.js',
 ];
 const PAGE_URL = new URL('../', import.meta.url);
 export const readPageAsset = (name) => readFileSync(new URL(name, PAGE_URL), 'utf8');
@@ -49,15 +48,8 @@ export function toClassicScript(source) {
 
 const GENERATED_NOTE = (from) => `// Generated from ${from} by the build; do not edit.\n`;
 
-/** notes/md.mjs for the roadmap editor, wrapped so its helpers stay private. */
-export function buildMdBrowser() {
-  return `${GENERATED_NOTE('notes/md.mjs')}(function () {\n${toClassicScript(readPageAsset('notes/md.mjs'))}\n`
-    + 'window.MD = { renderMarkdown, slugify, wrapProjects, tagLabels };\n})();\n';
-}
-
 /** Modules served to the browser: the build and the pages run the same source. */
 const GENERATED = {
-  'md-browser.js': buildMdBrowser,
   'filter-state.js': () => GENERATED_NOTE('shared/filter-state.mjs') + toClassicScript(readPageAsset('shared/filter-state.mjs')),
   'usage/rules.js': () => GENERATED_NOTE('usage/rules.mjs') + toClassicScript(readPageAsset('../usage/rules.mjs')),
 };
@@ -113,22 +105,23 @@ export function sharedTags({ calendar = true, assets = sharedAssets(), base = ''
  * Fill the shell placeholders of a page template: `<!--SHARED_CSS-->`,
  * `<!--SHARED_JS-->`, `<!--SHELL-->` and `<!--CALENDAR-->`.
  *
- * `tab` marks the current tab ('home' | 'repos' | 'ia' | 'notes'). Options:
+ * `tab` marks the current tab ('home' | 'repos' | 'ia'). Options:
  *   page     this page's own assets (PAGE_ASSETS names), linked after the shared ones;
  *   base     path from the page to dist/ ('' inside dist/, 'dist/' from the root);
- *   stamp    text under the title, when the page ships it rendered (notes);
- *   hideLang a page generated in one language drops the ES/EN selector.
+ *   stamp    text under the title, when the page ships it rendered (Inicio).
+ *
+ * The Roadmap tab is a link to `working/ROADMAP.md`, not a page: the notes stay
+ * Markdown, so it never carries `aria-current`.
  */
-export function applyShell(html, tab, { stamp = '', hideLang = false, base = '', page = [] } = {}) {
-  let header = readShared('shell.html')
+export function applyShell(html, tab, { stamp = '', base = '', page = [] } = {}) {
+  const header = readShared('shell.html')
     .replaceAll('{{BASE}}', base)
     .replace('{{HOME_HREF}}', base ? 'index.html' : '../index.html')
+    .replace('{{NOTES_HREF}}', base ? 'working/ROADMAP.md' : '../working/ROADMAP.md')
     .replace('{{HOME_CURRENT}}', tab === 'home' ? ' aria-current="page"' : '')
     .replace('{{REPOS_CURRENT}}', tab === 'repos' ? ' aria-current="page"' : '')
     .replace('{{IA_CURRENT}}', tab === 'ia' ? ' aria-current="page"' : '')
-    .replace('{{NOTES_CURRENT}}', tab === 'notes' ? ' aria-current="page"' : '')
     .replace('{{STAMP}}', () => String(stamp).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
-  if (hideLang) header = header.replace(/<!--LANG-->[\s\S]*?<!--\/LANG-->/, '');
   // The page asks for the calendar by carrying its placeholder.
   const tags = sharedTags({ calendar: html.includes('<!--CALENDAR-->'), base, page });
   return html
@@ -140,7 +133,7 @@ export function applyShell(html, tab, { stamp = '', hideLang = false, base = '',
 
 /** One assembly path for all offline pages: shell, data, assets and content slots. */
 export function renderDocument(template, tab, { data = {}, slots = {}, ...options } = {}) {
-  const titles = { home: 'Inicio', repos: 'Repositorios', ia: 'Uso de IA', notes: 'Roadmap' };
+  const titles = { home: 'Inicio', repos: 'Repositorios', ia: 'Uso de IA' };
   const script = Object.entries(data).map(([name, value]) => {
     if (!/^[A-Z][A-Z0-9_]*$/.test(name)) throw new Error(`Invalid page data name: ${name}`);
     return `const ${name} = ${JSON.stringify(value).replace(/</g, '\\u003c')};`;

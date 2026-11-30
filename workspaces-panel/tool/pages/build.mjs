@@ -1,6 +1,7 @@
-// build.mjs — inventory data and publication of the four offline pages.
+// build.mjs — inventory data and publication of the three offline pages.
 //
 // Data is embedded; ordered classic scripts and styles are linked local assets.
+// The working notes stay Markdown: this build only reads them to summarise Inicio.
 
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,11 +14,10 @@ import { DIST_DIR } from '../core/paths.mjs';
 import { CLAUDE_LIVE_PATH, claudeLiveScript, readClaudeUsage } from '../usage/subscription.mjs';
 import { OWNER_ICONS, PROJECT_ICONS } from './repos/icons.mjs';
 import { INDEX_ROOT_HTML, renderHomePage, summarizeHome } from './home/home.mjs';
-import { NOTES_HTML, readNotes, renderNotesPage } from './notes/notes.mjs';
+import { readNotes } from './notes.mjs';
 import { FILTER_ASSETS, readPageAsset, renderDocument, writeSharedAssets } from './shared/document.mjs';
 
 export { SHARED_ASSETS, writeSharedAssets } from './shared/document.mjs';
-export { NOTES_HTML } from './notes/notes.mjs';
 export { INDEX_ROOT_HTML } from './home/home.mjs';
 
 // Classic scripts load in this order, sharing the page data and helpers.
@@ -58,7 +58,7 @@ export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows =
   });
 }
 
-/** Write the offline inventory, token report, notes and the Inicio page after rendering all outputs. */
+/** Write the offline inventory, token report and the Inicio page after rendering all outputs. */
 export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
   const identify = makeIdentify(rows, meta.root, USERS);
@@ -67,7 +67,6 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const html = renderPage(rows, days, meta, activity, catalog);
   const costsHtml = renderCostsPage(data, new Date(), { catalog, rows: usageRows });
   const notes = readNotes();
-  const notesHtml = renderNotesPage({ notes, generatedAt: meta.generatedAt });
   const homeHtml = renderHomePage(summarizeHome({
     rows,
     usageRows,
@@ -100,6 +99,5 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
   writeFileSync(REPOS_JSON, `${JSON.stringify(rows, null, 2)}\n`);
   writeFileSync(INDEX_HTML, html);
   writeFileSync(COSTS_HTML, costsHtml);
-  writeFileSync(NOTES_HTML, notesHtml);
   writeFileSync(INDEX_ROOT_HTML, homeHtml);
 }

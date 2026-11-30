@@ -1,4 +1,4 @@
-// shell.js — the Workspaces header shared by Repos, IA and Notas: tabs, language, theme.
+// shell.js — the Workspaces header shared by Inicio, Repos and IA: tabs, language, theme.
 // Every page keeps language and theme under the same storage keys, so the choice
 // carries across tabs. Storage may be unavailable on file:// — never fatal.
 
@@ -6,12 +6,12 @@ const SHELL_COPY = {
   es: {
     title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabNotes: 'Roadmap', skip: 'Saltar al contenido',
     toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
-    pageHome: 'Workspaces Panel · Inicio', pageRepos: 'Workspaces Panel · Repositorios', pageIa: 'Workspaces Panel · Uso de IA', pageNotes: 'Workspaces Panel · Roadmap',
+    pageHome: 'Workspaces Panel · Inicio', pageRepos: 'Workspaces Panel · Repositorios', pageIa: 'Workspaces Panel · Uso de IA',
   },
   en: {
     title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabNotes: 'Roadmap', skip: 'Skip to content',
     toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
-    pageHome: 'Workspaces Panel · Home', pageRepos: 'Workspaces Panel · Repositories', pageIa: 'Workspaces Panel · AI Usage', pageNotes: 'Workspaces Panel · Roadmap',
+    pageHome: 'Workspaces Panel · Home', pageRepos: 'Workspaces Panel · Repositories', pageIa: 'Workspaces Panel · AI Usage',
   },
 };
 
@@ -60,18 +60,20 @@ function initTabFocus(links, location = globalThis.location, history = globalThi
   }
 }
 
-/** Put the filter (`f=…`) on the links to the other pages; links to a section keep theirs. */
+/** Put the filter (`f=…`) on the links to the other panel pages; notes stay plain files. */
 function setFilterLinks(fragment) {
   for (const link of document.querySelectorAll('.tabs a, #brandHome, a.tile, a.more')) {
-    const own = link.getAttribute('href').split('#')[1] ?? '';
-    if (!own || own.startsWith('f=')) link.setAttribute('href', `${link.getAttribute('href').split('#')[0]}#${fragment}`);
+    const href = link.getAttribute('href');
+    if (/\.md$/i.test(href.split('#')[0])) continue;
+    const own = href.split('#')[1] ?? '';
+    if (!own || own.startsWith('f=')) link.setAttribute('href', `${href.split('#')[0]}#${fragment}`);
   }
 }
 
 /**
  * Wire the header. `stamp()` returns the line under the title and is optional
- * (the notes page ships it already rendered); `onLang(lang)` re-renders the page
- * after a language change. A page generated in one language omits the selector.
+ * (Inicio ships it already rendered); `onLang(lang)` re-renders the page after a
+ * language change. The Roadmap tab is a plain link to the Markdown file.
  */
 function initShell({ tab, stamp, onLang }) {
   const root = document.documentElement;
@@ -87,10 +89,9 @@ function initShell({ tab, stamp, onLang }) {
 
   function paint() {
     const copy = SHELL_COPY[lang];
-    // A page without the selector has Spanish content (Roadmap): its chrome follows the
-    // chosen language, the document stays Spanish.
+    // A page without the selector has Spanish content: the document stays Spanish.
     root.lang = langEl ? lang : 'es';
-    document.title = tab === 'ia' ? copy.pageIa : tab === 'notes' ? copy.pageNotes : tab === 'home' ? copy.pageHome : copy.pageRepos;
+    document.title = tab === 'ia' ? copy.pageIa : tab === 'home' ? copy.pageHome : copy.pageRepos;
     byId('brandText').textContent = copy.title;
     byId('brandHome').setAttribute('aria-label', copy.homeLabel);
     byId('skipLink').textContent = copy.skip;
@@ -121,9 +122,9 @@ function initShell({ tab, stamp, onLang }) {
     });
   }
   paint();
-  // Pages without filters (Roadmap) still pass them on.
+  // Pages without filters (Inicio) still pass them on.
   const filter = (globalThis.location?.hash ?? '').slice(1).split('&').find((part) => part.startsWith('f='));
   if (filter) setFilterLinks(filter);
-  initTabFocus(['tabRepos', 'tabIa', 'tabNotes'].map(byId));
+  initTabFocus(['tabRepos', 'tabIa'].map(byId));
   return { paint };
 }
