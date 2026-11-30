@@ -148,7 +148,7 @@ to Inicio (`workspaces-panel/index.html`); the tabs are **Repositories** (`dist/
 (`ai-usage.html`) and **Roadmap** (`notes.html`, which also holds Handoff and Journal), ES/EN
 (Spanish by default) and light/dark. The choice is stored under `lang` / `theme`
 and carries across tabs. Projects and AI Usage share the annual activity
-heatmap (`tool/page/shared/calendar.js`), with day/week/month blocks. Choose a
+heatmap (`tool/pages/shared/calendar.js`), with day/week/month blocks. Choose a
 calendar system (Gregorian, Islamic civil, Hebrew, Persian, Buddhist or Chinese)
 and toggle **Monday first** (off = Sunday). The defaults are Gregorian and Monday.
 The system determines actual year and month
@@ -235,32 +235,24 @@ one file.
   become anchors here, everything else becomes a `file://` URL to the real file, so
   a note opened at `file:///…/dist/notes.html` still reaches `AGENTS.md` and the
   repo docs. The page has one language (Spanish) and no selector; the renderer
-  (`tool/page/md.mjs`) covers headings, lists, quotes, rules, bold, italics, inline
+  (`tool/pages/notes/md.mjs`) covers headings, lists, quotes, rules, bold, italics, inline
   code and links, and the tests fail if a note uses more than that.
 
 ## Code layout
 
     tool/cli.mjs          build | sync | stars | costs | refresh
-    tool/lib/             git.mjs (runs git) · pool.mjs (bounded concurrency) · paths.mjs · costs.mjs (history/reconciliation/report) ·
-                          usage-limits.mjs (account windows/quotas) · usage-records.mjs (record readers/tokens) ·
-                          local.mjs (everything in local/) · remote.mjs · scan.mjs · sync.mjs · stars.mjs
-    tool/page/render.mjs  writes repos.json + index.html + ai-usage.html + notes.html
-                          and dist/shared/; delegates page assembly to renderDocument
-    tool/page/md.mjs      the Markdown subset the notes use -> HTML (no deps)
-    tool/page/notes.mjs   the notes page: reads working/*.md, rewrites their links
-    tool/page/notes.*     template, styles and the sticky section links
-    tool/page/shared.mjs  renderDocument: common titles, shell, data, content slots and hashed assets
-    tool/page/shared/     tokens.css · base.css (reset, wrap, card, headings, note) ·
-                          shell.{html,css,js} (header, tabs, lang/theme) ·
-                          format.js (short tokens, grouped numbers) ·
-                          calendar.{html,css,js} (year calendar fed a days map)
-    tool/page/costs*      the IA page; usage-range.js aggregates a calendar selection
-    tool/page/client/     index.html, styles.css, i18n.js, common.js (shared helpers),
-                          repos.js, usage.js, main.js
+    tool/core/            paths, local (everything in local/), git, pool, accounts, labels
+    tool/repos/           scan, remote, stars, sync
+    tool/usage/           collectors (agent histories) · ledger (merge) · records (token rows) ·
+                          limits and subscription (quota) · view (page data) · report (COSTS.md)
+    tool/pages/build.mjs  prepares the four pages and publishes dist/
+    tool/pages/shared/    document.mjs (renderDocument, hashed assets), tokens, base, shell,
+                          format and calendar
+    tool/pages/{home,repos,usage,notes}/   each page keeps its template, styles and scripts together
     tool/schedule/        optional hourly Windows task running refresh
     tool/test/            node --test
 
-All four pages use `renderDocument` in `shared.mjs`. Their templates share title,
+All four pages use `renderDocument` in `document.mjs`. Their templates share title,
 data and shell placeholders; the page functions prepare their own data and content.
 Page CSS and classic scripts are copied to `dist/shared/` and linked with a content
 hash. Repositories keeps its script order in `CLIENT_SCRIPTS`; data loads first, then

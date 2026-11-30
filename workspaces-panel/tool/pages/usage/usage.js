@@ -1,4 +1,4 @@
-// costs.js — offline daily and hourly usage charts for the local token ledger.
+// usage.js — offline daily and hourly usage charts for the local token ledger.
 
 (() => {
   const COPY = {

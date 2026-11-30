@@ -4,18 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import {
-  buildCostsView,
-  cacheWeight,
-  claudeReference,
-  claudeWindows,
-  collectLimits,
-  DEFAULT_CACHE_WEIGHT,
-  findLimitHits,
-  fitCacheWeight,
-  quotaTokens,
-  workTokens,
-} from '../lib/costs.mjs';
+import { buildCostsView } from '../usage/view.mjs';
+import { cacheWeight, claudeReference, claudeWindows, collectLimits, DEFAULT_CACHE_WEIGHT, findLimitHits, fitCacheWeight, quotaTokens } from '../usage/limits.mjs';
+import { workTokens } from '../usage/records.mjs';
 
 const USAGE = {
   codex: { source: 'live', summary: { plan: 'plus', windows: [
@@ -155,7 +146,7 @@ test('a fitted weight replaces the prior only when both ceiling and hit exist', 
 });
 
 test('dry run does not ask the accounts', async () => {
-  const { limitsForRun } = await import('../lib/costs.mjs');
+  const { limitsForRun } = await import('../usage/limits.mjs');
   let called = false;
   const dry = limitsForRun({ rows: [], now: NOW, write: false, runUsage: () => { called = true; return USAGE; },
     readConfig: () => ({}), findHits: () => [] });
@@ -264,7 +255,7 @@ test('stale flag', () => {
 });
 
 test('markdown report lists the limits reading', async () => {
-  const { renderCostsMarkdown } = await import('../lib/costs.mjs');
+  const { renderCostsMarkdown } = await import('../usage/report.mjs');
   const limits = collectLimits({ rows: [], now: NOW, readConfig: () => ({}), findHits: () => [], runUsage: () => USAGE });
   const md = renderCostsMarkdown(ledgerWith([], limits));
   assert.match(md, /^## Límites$/m);

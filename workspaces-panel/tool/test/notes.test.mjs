@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { NOTES, readNotes, renderNotesPage } from '../page/notes.mjs';
+import { NOTES, readNotes, renderNotesPage } from '../pages/notes/notes.mjs';
 
 const note = (id, file, markdown, title = id[0].toUpperCase() + id.slice(1)) => ({
   id, file, markdown, title, kicker: '', absolute: `D:\\W\\working\\${file}`,
@@ -34,7 +34,7 @@ test('notes page: the Notas tab is current and the script parses', () => {
   const html = renderNotesPage({ notes: [note('roadmap', 'ROADMAP.md', '# R\n\ntexto\n')] });
   assert.match(html, /<a id="tabNotes" href="notes\.html" aria-current="page">/);
   assert.match(html, /<a id="tabRepos" href="index\.html">/);
-  const script = readFileSync(new URL('../page/notes.js', import.meta.url), 'utf8');
+  const script = readFileSync(new URL('../pages/notes/notes.js', import.meta.url), 'utf8');
   assert.doesNotThrow(() => new Function(script));
 });
 
@@ -67,7 +67,7 @@ test('the real notes render (no tables, no fences: this is the regression)', { s
 });
 
 test('the shell stays in one language per page', () => {
-  const shell = readFileSync(new URL('../page/shared/shell.js', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../pages/shared/shell.js', import.meta.url), 'utf8');
   assert.ok(shell.includes('pageNotes'));
   for (const lang of ['es', 'en']) assert.ok(shell.includes(`${lang}: {`));
 });
@@ -80,9 +80,9 @@ test('notes_page_links_assets_instead_of_inlining', () => {
   const html = renderNotesPage({ notes: [note('roadmap', 'ROADMAP.md', ROADMAP)] });
   assert.ok(!html.includes('/*NOTES_CSS*/') && !html.includes('/*NOTES_SCRIPT*/'));
   assert.ok(!html.includes('<style>'), 'no inline stylesheet');
-  assert.match(html, /<link rel="stylesheet" href="shared\/notes\.css\?v=[0-9a-f]{10}">/);
-  assert.match(html, /<script src="shared\/notes\.js\?v=[0-9a-f]{10}"><\/script>/);
-  assert.ok(html.indexOf('shared/shell.js') < html.indexOf('shared/notes.js'), 'shell.js loads first');
+  assert.match(html, /<link rel="stylesheet" href="shared\/notes\/notes\.css\?v=[0-9a-f]{10}">/);
+  assert.match(html, /<script src="shared\/notes\/notes\.js\?v=[0-9a-f]{10}"><\/script>/);
+  assert.ok(html.indexOf('shared/shell.js') < html.indexOf('shared/notes/notes.js'), 'shell.js loads first');
 });
 
 test('roadmap_projects_are_articles_without_a_chips_index', () => {

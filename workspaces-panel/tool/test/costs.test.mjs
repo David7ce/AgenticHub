@@ -5,22 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import {
-  collectAgentHubCoverage,
-  collectClaudeUsage,
-  collectCodexUsage,
-  collectOpenCodeUsage,
-  collectUsage,
-  mergeCostLedger,
-  mergeOpenCodeAttribution,
-  projectLabel,
-  readCostLedger,
-  summarizeUsage,
-  subscriptionHistory,
-  renderCostsMarkdown,
-  writeCostLedger,
-} from '../lib/costs.mjs';
-import { renderCostsPage } from '../page/costs-render.mjs';
+import { collectAgentHubCoverage, collectClaudeUsage, collectCodexUsage, collectOpenCodeUsage, collectUsage, projectLabel } from '../usage/collectors.mjs';
+import { mergeCostLedger, mergeOpenCodeAttribution, readCostLedger, subscriptionHistory } from '../usage/ledger.mjs';
+import { summarizeUsage, renderCostsMarkdown, writeCostLedger } from '../usage/report.mjs';
+import { renderCostsPage } from '../pages/build.mjs';
 
 const event = (sessionId, id, timestamp, cwd, usage, model = 'claude-opus-test') => JSON.stringify({
   type: 'assistant',

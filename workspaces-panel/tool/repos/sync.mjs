@@ -5,9 +5,9 @@
 // and ahead are read live, because repos.json may be hours old and a stale
 // "clean" must never be the reason a fast-forward runs over someone's edits.
 
-import { runGit } from './git.mjs';
-import { toLocalPath } from './paths.mjs';
-import { mapPool } from './pool.mjs';
+import { runGit } from '../core/git.mjs';
+import { toLocalPath } from '../core/paths.mjs';
+import { mapPool } from '../core/pool.mjs';
 import { readState } from './scan.mjs';
 
 const oneLine = (text, max = 120) => String(text).replace(/\s+/g, ' ').trim().slice(0, max);

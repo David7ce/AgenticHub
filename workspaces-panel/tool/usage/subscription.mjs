@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { DIST_DIR, PROJECTS_DIR } from './paths.mjs';
+import { DIST_DIR, PROJECTS_DIR } from '../core/paths.mjs';
 
 const GO_API = 'https://opencode.ai/inference/go/v1';
 export const GO_PLANS = ['go', 'go-plus', 'go-teams'];

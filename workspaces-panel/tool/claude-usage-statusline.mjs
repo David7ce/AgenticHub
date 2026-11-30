@@ -1,6 +1,6 @@
 // Optional Claude Code status line. Only subscription percentages and timestamps leave stdin.
 import { readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
-import { CLAUDE_LIVE_PATH, CLAUDE_USAGE_PATH, claudeLiveScript, claudeStatusWindows } from './lib/subscription-usage.mjs';
+import { CLAUDE_LIVE_PATH, CLAUDE_USAGE_PATH, claudeLiveScript, claudeStatusWindows } from './usage/subscription.mjs';
 
 function atomicWrite(path, text) {
   const tmp = `${path}.${process.pid}.tmp`;

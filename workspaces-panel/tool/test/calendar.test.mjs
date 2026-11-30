@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../page/shared/calendar.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../pages/shared/calendar.js', import.meta.url), 'utf8');
 
 function loadCalendar() {
   const context = { Intl, Map };

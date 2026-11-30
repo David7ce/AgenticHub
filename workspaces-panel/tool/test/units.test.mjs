@@ -10,21 +10,21 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 import { commandRefresh, parseArgs } from '../cli.mjs';
-import { ACCOUNTS, buildAccounts, classifyCommit } from '../lib/accounts.mjs';
-import { AUTHOR, authorPattern, readExclusions, readLocalJson } from '../lib/local.mjs';
-import { resolveRoot, toLocalPath, toWindowsPath } from '../lib/paths.mjs';
-import { mapPool } from '../lib/pool.mjs';
-import { resolveRemote, sanitizeRemote } from '../lib/remote.mjs';
-import { filterExcludedRepos, folderLabels } from '../lib/scan.mjs';
-import { applyStars, repoKeyFromWebUrl } from '../lib/stars.mjs';
-import { CLIENT_SCRIPTS, renderPage } from '../page/render.mjs';
+import { ACCOUNTS, buildAccounts, classifyCommit } from '../core/accounts.mjs';
+import { AUTHOR, authorPattern, readExclusions, readLocalJson } from '../core/local.mjs';
+import { resolveRoot, toLocalPath, toWindowsPath } from '../core/paths.mjs';
+import { mapPool } from '../core/pool.mjs';
+import { resolveRemote, sanitizeRemote } from '../repos/remote.mjs';
+import { filterExcludedRepos, folderLabels } from '../repos/scan.mjs';
+import { applyStars, repoKeyFromWebUrl } from '../repos/stars.mjs';
+import { CLIENT_SCRIPTS, renderPage } from '../pages/build.mjs';
 
-const clientFile = (name) => readFileSync(new URL(`../page/client/${name}`, import.meta.url), 'utf8');
+const clientFile = (name) => readFileSync(new URL(`../pages/repos/${name}`, import.meta.url), 'utf8');
 
 /** The page's pure helpers, run in a sandbox with no DOM. */
 function loadClient() {
   const context = { URL, Intl, localStorage: { getItem: () => null, setItem: () => {} } };
-  const shell = readFileSync(new URL('../page/shared/shell.js', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../pages/shared/shell.js', import.meta.url), 'utf8');
   vm.runInNewContext(`${shell}\n${clientFile('i18n.js')}\n${clientFile('common.js')}\nlang = 'en';\nthis.I18N = I18N;`, context);
   return context;
 }
@@ -175,7 +175,7 @@ test('client: both languages define the same keys and placeholders resolve', () 
   const c = loadClient();
   assert.deepEqual(Object.keys(c.I18N.es).sort(), Object.keys(c.I18N.en).sort());
   assert.equal(c.t('showing', { shown: 1, total: 2 }), 'Showing 1 of 2');
-  const html = clientFile('index.html');
+  const html = clientFile('repos.html');
   for (const key of html.matchAll(/data-i18n(?:-title|-placeholder|-aria)?="(\w+)"/g)) {
     assert.ok(key[1] in c.I18N.en, `index.html uses unknown key ${key[1]}`);
   }
@@ -270,8 +270,8 @@ test('renderPage: links ordered scripts and embeds data safely', () => {
   assert.equal((html.match(/<\/script>/g) || []).length, 8, 'three shared scripts, four page scripts and the data block');
   assert.ok(html.includes('\\u003c/script>'), 'the data escapes <');
   assert.ok(!html.includes('/*STYLES*/') && !html.includes('/*SCRIPT*/'));
-  for (const name of CLIENT_SCRIPTS) assert.ok(html.includes(`shared/client/${name}?v=`), `${name} linked`);
-  const positions = CLIENT_SCRIPTS.map((name) => html.indexOf(`shared/client/${name}?v=`));
+  for (const name of CLIENT_SCRIPTS) assert.ok(html.includes(`shared/repos/${name}?v=`), `${name} linked`);
+  const positions = CLIENT_SCRIPTS.map((name) => html.indexOf(`shared/repos/${name}?v=`));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.ok(html.indexOf('const DATA =') < positions[0], 'data loads before page scripts');
   assert.ok(!html.includes('usagePreview'), 'AI usage is not embedded in the repositories page');

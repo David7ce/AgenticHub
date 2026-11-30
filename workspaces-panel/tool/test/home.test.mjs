@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { renderHomePage, summarizeHome } from '../page/home.mjs';
+import { renderHomePage, summarizeHome } from '../pages/home/home.mjs';
 
 const note = (id, markdown) => ({ id, markdown });
 const ROADMAP = `# ROADMAP
@@ -109,8 +109,8 @@ test('home_links_cards_to_pages_through_dist', () => {
     assert.ok(html.includes(`href="${href}"`), href);
   }
   assert.match(html, /<a id="brandHome" class="brand" href="index\.html" aria-current="page"/);
-  assert.match(html, /href="dist\/shared\/home\.css\?v=[0-9a-f]{10}"/);
-  assert.match(html, /src="dist\/shared\/home\.js\?v=[0-9a-f]{10}"/);
+  assert.match(html, /href="dist\/shared\/home\/home\.css\?v=[0-9a-f]{10}"/);
+  assert.match(html, /src="dist\/shared\/home\/home\.js\?v=[0-9a-f]{10}"/);
 });
 
 test('home_data_block_parses_and_escapes_script_end', () => {
@@ -122,9 +122,9 @@ test('home_data_block_parses_and_escapes_script_end', () => {
 
 test('home_script_parses_and_has_matching_copy_keys', async () => {
   const { readFileSync } = await import('node:fs');
-  const source = readFileSync(new URL('../page/home.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../pages/home/home.js', import.meta.url), 'utf8');
   assert.doesNotThrow(() => new Function(source));
-  const html = readFileSync(new URL('../page/home.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../pages/home/home.html', import.meta.url), 'utf8');
   const keys = [...html.matchAll(/data-k="(\w+)"/g)].map((m) => m[1]);
   for (const lang of ['es', 'en']) {
     const block = source.slice(source.indexOf(`  ${lang}: {`), source.indexOf('  },', source.indexOf(`  ${lang}: {`)));

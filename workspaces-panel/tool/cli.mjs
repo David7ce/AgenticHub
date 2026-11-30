@@ -4,17 +4,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { AUTHOR } from './lib/local.mjs';
-import {
-  collectUsage, mergeCostLedger, readCostLedger, writeCostLedger,
-} from './lib/costs.mjs';
-import { limitsForRun } from './lib/usage-limits.mjs';
-import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './lib/paths.mjs';
-import { DEFAULT_DEPTH, scanRepos } from './lib/scan.mjs';
-import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './lib/stars.mjs';
-import { syncRepos } from './lib/sync.mjs';
-import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './lib/subscription-usage.mjs';
-import { COSTS_HTML, INDEX_HTML, NOTES_HTML, REPOS_JSON, writeSite } from './page/render.mjs';
+import { AUTHOR } from './core/local.mjs';
+import { collectUsage } from './usage/collectors.mjs';
+import { mergeCostLedger, readCostLedger } from './usage/ledger.mjs';
+import { writeCostLedger } from './usage/report.mjs';
+import { limitsForRun } from './usage/limits.mjs';
+import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
+import { DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
+import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
+import { syncRepos } from './repos/sync.mjs';
+import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
+import { COSTS_HTML, INDEX_HTML, NOTES_HTML, REPOS_JSON, writeSite } from './pages/build.mjs';
 
 const USAGE = `workspaces-panel — inventory of the git repos under the workspace root
 

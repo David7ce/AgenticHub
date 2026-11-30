@@ -4,7 +4,7 @@
 // avatars come from local/icons.json; `Works` is a local group and the fork
 // projects share one mark.
 
-import { OWNER_ICON_PINS } from '../lib/local.mjs';
+import { OWNER_ICON_PINS } from '../../core/local.mjs';
 
 const svg = (body) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${body}</svg>`,

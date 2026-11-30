@@ -1,35 +1,14 @@
-// costs.mjs — recover token usage from local agent histories without reading prompt text.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// collectors.mjs — recover token usage from local agent histories without reading prompt text.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { PROJECTS_DIR, resolveRoot } from './paths.mjs';
-import { collectFiles, numeric, readJsonLines, workTokens } from './usage-records.mjs';
-import { estimateGoLocal } from './subscription-usage.mjs';
-import { DEFAULT_CACHE_WEIGHT, roomRows } from './usage-limits.mjs';
+import { PROJECTS_DIR, resolveRoot } from '../core/paths.mjs';
+import { addObservation, collectFiles, EMPTY_TOKENS, finishGroups, numeric, readJsonLines, TOKEN_FIELDS, workTokens } from './records.mjs';
 
-// Preserve the existing CLI/test API while keeping account limits separate.
-export { workTokens } from './usage-records.mjs';
-export { cacheWeight, claudeReference, claudeWindows, collectLimits,
-  DEFAULT_CACHE_WEIGHT, findLimitHits, fitCacheWeight, LIMITS_CONFIG_PATH, limitsForRun, quotaTokens,
-} from './usage-limits.mjs';
-
-export const COST_LEDGER_VERSION = 2;
-export const COST_LEDGER_PATH = join(PROJECTS_DIR, 'working', 'costs.json');
-export const COST_REPORT_PATH = join(PROJECTS_DIR, 'working', 'COSTS.md');
-
-const TOKEN_FIELDS = [
-  'input_tokens',
-  'cache_write_tokens',
-  'cache_read_tokens',
-  'output_tokens',
-  'reasoning_tokens',
-  'unknown_tokens',
-];
-
-const EMPTY_TOKENS = () => Object.fromEntries(TOKEN_FIELDS.map((field) => [field, 0]));
 const require = createRequire(import.meta.url);
+
 let DatabaseSync = null;
 
 function sqliteDatabaseClass() {
@@ -41,7 +20,6 @@ function sqliteDatabaseClass() {
     return null;
   }
 }
-
 
 function utcDate(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -67,7 +45,6 @@ function sourceStatus({
 } = {}) {
   return { available, records, files, firstDate, lastDate, note, tokens };
 }
-
 
 function isWithin(parent, child) {
   const rel = relative(parent, child);
@@ -110,48 +87,10 @@ export function projectLabel(cwd, workspaceRoot = resolveRoot()) {
   return `external/${basename(candidate) || 'unknown'}`;
 }
 
-function addObservation(groups, dimensions, tokens, sessionId = null) {
-  const { date, hour = null, source, agent, model, project, sessionAt } = dimensions;
-  if (!date) return;
-  const key = [date, hour ?? '?', source, agent, model, project, ...(sessionAt ? [sessionAt] : [])].join('\u001f');
-  let row = groups.get(key);
-  if (!row) {
-    row = {
-      date, hour: Number.isInteger(hour) ? hour : null, source, agent, model, project,
-      ...(sessionAt ? { sessionAt } : {}),
-      ...EMPTY_TOKENS(),
-      observations: 0,
-      sessions: 0,
-      _sessions: new Set(),
-    };
-    groups.set(key, row);
-  }
-  for (const field of TOKEN_FIELDS) row[field] += numeric(tokens[field]);
-  row.observations += 1;
-  if (sessionId && !row._sessions.has(sessionId)) {
-    row._sessions.add(sessionId);
-    row.sessions += 1;
-  } else if (!sessionId) {
-    row.sessions += 1;
-  }
-}
-
-function finishGroups(groups) {
-  return [...groups.values()]
-    .map(({ _sessions, ...row }) => row)
-    .sort((a, b) => a.date.localeCompare(b.date)
-      || ((a.hour ?? -1) - (b.hour ?? -1))
-      || a.source.localeCompare(b.source)
-      || a.agent.localeCompare(b.agent)
-      || a.model.localeCompare(b.model)
-      || a.project.localeCompare(b.project));
-}
-
 function dateRange(dates) {
   const valid = dates.filter(Boolean).sort();
   return { firstDate: valid[0] ?? null, lastDate: valid.at(-1) ?? null };
 }
-
 
 function usageTokens(usage) {
   return {
@@ -419,68 +358,6 @@ function openCodeAttribution(db, sessions, dates) {
   return { first, rows: [...finishGroups(groups), ...inferred] };
 }
 
-/** Reconcile response-based history with the older aggregate, without adding both. */
-export function subscriptionHistory(ledger) {
-  const { rows = [], openCodeAttribution } = ledger ?? {};
-  if (!openCodeAttribution) return rows;
-  const legacy = rows.filter((r) => r.source !== 'opencode' || r.date < openCodeAttribution.first);
-  if (!openCodeAttribution.covered) return [...legacy, ...openCodeAttribution.rows.map((row) => ({ ...row, stepHours: true }))];
-  const groupCoarse = (items) => {
-    const groups = new Map();
-    for (const row of items) {
-      const dimensions = { ...row, model: 'unknown-model', sessionAt: undefined };
-      addObservation(groups, dimensions, row);
-      if (TOKEN_FIELDS.some((f) => numeric(row[f]) > 0)) {
-        const coarse = groups.get(rowKey(dimensions));
-        (coarse.models ??= new Set()).add(row.model);
-      }
-    }
-    return groups;
-  };
-  // Reply rows kept from sessions OpenCode deleted stand in for their session
-  // totals: grouped back at the session's start, they are subtracted below.
-  const retainedReplies = openCodeAttribution.retained ?? [];
-  const atSessionStart = (r) => {
-    const [date, hour] = r.sessionAt.split('|');
-    return { ...r, date, hour: hour === '?' ? null : Number(hour) };
-  };
-  const covered = groupCoarse([...openCodeAttribution.covered, ...retainedReplies.map(atSessionStart)]);
-  const recent = rows.filter((r) => r.source === 'opencode' && r.date >= openCodeAttribution.first);
-  // Buckets with no current session (deleted from OpenCode) have nothing to
-  // reconcile against. When all their labels share one provider, that
-  // provider billed them: keep the rows with their own model labels. Mixed
-  // providers still go through the coarse path below and stay unattributed.
-  const coarseKey = (r) => rowKey({ ...r, model: 'unknown-model' });
-  const providers = new Map();
-  for (const r of recent) {
-    const provider = /\(([^()]+)\)$/.exec(r.model ?? '')?.[1] ?? '?';
-    (providers.get(coarseKey(r)) ?? providers.set(coarseKey(r), new Set()).get(coarseKey(r))).add(provider);
-  }
-  const keepsLabels = (r) => !covered.has(coarseKey(r)) && providers.get(coarseKey(r)).size === 1
-    && !providers.get(coarseKey(r)).has('?');
-  const retained = recent.filter(keepsLabels);
-  const previous = groupCoarse(recent.filter((r) => !keepsLabels(r)));
-  for (const [key, row] of previous) {
-    for (const f of TOKEN_FIELDS) row[f] = Math.max(0, row[f] - numeric(covered.get(key)?.[f]));
-    if (!TOKEN_FIELDS.some((f) => row[f] > 0)) {
-      previous.delete(key);
-      continue;
-    }
-    // A unanimous older session label is useful as an estimate, but mixed
-    // labels (including API/unknown) do not prove which subscription paid.
-    const models = new Set([...(row.models ?? []), ...(covered.get(key)?.models ?? [])]);
-    const [model] = models;
-    if (models.size === 1 && / \(opencode-go\)$/.test(model)) {
-      row.model = model;
-      row.inferred = true;
-    }
-    delete row.models;
-  }
-  // Reply-based rows carry each reply's own time; session totals only their start.
-  const replies = [...openCodeAttribution.rows, ...retainedReplies].map((row) => ({ ...row, stepHours: true }));
-  return [...legacy, ...retained, ...replies, ...finishGroups(previous)];
-}
-
 function findCodexDatabases(codexDir) {
   if (!existsSync(codexDir)) return [];
   return readdirSync(codexDir, { withFileTypes: true })
@@ -673,47 +550,6 @@ export function collectAgentHubCoverage(logPath = join(PROJECTS_DIR, 'logs', 'ru
   };
 }
 
-const STALE_MS = 6 * 3_600_000;
-const AGENTS = ['claude', 'codex', 'opencode'];
-
-/** What the page needs from the server side: room left per plan window and data freshness. */
-export function buildCostsView(ledger, now = new Date()) {
-  const generated = Date.parse(ledger?.generatedAt ?? '');
-  const room = roomRows(ledger?.limits, now);
-  const goModels = ledger?.limits?.subscription?.goModels ?? [];
-  const codexRows = (ledger?.rows ?? []).filter((r) => r.agent === 'codex' && r.source === 'codex');
-  const codexDays = codexRows.map((r) => r.date).filter(Boolean).sort();
-  const codexModels = new Map();
-  for (const row of codexRows) codexModels.set(row.model, (codexModels.get(row.model) ?? 0) + workTokens(row));
-  return {
-    now: now.toISOString(),
-    dataAt: ledger?.generatedAt ?? null,
-    limitsAt: ledger?.limits?.measuredAt ?? null,
-    stale: !Number.isFinite(generated) || now.getTime() - generated > STALE_MS,
-    noLimits: !ledger?.limits,
-    limitsError: ledger?.limits?.error ?? null,
-    goModels,
-    goLocal: estimateGoLocal(subscriptionHistory(ledger), goModels, now),
-    openAiViaChatGpt: ledger?.limits?.subscription?.openAiViaChatGpt === true,
-    codexAccount: ledger?.limits?.subscription?.codexAccount ?? null,
-    codexLocal: codexDays.length ? {
-      tokens: codexRows.reduce((sum, row) => sum + workTokens(row), 0),
-      first: codexDays[0], last: codexDays.at(-1), sessions: ledger?.sources?.codex?.records ?? null,
-      models: [...codexModels].sort((a, b) => b[1] - a[1]),
-    } : null,
-    hasSubscriptions: Boolean(ledger?.limits?.subscription),
-    detectedPlans: {
-      codex: ledger?.limits?.codex?.plan ?? null,
-    },
-    configuredPlans: {
-      opencode: ledger?.limits?.goPlan ?? null,
-      claude: ledger?.limits?.claude?.plan ?? null,
-    },
-    room,
-    agents: AGENTS,
-  };
-}
-
 export function collectUsage(options = {}) {
   const claude = collectClaudeUsage(options);
   const opencode = collectOpenCodeUsage(options);
@@ -735,313 +571,4 @@ export function collectUsage(options = {}) {
     },
     openCodeAttribution: opencode.attribution ?? null,
   };
-}
-
-function rowKey(row) {
-  return [row.date, row.hour ?? '?', row.source, row.agent, row.model, row.project].join('\u001f');
-}
-
-function dayKey(row) {
-  return [row.date, row.source, row.agent, row.model, row.project].join('\u001f');
-}
-
-function validPreviousLedger(value) {
-  return value
-    && (value.schemaVersion === 1 || value.schemaVersion === COST_LEDGER_VERSION)
-    && Array.isArray(value.rows)
-    && value.sources
-    && typeof value.sources === 'object';
-}
-
-export function readCostLedger(path = COST_LEDGER_PATH) {
-  if (!existsSync(path)) {
-    return { schemaVersion: COST_LEDGER_VERSION, generatedAt: null, sources: {}, rows: [] };
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync(path, 'utf8'));
-  } catch (error) {
-    throw new Error(`El ledger ${path} no es JSON válido: ${error.message}`);
-  }
-  if (!validPreviousLedger(parsed)) {
-    throw new Error(`El ledger ${path} no tiene un esquema compatible.`);
-  }
-  return parsed.schemaVersion === 1
-    ? {
-      ...parsed,
-      schemaVersion: COST_LEDGER_VERSION,
-      rows: parsed.rows.map((row) => ({ ...row, hour: null, legacyDaily: true })),
-    }
-    : parsed;
-}
-
-/**
- * A scan only sees sessions still in OpenCode's database. Reply rows of a
- * session bucket the new scan no longer covers (deleted or rotated) are kept
- * as `retained`, so their per-reply model and provider survive. Rows from
- * before `sessionAt` existed cannot be matched and are dropped as before.
- */
-export function mergeOpenCodeAttribution(previous, incoming) {
-  if (!incoming) return previous ?? null;
-  if (!previous) return incoming;
-  const bucket = (date, hour, project) => `${date}|${hour ?? '?'}\u001f${project}`;
-  const seen = new Set((incoming.covered ?? []).map((r) => bucket(r.date, r.hour, r.project)));
-  const retained = [...(previous.rows ?? []), ...(previous.retained ?? [])]
-    .filter((r) => r.sessionAt && !seen.has(`${r.sessionAt}\u001f${r.project}`));
-  if (!retained.length) return incoming;
-  const first = retained.map((r) => r.sessionAt.split('|')[0]).reduce((a, b) => (a < b ? a : b), incoming.first);
-  return { ...incoming, first, retained };
-}
-
-/** Merge by date+hour+source+agent+model+project; never delete older buckets after source retention/purge. */
-export function mergeCostLedger(previous, incoming, generatedAt = new Date().toISOString()) {
-  if (!validPreviousLedger(previous)) throw new Error('Ledger previo incompatible.');
-  const rows = new Map();
-  for (const original of previous.rows) {
-    // Earlier snapshots stored OpenCode's session role (build/plan/general) as
-    // the agent. Canonicalize it and sum those disjoint role buckets once.
-    const row = {
-      ...original,
-      hour: Number.isInteger(original.hour) ? original.hour : null,
-      ...(original.source === 'opencode' ? { agent: 'opencode' } : {}),
-    };
-    const key = rowKey(row);
-    const existing = rows.get(key);
-    if (!existing) {
-      rows.set(key, row);
-      continue;
-    }
-    for (const field of TOKEN_FIELDS) existing[field] = numeric(existing[field]) + numeric(row[field]);
-    existing.observations = numeric(existing.observations) + numeric(row.observations);
-    existing.sessions = numeric(existing.sessions) + numeric(row.sessions);
-  }
-
-  // Codex used to be stored as one total per thread at its start hour. Once a
-  // scan brings the per-call breakdown, those totals describe the same tokens:
-  // drop the total-only Codex buckets from the first day the breakdown covers.
-  const known = TOKEN_FIELDS.filter((field) => field !== 'unknown_tokens');
-  const breakdownDates = incoming.rows
-    .filter((row) => row.source === 'codex' && known.some((field) => numeric(row[field]) > 0))
-    .map((row) => row.date)
-    .sort();
-  if (breakdownDates.length) {
-    for (const [key, row] of [...rows.entries()]) {
-      if (row.source !== 'codex' || row.date < breakdownDates[0]) continue;
-      if (known.every((field) => numeric(row[field]) === 0)) rows.delete(key);
-    }
-  }
-
-  // v1 stored only daily aggregates. When a current scan can reconstruct
-  // hourly entries for that day/source/project, retain only any old remainder
-  // that cannot be explained by the new hourly data, labelled hour=null.
-  const freshByDay = new Map();
-  for (const row of incoming.rows) {
-    const key = dayKey(row);
-    let total = freshByDay.get(key);
-    if (!total) {
-      total = { ...EMPTY_TOKENS(), observations: 0, sessions: 0 };
-      freshByDay.set(key, total);
-    }
-    for (const field of TOKEN_FIELDS) total[field] += numeric(row[field]);
-    total.observations += numeric(row.observations);
-    total.sessions += numeric(row.sessions);
-  }
-  for (const [key, row] of [...rows.entries()]) {
-    if (row.hour !== null || !row.legacyDaily) continue;
-    const fresh = freshByDay.get(dayKey(row));
-    if (!fresh) continue;
-    const remainder = { ...row };
-    for (const field of TOKEN_FIELDS) remainder[field] = Math.max(0, numeric(row[field]) - numeric(fresh[field]));
-    remainder.observations = Math.max(0, numeric(row.observations) - numeric(fresh.observations));
-    remainder.sessions = Math.max(0, numeric(row.sessions) - numeric(fresh.sessions));
-    const hasRemainder = TOKEN_FIELDS.some((field) => remainder[field] > 0)
-      || remainder.observations > 0 || remainder.sessions > 0;
-    if (hasRemainder) rows.set(key, { ...remainder, legacyDaily: false });
-    else rows.delete(key);
-  }
-  // OpenCode stores one total per session under the session's current model,
-  // and that label changes when the model is switched mid-session. A bucket
-  // the fresh scan still sees is therefore replaced, not merged per model:
-  // otherwise every past label would keep its own copy of the same session.
-  const bucketOf = (row) => [row.date, row.hour ?? '?', row.source, row.agent, row.project].join('\u001f');
-  const freshOpenCode = new Set(incoming.rows.filter((row) => row.source === 'opencode').map(bucketOf));
-  for (const [key, row] of [...rows.entries()]) {
-    if (row.source === 'opencode' && freshOpenCode.has(bucketOf(row))) rows.delete(key);
-  }
-
-  for (const fresh of incoming.rows) {
-    const key = rowKey(fresh);
-    const old = rows.get(key);
-    if (!old) {
-      rows.set(key, { ...fresh });
-      continue;
-    }
-    const merged = { ...old };
-    for (const field of TOKEN_FIELDS) merged[field] = Math.max(numeric(old[field]), numeric(fresh[field]));
-    merged.observations = Math.max(numeric(old.observations), numeric(fresh.observations));
-    merged.sessions = Math.max(numeric(old.sessions), numeric(fresh.sessions));
-    rows.set(key, merged);
-  }
-  return {
-    schemaVersion: COST_LEDGER_VERSION,
-    generatedAt,
-    sources: { ...previous.sources, ...incoming.sources },
-    openCodeAttribution: mergeOpenCodeAttribution(previous.openCodeAttribution, incoming.openCodeAttribution),
-    rows: [...rows.values()].sort((a, b) => a.date.localeCompare(b.date)
-      || ((a.hour ?? -1) - (b.hour ?? -1))
-      || a.source.localeCompare(b.source)
-      || a.agent.localeCompare(b.agent)
-      || a.model.localeCompare(b.model)
-      || a.project.localeCompare(b.project)),
-  };
-}
-
-function sumRows(rows) {
-  const totals = { ...EMPTY_TOKENS(), observations: 0, sessions: 0 };
-  for (const row of rows) {
-    for (const field of TOKEN_FIELDS) totals[field] += numeric(row[field]);
-    totals.observations += numeric(row.observations);
-    totals.sessions += numeric(row.sessions);
-  }
-  return totals;
-}
-
-function groupRows(rows, keyFn) {
-  const groups = new Map();
-  for (const row of rows) {
-    const key = keyFn(row);
-    let total = groups.get(key);
-    if (!total) {
-      total = { ...EMPTY_TOKENS(), observations: 0, sessions: 0 };
-      groups.set(key, total);
-    }
-    for (const field of TOKEN_FIELDS) total[field] += numeric(row[field]);
-    total.observations += numeric(row.observations);
-    total.sessions += numeric(row.sessions);
-  }
-  return [...groups.entries()].sort((a, b) => b[1].cache_read_tokens - a[1].cache_read_tokens || a[0].localeCompare(b[0]));
-}
-
-export function summarizeUsage(ledger) {
-  const totals = sumRows(ledger.rows);
-  const byAgent = new Map(['claude', 'opencode', 'codex'].map((agent) => [agent, { ...EMPTY_TOKENS() }]));
-  const dates = [];
-  let hourlyBuckets = 0;
-  let unknownHourBuckets = 0;
-  for (const row of ledger.rows) {
-    dates.push(row.date);
-    const agent = byAgent.get(row.agent);
-    if (agent) for (const field of TOKEN_FIELDS) agent[field] += numeric(row[field]);
-    if (Number.isInteger(row.hour)) hourlyBuckets += 1;
-    else unknownHourBuckets += 1;
-  }
-  return {
-    generatedAt: ledger.generatedAt,
-    latestDate: dates.filter(Boolean).sort().at(-1) ?? null,
-    totals,
-    agents: [...byAgent.entries()].map(([agent, tokens]) => ({ agent, tokens, work_tokens: workTokens(tokens) })),
-    hourlyBuckets,
-    unknownHourBuckets,
-  };
-}
-
-const number = (value) => new Intl.NumberFormat('es-ES').format(numeric(value));
-const tokenCells = (totals) => [
-  number(totals.input_tokens),
-  number(totals.cache_write_tokens),
-  number(totals.cache_read_tokens),
-  number(totals.output_tokens),
-  number(totals.reasoning_tokens),
-  number(totals.unknown_tokens),
-].join(' | ');
-
-export function renderCostsMarkdown(ledger) {
-  const totals = sumRows(ledger.rows);
-  const rows = (groups, label) => {
-    if (!groups.length) return `\nSin datos recuperables por ${label}.\n`;
-    return [
-      '',
-      `| ${label} | Entrada | Escritura caché | Lectura caché | Salida | Razonamiento | Sin desglose |`,
-      '|---|---:|---:|---:|---:|---:|---:|',
-      ...groups.map(([key, value]) => `| ${key} | ${tokenCells(value)} |`),
-      '',
-    ].join('\n');
-  };
-  const sourceRows = Object.entries(ledger.sources).map(([key, value]) =>
-    `| ${key} | ${value.available ? 'sí' : 'no'} | ${number(value.records)} | ${value.firstDate ?? '—'} → ${value.lastDate ?? '—'} | ${value.note || ''} |`);
-  const agentGroups = groupRows(ledger.rows, (row) => `${row.agent} · ${row.model}`);
-  const projectGroups = groupRows(ledger.rows, (row) => row.project).slice(0, 8);
-  const dailyGroups = groupRows(ledger.rows, (row) => `${row.date} · ${row.agent}`)
-    .sort((a, b) => a[0].localeCompare(b[0]));
-  const unknownHourTotals = sumRows(ledger.rows.filter((row) => !Number.isInteger(row.hour)));
-  const percent = (p) => (Number.isFinite(p) ? `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%` : '—');
-  const limits = ledger.limits;
-  const limitsSection = !limits ? '' : `
-## Límites
-
-Lectura de ${limits.measuredAt}${limits.error ? ` (Codex/Go: ${limits.error})` : ''}. Medido = lo dice la cuenta; estimado = precios publicados o referencia del plan; récord = tu ventana más intensa en el ledger.
-
-| Ventana | Usado | Fuente | Nota |
-|---|---:|---|---|
-${[
-    ...(limits.codex?.windows ?? []).map((w) => `| Codex · ${w.label} | ${w.usedPercent}% | medido | reinicia ${w.resetsAt ?? '—'} |`),
-    ...roomRows(limits, new Date(limits.measuredAt)).filter((r) => r.agent === 'opencode' || (r.agent === 'claude' && r.source === 'measured'))
-      .map((r) => `| ${r.agent === 'opencode' ? 'OpenCode Go' : 'Claude'} · ${{ week: 'semanal', month: 'mensual', '7d': 'semanal' }[r.label] ?? r.label} | ${r.source === 'free' ? 'gratis' : percent(r.pct)} | ${{ measured: 'medido', manual: 'copiado de consola', unavailable: 'sin lectura' }[r.source] ?? 'estimado'} | ${r.resetsAt ? `reinicia ${r.resetsAt}` : r.limit ? `$${(r.used ?? 0).toFixed(2)} de $${r.limit}` : ''} |`),
-    ...[['5 h', limits.claude.window5h, limits.claude.record5h, limits.claude.reference?.window5h],
-      ['7 días', limits.claude.week, limits.claude.recordWeek, limits.claude.reference?.week]].map(([label, used, record, ref]) =>
-      `| Claude · ${label} | ${ref ? percent(used.quota / ref) : '—'} | ${ref ? 'estimado' : 'récord'} | ${number(used.tokens)} de trabajo + caché a peso ${limits.claude.quota?.weight ?? DEFAULT_CACHE_WEIGHT} = ${number(used.quota)} de cuota; ${record.tokens ? `${percent(used.tokens / record.tokens)} del récord` : 'sin récord'} |`),
-  ].join('\n')}
-
-Referencia de Claude: ${limits.claude.reference ? `${number(limits.claude.reference.window5h)} tokens/5 h (${limits.claude.reference.source})` : 'sin referencia del plan todavía (se rellena al primer límite alcanzado o en `workspaces-panel/local/limits.json`)'}.
-Peso de la caché en la cuota: ${limits.claude.quota?.weight ?? DEFAULT_CACHE_WEIGHT} (${limits.claude.quota?.source === 'fitted' ? `ajustado con ${limits.claude.quota.samples} límite(s) alcanzado(s)` : limits.claude.quota?.source === 'manual' ? 'puesto a mano en `local/limits.json`' : `valor de partida; se ajustará al primer límite alcanzado (${limits.claude.quota?.error ?? 'sin datos'})`}).
-`;
-
-  return `# Uso histórico de tokens de agentes
-
-Generado: ${ledger.generatedAt ?? 'sin escaneo'}.
-
-Cuenta tokens reportados localmente; **no calcula dólares** ni convierte suscripciones de cuota fija en facturas. Las categorías se mantienen separadas porque caché y razonamiento pueden solaparse; no se publica un total único “facturable”.
-
-**Gráficas diarias y horarias:** [abrir el panel local](../dist/ai-usage.html), regenerado por \`node workspaces-panel/tool/cli.mjs build\`.
-${limitsSection}
-## Cobertura de fuentes
-
-| Fuente | Disponible | Registros | Rango local | Nota |
-|---|---:|---:|---|---|
-${sourceRows.join('\n')}
-
-## Por agente y modelo
-${rows(agentGroups, 'Agente · modelo')}
-
-## Proyectos con más lectura de caché
-${rows(projectGroups, 'Proyecto')}
-
-## Diario por agente
-${rows(dailyGroups, 'Fecha · agente')}
-
-## Totales recuperables y hora
-
-| Entrada | Escritura caché | Lectura caché | Salida | Razonamiento | Sin desglose |
-|---:|---:|---:|---:|---:|---:|
-| ${tokenCells(totals)} |
-
-Buckets horarios: ${number(ledger.rows.filter((row) => Number.isInteger(row.hour)).length)}; registros sin hora conocida: ${number(unknownHourTotals.observations)}. Los agregados OpenCode/Codex se asignan a la hora de inicio de sesión/hilo.
-
-## Límites del histórico
-
-- Claude Code: solo los transcripts que aún existen en \`~/.claude/projects\`; el más antiguo recuperable se indica arriba. Los archivos ya purgados no se pueden reconstruir.
-- OpenCode: cada respuesta del SQLite local con su modelo y hora; lo que el total de la sesión no explica con respuestas (títulos, compactación) se estima para el modelo de la sesión o se reparte por modelos, marcado como provisional. Las respuestas de sesiones que OpenCode borra se conservan con su modelo y proveedor. La columna monetaria se ignora.
-- Codex: cada llamada de los rollouts con su hora y desglose; el total por hilo del estado local solo cubre hilos sin rollout.
-- Agent Hub: \`logs/runs.jsonl\` trae tokens por turno solo en algunas ejecuciones; es atribución, no se suma a los proveedores.
-- Los proyectos fuera del workspace se etiquetan como \`temporary\` o \`external/<carpeta>\`; no se persisten rutas absolutas, prompts ni respuestas.
-- \`costs --write\` reconcilia cada día/hora/fuente/agente/modelo/proyecto tomando el máximo observado por categoría, no sumando cada escaneo. Conserva buckets anteriores aunque el proveedor rote o purgue transcripts; los registros heredados sin hora permanecen aparte. Las franjas de OpenCode que el escaneo aún ve se sustituyen, porque una sesión cambia de etiqueta al cambiar de modelo.
-`;
-}
-
-export function writeCostLedger(ledger, {
-  ledgerPath = COST_LEDGER_PATH,
-  reportPath = COST_REPORT_PATH,
-} = {}) {
-  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8');
-  writeFileSync(reportPath, renderCostsMarkdown(ledger), 'utf8');
 }

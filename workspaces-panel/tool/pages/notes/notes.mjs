@@ -10,10 +10,10 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { readLocalJson } from '../lib/local.mjs';
-import { DIST_DIR, PROJECTS_DIR } from '../lib/paths.mjs';
+import { readLocalJson } from '../../core/local.mjs';
+import { DIST_DIR, PROJECTS_DIR } from '../../core/paths.mjs';
 import { renderMarkdown, tagLabels, wrapProjects } from './md.mjs';
-import { readPageAsset, renderDocument } from './shared.mjs';
+import { readPageAsset, renderDocument } from '../shared/document.mjs';
 
 
 /**
@@ -95,7 +95,7 @@ function hrefResolver(note, notes) {
 }
 
 // Order matters: the shell first, then the renderer copy, then the page and its editor.
-const NOTES_PAGE_ASSETS = ['notes.css', 'roadmap-editor.css', 'md-browser.js', 'notes.js', 'roadmap-editor.js'];
+const NOTES_PAGE_ASSETS = ['notes/notes.css', 'notes/roadmap-editor.css', 'md-browser.js', 'notes/notes.js', 'notes/roadmap-editor.js'];
 
 /** The roadmap's Markdown editor: hidden until "Editar", and its source as inert JSON. */
 function editorMarkup(note) {
@@ -154,7 +154,7 @@ ${html}
   const stamp = generatedAt
     ? `Notas de ${notes.map((n) => n.file).join(', ')} · ${generatedAt}`
     : `Notas de ${notes.map((n) => n.file).join(', ')}`;
-  return renderDocument(readPageAsset('notes.html'), 'notes', {
+  return renderDocument(readPageAsset('notes/notes.html'), 'notes', {
     hideLang: true, stamp, page: NOTES_PAGE_ASSETS,
     slots: { '<!--NOTES_NAV-->': nav.join(''), '<!--NOTES-->': sections.join('\n') },
   });

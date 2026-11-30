@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-import { renderCostsPage } from '../page/costs-render.mjs';
+import { renderCostsPage } from '../pages/build.mjs';
 
-const source = readFileSync(new URL('../page/usage-range.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../pages/usage/range.js', import.meta.url), 'utf8');
 
 function load() {
   const context = { Map };

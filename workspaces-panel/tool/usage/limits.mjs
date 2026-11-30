@@ -1,11 +1,11 @@
-// Subscription windows, account readings and quota presentation; history scanning stays in costs.mjs.
+// Subscription windows, account readings and quota presentation; history scanning stays in collectors.mjs.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { PROJECTS_DIR } from './paths.mjs';
-import { GO_WINDOWS } from './subscription-usage.mjs';
-import { collectFiles, numeric, readJsonLines, workTokens } from './usage-records.mjs';
+import { PROJECTS_DIR } from '../core/paths.mjs';
+import { GO_WINDOWS } from './subscription.mjs';
+import { collectFiles, numeric, readJsonLines, workTokens } from './records.mjs';
 
 // ---------------------------------------------------------------- limits
 

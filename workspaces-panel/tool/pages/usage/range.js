@@ -1,4 +1,4 @@
-// usage-range.js — what the IA page shows for a calendar selection, from the
+// range.js — what the IA page shows for a calendar selection, from the
 // ledger rows alone. Pure functions; `range` is [startISO, endISO] or null (all).
 
 const RANGE_AGENTS = ['claude', 'opencode', 'codex', 'zen', 'other'];

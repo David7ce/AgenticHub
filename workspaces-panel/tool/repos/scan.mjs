@@ -6,12 +6,12 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
-import { ACCOUNTS, AI_PROVIDERS, classifyCommit } from './accounts.mjs';
-import { git } from './git.mjs';
-import { displayLabel, withDisplayLabels } from './labels.mjs';
-import { GITHUB_USER, OVERRIDES, readExclusions } from './local.mjs';
-import { resolveRoot, toWindowsPath } from './paths.mjs';
-import { mapPool } from './pool.mjs';
+import { ACCOUNTS, AI_PROVIDERS, classifyCommit } from '../core/accounts.mjs';
+import { git } from '../core/git.mjs';
+import { displayLabel, withDisplayLabels } from '../core/labels.mjs';
+import { GITHUB_USER, OVERRIDES, readExclusions } from '../core/local.mjs';
+import { resolveRoot, toWindowsPath } from '../core/paths.mjs';
+import { mapPool } from '../core/pool.mjs';
 import { resolveRemote, sanitizeRemote } from './remote.mjs';
 
 export const DEFAULT_DEPTH = 6;

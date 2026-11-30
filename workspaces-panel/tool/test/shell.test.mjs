@@ -9,12 +9,12 @@ import { join } from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 
-import { renderPage } from '../page/render.mjs';
-import { renderCostsPage } from '../page/costs-render.mjs';
-import { renderNotesPage } from '../page/notes.mjs';
-import { SHARED_ASSETS, readShared, sharedAssets, sharedTags, writeSharedAssets } from '../page/shared.mjs';
+import { renderPage } from '../pages/build.mjs';
+import { renderCostsPage } from '../pages/build.mjs';
+import { renderNotesPage } from '../pages/notes/notes.mjs';
+import { SHARED_ASSETS, readShared, sharedAssets, sharedTags, writeSharedAssets } from '../pages/shared/document.mjs';
 
-const shellSource = readFileSync(new URL('../page/shared/shell.js', import.meta.url), 'utf8');
+const shellSource = readFileSync(new URL('../pages/shared/shell.js', import.meta.url), 'utf8');
 
 function loadShell(localStorage) {
   const context = { localStorage };
@@ -130,7 +130,7 @@ test('language_change_sticks_when_storage_is_blocked', () => {
 });
 
 // --- Inicio tab, path base, skip link --------------------------------------
-import { applyShell } from '../page/shared.mjs';
+import { applyShell } from '../pages/shared/document.mjs';
 
 const META = { root: 'D:\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\t' };
 const pages = () => ({

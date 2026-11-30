@@ -1,4 +1,4 @@
-// shared.mjs — the Workspaces shell and the assets every page reuses.
+// document.mjs — the Workspaces shell and the assets every page reuses.
 //
 // The shell markup, the palette, the page frame, the calendar and the shared
 // helpers are one source; the build writes them once under `dist/shared/` and the
@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const SHARED_DIR = new URL('./shared/', import.meta.url);
+const SHARED_DIR = new URL('./', import.meta.url);
 export const readShared = (name) => readFileSync(new URL(name, SHARED_DIR), 'utf8');
 
 /** Written to `dist/shared/` and linked from every page. */
@@ -30,17 +30,17 @@ export const ASSETS_DIRNAME = 'shared';
  * `md-browser.js` is generated from md.mjs, so the browser renders what the build does.
  */
 export const PAGE_ASSETS = [
-  'home.css', 'home.js',
-  'client/styles.css', 'client/i18n.js', 'client/common.js', 'client/repos.js', 'client/main.js',
-  'costs.css', 'usage-range.js', 'costs.js',
-  'notes.css', 'notes.js', 'roadmap-editor.css', 'roadmap-editor.js', 'md-browser.js',
+  'home/home.css', 'home/home.js',
+  'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
+  'usage/usage.css', 'usage/range.js', 'usage/usage.js',
+  'notes/notes.css', 'notes/notes.js', 'notes/roadmap-editor.css', 'notes/roadmap-editor.js', 'md-browser.js',
 ];
-const PAGE_URL = new URL('./', import.meta.url);
+const PAGE_URL = new URL('../', import.meta.url);
 export const readPageAsset = (name) => readFileSync(new URL(name, PAGE_URL), 'utf8');
 
 /** md.mjs as a classic script: no `export`, wrapped so its helpers stay private. */
 export function buildMdBrowser() {
-  const source = readPageAsset('md.mjs').replace(/^export /gm, '');
+  const source = readPageAsset('notes/md.mjs').replace(/^export /gm, '');
   return `// md-browser.js — generated from md.mjs by the build; do not edit.\n(function () {\n${source}\n`
     + 'window.MD = { renderMarkdown, slugify, wrapProjects, tagLabels };\n})();\n';
 }

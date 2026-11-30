@@ -7,11 +7,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-import { renderMarkdown, tagLabels, wrapProjects } from '../page/md.mjs';
-import { renderNotesPage } from '../page/notes.mjs';
-import { buildMdBrowser, sharedAssets } from '../page/shared.mjs';
+import { renderMarkdown, tagLabels, wrapProjects } from '../pages/notes/md.mjs';
+import { renderNotesPage } from '../pages/notes/notes.mjs';
+import { buildMdBrowser, sharedAssets } from '../pages/shared/document.mjs';
 
-const editorSource = readFileSync(new URL('../page/roadmap-editor.js', import.meta.url), 'utf8');
+const editorSource = readFileSync(new URL('../pages/notes/roadmap-editor.js', import.meta.url), 'utf8');
 const loadEditor = () => {
   const context = {};
   vm.runInNewContext(`${editorSource}\nthis.saveMarkdown = saveMarkdown;`, context);
@@ -51,7 +51,7 @@ test('editor_markup_has_edit_button_only_on_roadmap', () => {
   assert.match(html, /<label for="edText">/);
   assert.match(html, /id="edStatus" role="status" aria-live="polite"/);
   assert.match(html, /src="shared\/md-browser\.js\?v=[0-9a-f]{10}"/);
-  assert.ok(html.indexOf('shared/md-browser.js') < html.indexOf('shared/roadmap-editor.js'));
+  assert.ok(html.indexOf('shared/md-browser.js') < html.indexOf('shared/notes/roadmap-editor.js'));
 });
 
 test('editor_source_json_survives_script_end_and_roundtrips', () => {

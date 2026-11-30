@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { displayLabel, withDisplayLabels } from '../lib/labels.mjs';
-import { syncRepos } from '../lib/sync.mjs';
+import { displayLabel, withDisplayLabels } from '../core/labels.mjs';
+import { syncRepos } from '../repos/sync.mjs';
 
 test('repository and project display labels preserve acronyms and brand spellings', () => {
   const fixtures = {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { claudeLiveScript, claudeStatusWindows, estimateGoLocal, goModelReferences, hasChatGptConnection, readCodexAccountStats, readGoUsage } from '../lib/subscription-usage.mjs';
+import { claudeLiveScript, claudeStatusWindows, estimateGoLocal, goModelReferences, hasChatGptConnection, readCodexAccountStats, readGoUsage } from '../usage/subscription.mjs';
 
 test('Go loads a manual snapshot and never treats missing or invalid windows as zero', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'go-usage-'));

@@ -7,8 +7,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { LOCAL_DIR } from './paths.mjs';
-import { mapPool } from './pool.mjs';
+import { LOCAL_DIR } from '../core/paths.mjs';
+import { mapPool } from '../core/pool.mjs';
 
 export const STARS_PATH = join(LOCAL_DIR, 'stars.json');
 const API = 'https://api.github.com/repos';

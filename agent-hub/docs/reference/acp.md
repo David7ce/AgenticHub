@@ -394,7 +394,7 @@ the tool's `HUB_MCP_OK`.
   `exact`, `turn`, `delta`, `session-total`, `time-window` — or `unavailable` with a
   `reason`, never a silent zero. `context_peak`/`context_size` come from
   `usage_update`. Attribution only: the provider scan in
-  `workspaces-panel/tool/lib/costs.mjs` remains the volume of record and the two join
+  `workspaces-panel/tool/usage/collectors.mjs` remains the volume of record and the two join
   by `sessionId`; they are never added. See
   `acp/usage-capture.mjs`; `probe` runs record no `usage`.
 - **Results.** Non-empty answers are saved to

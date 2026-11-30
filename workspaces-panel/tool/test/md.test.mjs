@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 
-import { renderMarkdown, slugify } from '../page/md.mjs';
+import { renderMarkdown, slugify } from '../pages/notes/md.mjs';
 
 test('headings: the file title goes, the rest keeps an id', () => {
   const { html, headings } = renderMarkdown('# ROADMAP\n\nTexto.\n\n## Small Apps\n\n### Music App (`ruta`)\n', { idPrefix: 'roadmap--' });

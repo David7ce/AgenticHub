@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { readState } from '../lib/scan.mjs';
+import { readState } from '../repos/scan.mjs';
 
 function repoWith(files) {
   const dir = mkdtempSync(join(tmpdir(), 'panel-scan-'));

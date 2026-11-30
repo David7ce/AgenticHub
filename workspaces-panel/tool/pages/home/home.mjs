@@ -7,9 +7,9 @@
 
 import { join } from 'node:path';
 
-import { buildCostsView } from '../lib/costs.mjs';
-import { PROJECTS_DIR } from '../lib/paths.mjs';
-import { readPageAsset, renderDocument } from './shared.mjs';
+import { buildCostsView } from '../../usage/view.mjs';
+import { PROJECTS_DIR } from '../../core/paths.mjs';
+import { readPageAsset, renderDocument } from '../shared/document.mjs';
 
 
 export const INDEX_ROOT_HTML = join(PROJECTS_DIR, 'index.html');
@@ -132,8 +132,8 @@ export function summarizeHome({ rows = [], usageRows = [], usageSummary = null, 
 
 /** The page, ready to write at workspaces-panel/index.html. */
 export function renderHomePage(summary) {
-  return renderDocument(readPageAsset('home.html'), 'home', {
-    base: 'dist/', stamp: summary.generatedAt ?? '', page: ['home.css', 'home.js'],
+  return renderDocument(readPageAsset('home/home.html'), 'home', {
+    base: 'dist/', stamp: summary.generatedAt ?? '', page: ['home/home.css', 'home/home.js'],
     data: { HOME: summary },
   });
 }
