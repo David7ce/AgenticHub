@@ -53,6 +53,8 @@ switch ($Action) {
     }
     $tail = @($output | Select-Object -Last 5) -join ' | '
     Add-Content -Path $LogFile -Value ("{0} exit={1} {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $code, $tail)
+    # One line per hour: keep the last two days.
+    Set-Content -Path $LogFile -Value @(Get-Content -Path $LogFile -Tail 50)
     exit $code
   }
 }

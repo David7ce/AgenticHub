@@ -11,7 +11,7 @@ window and no admin rights. Nothing stays resident between runs.
     pwsh -NoProfile -File workspaces-panel/tool/schedule/refresh-task.ps1 -Action uninstall
 
 Each run appends one line (time, exit code, last output lines) to
-`workspaces-panel/logs/refresh.log`, which git ignores. The task does not commit:
+`workspaces-panel/logs/refresh.log`, which git ignores and which keeps its last 50 lines. The task does not commit:
 `working/costs.json` goes in with the next normal commit.
 
 Why hourly: the ledger keeps usage per hour, and Claude Code deletes transcripts
