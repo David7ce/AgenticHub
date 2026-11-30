@@ -12,11 +12,17 @@ import { buildCostsView } from '../../usage/view.mjs';
 import { repoIdentity } from '../../core/identity.mjs';
 import { PROJECTS_DIR } from '../../core/paths.mjs';
 import { billingOf, quotaEstimate, quotaPeriod, quotaWindow, workTokens } from '../../usage/rules.mjs';
+import { WORKING_DIR } from '../notes.mjs';
 import { FILTER_ASSETS, readPageAsset, renderDocument } from '../shared/document.mjs';
 
 export const INDEX_ROOT_HTML = join(PROJECTS_DIR, 'index.html');
 
 const DAY_MS = 86400_000;
+
+/** `vscode://file/…` opens the notes folder (three `.md` files) from the offline page. */
+export function notesEditorHref(dir = WORKING_DIR) {
+  return `vscode://file/${encodeURI(dir.replace(/\\/g, '/'))}`;
+}
 
 /**
  * One row per current subscription: its quota reading or estimate, and its work tokens per
@@ -86,5 +92,6 @@ export function renderHomePage(summary) {
   return renderDocument(readPageAsset('home/home.html'), 'home', {
     base: 'dist/', stamp: summary.generatedAt ?? '', page: [...FILTER_ASSETS, 'home/home.css', 'usage/rules.js', 'home/home.js'],
     data: { CATALOG: summary.catalog, HOME: { ...summary, catalog: undefined } },
+    slots: { '<!--NOTES_EDITOR-->': notesEditorHref() },
   });
 }

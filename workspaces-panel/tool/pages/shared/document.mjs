@@ -9,7 +9,7 @@
 // a page with a calendar needs (calendar.css/js). The calendar is added when the
 // template has the `<!--CALENDAR-->` placeholder.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
 const SHARED_DIR = new URL('./', import.meta.url);
@@ -81,6 +81,14 @@ export function writeSharedAssets(distDir) {
     const target = join(dir, asset.name);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, asset.content);
+  }
+  // A retired asset leaves its folder empty; drop empty folders bottom-up.
+  const folders = readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort((a, b) => b.length - a.length);
+  for (const folder of folders) {
+    try { rmdirSync(folder); } catch { /* not empty or already gone */ }
   }
   return dir;
 }

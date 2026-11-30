@@ -238,7 +238,8 @@ one file.
     cache reads apart, plus a model recommendation based on the local benchmark.
   - The data time in the header, which turns amber after 6 h.
 - The **Roadmap** tab is not a generated page: it links to `working/ROADMAP.md`, and
-  Inicio links `HANDOFF.md` and `JOURNAL.md` too. The Markdown is the only form an
+  Inicio links `HANDOFF.md` and `JOURNAL.md` too, plus a `vscode://file/…` shortcut
+  that opens the `working/` folder in VS Code. The Markdown is the only form an
   agent or the owner edits, reads and diffs; the panel only parses the roadmap to
   count its open projects on Inicio, so there is no second copy to keep in sync.
   The three files link each other, so opening the roadmap reaches the rest.

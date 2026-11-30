@@ -3,7 +3,7 @@
 // Data is embedded; ordered classic scripts and styles are linked local assets.
 // The working notes stay Markdown: this build only reads them to summarise Inicio.
 
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { buildCostsView } from '../usage/view.mjs';
@@ -25,6 +25,9 @@ export const CLIENT_SCRIPTS = ['i18n.js', 'common.js', 'repos.js', 'main.js'];
 export const REPOS_JSON = join(DIST_DIR, 'repos.json');
 export const INDEX_HTML = join(DIST_DIR, 'index.html');
 export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
+
+/** The only pages `dist/` may hold; anything else `.html` there is retired. */
+const PAGE_HTML = new Set(['index.html', 'ai-usage.html']);
 
 /**
  * @param rows  repos.json rows
@@ -100,4 +103,10 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
   writeFileSync(INDEX_HTML, html);
   writeFileSync(COSTS_HTML, costsHtml);
   writeFileSync(INDEX_ROOT_HTML, homeHtml);
+  // A page retired from the build must not survive in an older dist/ clone.
+  for (const entry of readdirSync(DIST_DIR, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.html') && !PAGE_HTML.has(entry.name)) {
+      rmSync(join(DIST_DIR, entry.name));
+    }
+  }
 }

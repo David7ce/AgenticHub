@@ -3,7 +3,7 @@
 //   node --test workspaces-panel/tool/test/
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -48,7 +48,7 @@ test('renderPage: shared shell with the Repos tab current', () => {
   for (const p of placeholders) assert.ok(!html.includes(p), `${p} replaced`);
   assert.match(html, /<a id="tabRepos" href="index\.html" aria-current="page">/);
   assert.match(html, /<a id="tabIa" href="ai-usage\.html">/);
-  assert.match(html, /<a id="tabNotes" href="\.\.\/working\/ROADMAP\.md">/);
+  assert.match(html, /<a id="tabNotes" href="\.\.\/working\/ROADMAP\.md"[^>]*>/);
   for (const asset of ['tokens.css', 'base.css', 'shell.css', 'calendar.css']) {
     assert.match(html, new RegExp(`<link rel="stylesheet" href="shared/${asset.replace('.', '\\.')}\\?v=[0-9a-f]{10}">`));
   }
@@ -96,7 +96,11 @@ test('the annual heatmap uses a native switch for Monday first', () => {
 test('the shared assets are written once, with a hash that follows their content', () => {
   const dir = mkdtempSync(join(tmpdir(), 'projects-shared-'));
   try {
+    // A retired asset and its folder must not survive a rebuild.
+    mkdirSync(join(dir, 'shared', 'notes'), { recursive: true });
+    writeFileSync(join(dir, 'shared', 'notes', 'old.css'), 'x');
     writeSharedAssets(dir);
+    assert.ok(!existsSync(join(dir, 'shared', 'notes')), 'the retired folder is gone');
     for (const name of SHARED_ASSETS) {
       const written = readFileSync(join(dir, 'shared', name), 'utf8');
       assert.equal(written, readShared(name), `${name} byte for byte`);
@@ -152,7 +156,7 @@ test('home_page_tabs_use_dist_prefix', () => {
   assert.match(html, /<a id="brandHome" class="brand" href="index\.html" aria-current="page"/);
   assert.match(html, /<a id="tabRepos" href="dist\/index\.html">/);
   assert.match(html, /<a id="tabIa" href="dist\/ai-usage\.html">/);
-  assert.match(html, /<a id="tabNotes" href="working\/ROADMAP\.md">/);
+  assert.match(html, /<a id="tabNotes" href="working\/ROADMAP\.md"[^>]*>/);
 });
 
 test('exactly_one_aria_current_per_page', () => {

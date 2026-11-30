@@ -3,9 +3,11 @@
 //   node --test workspaces-panel/tool/test/
 
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 
 import { renderHomePage, summarizeHome } from '../pages/home/home.mjs';
+import { readNotes } from '../pages/notes.mjs';
 
 const note = (id, markdown) => ({ id, markdown });
 const ROADMAP = `# ROADMAP
@@ -95,6 +97,19 @@ test('home_links_the_markdown_notes_instead_of_a_rendered_page', () => {
     assert.ok(html.includes(`href="working/${file}"`), file);
   }
   assert.ok(!html.includes('notes.html'));
+  assert.match(html, /id="notesEditor" href="vscode:\/\/file\/[^"]+"/, 'VS Code shortcut to the notes folder');
+});
+
+// The owner's notes live in a private nested repo: a public clone has none.
+const REAL_ROADMAP = new URL('../../working/ROADMAP.md', import.meta.url);
+const noPrivateNotes = !existsSync(REAL_ROADMAP) && 'no private notes in this clone';
+
+test('the real roadmap still yields projects for Inicio', { skip: noPrivateNotes }, () => {
+  const summary = summarizeHome({ notes: readNotes() });
+  assert.ok(summary.roadmap.open > 0, 'the parser finds open projects');
+  for (const project of summary.roadmap.projects) {
+    assert.ok(project.name && !/undefined/.test(project.name), project.name);
+  }
 });
 
 test('home_has_no_folders_or_published_sections', () => {

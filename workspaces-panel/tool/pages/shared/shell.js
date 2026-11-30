@@ -5,11 +5,13 @@
 const SHELL_COPY = {
   es: {
     title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabNotes: 'Roadmap', skip: 'Saltar al contenido',
+    tabNotesTitle: 'Abre ROADMAP.md (Markdown) en otra pestaña',
     toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Panel · Inicio', pageRepos: 'Workspaces Panel · Repositorios', pageIa: 'Workspaces Panel · Uso de IA',
   },
   en: {
     title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabNotes: 'Roadmap', skip: 'Skip to content',
+    tabNotesTitle: 'Opens ROADMAP.md (Markdown) in a new tab',
     toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Panel · Home', pageRepos: 'Workspaces Panel · Repositories', pageIa: 'Workspaces Panel · AI Usage',
   },
@@ -98,6 +100,7 @@ function initShell({ tab, stamp, onLang }) {
     byId('tabRepos').textContent = copy.tabRepos;
     byId('tabIa').textContent = copy.tabIa;
     byId('tabNotes').textContent = copy.tabNotes;
+    byId('tabNotes').title = copy.tabNotesTitle;
     // Icon only: the action is in the tooltip and the accessible name.
     const dark = effectiveTheme() === 'dark';
     themeBtn.textContent = dark ? copy.iconLight : copy.iconDark;
