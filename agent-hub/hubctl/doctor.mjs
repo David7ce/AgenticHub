@@ -229,6 +229,7 @@ export function checkLeftovers(inflight, locks) {
     if (run.alive === false) out.push(row('inflight', 'warn', `stale inflight for pid ${run.pid} (${run.agent}); the process is gone`));
   }
   for (const lock of locks) {
+    if (lock.malformed) out.push(row('locks', 'warn', `unreadable tree lock at ${lock.path}; inspect before removal`));
     if (lock.alive === false) out.push(row('locks', 'warn', `stale tree lock on ${lock.cwd} (pid ${lock.pid} is gone)`));
   }
   if (!out.length) out.push(row('runtime', 'ok', `${inflight.length} inflight, ${locks.length} locks, none stale`));

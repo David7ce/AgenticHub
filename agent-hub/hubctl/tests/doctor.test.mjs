@@ -94,6 +94,9 @@ test('stale inflight files and locks are flagged; live or unknown ones are not',
   );
   assert.equal(rows.length, 2);
   assert.equal(checkLeftovers([], [])[0].level, 'ok');
+  const damaged = checkLeftovers([], [{ malformed: true, path: 'broken.lock', alive: null }]);
+  assert.equal(damaged[0].level, 'warn');
+  assert.match(damaged[0].detail, /unreadable tree lock.*broken\.lock/);
 });
 
 test('the pre-commit guard is only ok when hooksPath points at a present hook', () => {

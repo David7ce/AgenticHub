@@ -27,8 +27,14 @@ export function readLocks(locksDir, { now = Date.now() } = {}) {
   for (const name of readdirSync(locksDir)) {
     if (!name.endsWith('.lock')) continue;
     let body = null;
-    try { body = JSON.parse(readFileSync(join(locksDir, name), 'utf8')); } catch { continue; }
-    if (!body || typeof body !== 'object') continue;
+    const path = join(locksDir, name);
+    try { body = JSON.parse(readFileSync(path, 'utf8')); } catch (error) {
+      if (error.code === 'ENOENT') continue;
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Number.isInteger(body.pid) || body.pid <= 0 || typeof body.cwd !== 'string' || !body.cwd) {
+      rows.push({ cwd: null, agent: null, pid: null, alive: null, startedAt: null, ageMs: null, path, malformed: true });
+      continue;
+    }
     let alive = null;
     if (Number.isInteger(body.pid)) {
       try { process.kill(body.pid, 0); alive = true; }
@@ -41,7 +47,7 @@ export function readLocks(locksDir, { now = Date.now() } = {}) {
       alive,
       startedAt: body.startedAt ?? null,
       ageMs: Number.isFinite(body.startedAt) ? now - body.startedAt : null,
-      path: join(locksDir, name),
+      path,
     });
   }
   return rows.sort((a, b) => String(a.cwd).localeCompare(String(b.cwd)));
@@ -196,8 +202,8 @@ export function renderLive(model, { color = true, width = 110 } = {}) {
   lines.push(paint.bold(`trees · ${model.locks.length} locked`));
   if (!model.locks.length) lines.push(paint.dim('  none'));
   for (const lock of model.locks) {
-    const state = lock.alive === false ? paint.yellow('stale?') : paint.green('held');
-    lines.push(`  ${clip(lock.cwd, 52).padEnd(52)} ${lock.agent ?? '?'}(${lock.pid ?? '?'})  ${state}  ${ago(lock.ageMs)}`);
+    const state = lock.malformed ? paint.yellow('unreadable') : lock.alive === false ? paint.yellow('stale?') : paint.green('held');
+    lines.push(`  ${clip(lock.cwd ?? lock.path, 52).padEnd(52)} ${lock.agent ?? '?'}(${lock.pid ?? '?'})  ${state}  ${ago(lock.ageMs)}`);
   }
   for (const tree of model.trees) {
     const activity = tree.lastChangeMs == null

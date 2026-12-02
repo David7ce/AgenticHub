@@ -28,11 +28,17 @@ test('readLocks reports a live holder and its age', () => {
   }
 });
 
-test('readLocks keeps an unparseable lock out instead of throwing', () => {
+test('readLocks reports an unparseable lock without assuming it is safe', () => {
   const dir = tempDir();
   try {
     writeFileSync(join(dir, 'broken.lock'), '{not json');
-    assert.deepEqual(readLocks(dir), []);
+    const [lock] = readLocks(dir);
+    assert.equal(lock.malformed, true);
+    assert.equal(lock.alive, null);
+    assert.equal(lock.path, join(dir, 'broken.lock'));
+    const view = renderLive(buildLiveModel({ status: {}, locks: [lock], now: 5000 }), { color: false });
+    assert.match(view, /unreadable/);
+    assert.doesNotMatch(view, /\bheld\b/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
