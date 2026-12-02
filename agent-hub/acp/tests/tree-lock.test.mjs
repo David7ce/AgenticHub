@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawn } from 'node:child_process';
 
 import { acquireTreeLock, lockPathFor, releaseTreeLock, STALE_MS } from '../tree-lock.mjs';
 
@@ -66,12 +67,34 @@ test('two trees with distinct flattened names do not contend', () => {
   assert.equal(b.ok, true);
 });
 
-test('a lock whose process is dead is treated as stale and reclaimed', () => {
+test('a lock whose process is dead is reported and retained for inspection', () => {
   const dir = locksDir();
   // A pid this high is virtually guaranteed not to exist on this machine.
   acquireTreeLock(dir, '/repo', { agent: 'opencode', pid: 999_999, now: Date.now() });
   const result = acquireTreeLock(dir, '/repo', { agent: 'claude', pid: process.pid, now: Date.now() });
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.stale, true);
+  assert.equal(JSON.parse(readFileSync(result.path, 'utf8')).agent, 'opencode');
+});
+
+test('concurrent callers cannot reclaim the same stale lock', async () => {
+  const dir = locksDir();
+  const tree = join(dir, 'repo');
+  acquireTreeLock(dir, tree, { agent: 'old', pid: 999999 });
+  const moduleUrl = new URL('../tree-lock.mjs', import.meta.url).href;
+  const script = `import { acquireTreeLock } from ${JSON.stringify(moduleUrl)};
+    const [dir, tree] = process.argv.slice(1);
+    process.stdout.write(JSON.stringify(acquireTreeLock(dir, tree, {agent:'new'})));`;
+  const run = () => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script, dir, tree]);
+    let output = '';
+    child.stdout.on('data', (data) => { output += data; });
+    child.on('error', reject);
+    child.on('close', (code) => code === 0 ? resolve(JSON.parse(output)) : reject(new Error(`child exited ${code}`)));
+  });
+  const results = await Promise.all([run(), run()]);
+  assert.ok(results.every((result) => !result.ok && result.stale));
+  assert.equal(JSON.parse(readFileSync(lockPathFor(dir, tree), 'utf8')).agent, 'old');
 });
 
 test('a lock older than STALE_MS is retained while the pid is alive', () => {

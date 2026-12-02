@@ -84,6 +84,16 @@ test('an allow-all run against an already-held tree is rejected', () => {
   assert.match(record.concurrentWrite, /claude/);
 });
 
+test('a stale lock remains in place and cannot be bypassed by the concurrent-write flag', () => {
+  const paths = sandbox();
+  const claim = acquireTreeLock(paths.locks, resolve(paths.cwd), { agent: 'old', pid: 999999 });
+  const { status, json, stderr } = runHubAcp(paths, ['--allow-concurrent-write']);
+  assert.equal(status, 1);
+  assert.equal(json.status, 'rejected');
+  assert.match(stderr, /possibly stale tree lock/);
+  assert.equal(JSON.parse(readFileSync(claim.path, 'utf8')).agent, 'old');
+});
+
 test('allow-reads fails closed before touching the lock', () => {
   const paths = sandbox();
   acquireTreeLock(paths.locks, resolve(paths.cwd), { agent: 'claude', pid: process.pid, now: Date.now() });

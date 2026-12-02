@@ -32,6 +32,9 @@ about the limitation. Do not widen a grant to clear the diagnostic.
 - An `allow-all` run checks `acp/tree-lock.mjs` for another live write run on the
   same cwd. Conflicts reject unless the caller passes `--allow-concurrent-write`;
   the conflict is audited. Agents started outside the hub do not take this lock.
+- A possibly stale tree lock is retained and rejects even a concurrent-write
+  override. Inspect the holder and unconfirmed agent work before removing it;
+  a dead wrapper PID alone is not proof that a daemon-backed run stopped.
 - A timed-out turn is cancelled, not abandoned: `session/cancel` is sent and the hub
   waits (`HUB_CANCEL_WAIT_MS`, default 8 s). `cancelAck: false` means the callee never
   confirmed: treat its tree as live, because a daemon-backed agent (OpenCode) can keep

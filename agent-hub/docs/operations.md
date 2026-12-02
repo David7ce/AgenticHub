@@ -78,6 +78,7 @@ time for their audit records before exiting. See [MCP lifecycle](reference/mcp.m
 | Requested model unavailable | Inspect what the configured agent exposes; do not invent an alternate model ID |
 | Long silence | Inspect `live`; a running build may be quiet, whereas a stalled turn needs investigation |
 | Lock occupied | Wait or use a separate worktree; do not remove a live lock to force a run |
+| Possibly stale tree lock | The hub leaves it in place and rejects the run, including concurrent-write overrides. Inspect the reported path, holder, inflight records and any unconfirmed daemon-backed run before deciding whether it is safe to remove; a dead wrapper PID alone does not prove its agent stopped. |
 | Quota exhausted | Follow the configured fallback chain or hand off with the task and current tree state |
 
 ## Verify and clean

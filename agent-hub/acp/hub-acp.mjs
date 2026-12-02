@@ -226,6 +226,12 @@ async function main() {
     if (claim.ok) {
       lockAcquired = true;
     } else {
+      if (claim.stale) {
+        const reason = `possibly stale tree lock: ${claim.path}; inspect the holder and any unconfirmed agent before removing it`;
+        writeLog({ time: started, agent: agent.name, transport: 'acp', status: 'rejected', reason });
+        process.stderr.write(`[acp] rejected: ${reason}\n`);
+        return earlyExit('rejected', reason);
+      }
       lockWarning = claim.holder
         ? `${claim.holder.agent} (pid ${claim.holder.pid}) is already writing to ${nativeCwd}`
         : `another run is already writing to ${nativeCwd}`;

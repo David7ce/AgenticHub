@@ -62,8 +62,9 @@ export function acquireTreeLock(locksDir, cwd, { agent, pid = process.pid, now =
   if (existsSync(path)) {
     const holder = readHolder(path);
     const stale = holder ? !isAlive(holder.pid) : now - statSync(path).mtimeMs > STALE_MS;
-    if (!stale) return { ok: false, holder };
-    rmSync(path, { force: true });
+    // Checking a holder and deleting its path are not atomic. Another caller
+    // can replace a stale lock between those operations, so never reap here.
+    return { ok: false, holder, stale, path };
   }
   mkdirSync(dirname(path), { recursive: true });
   try {
