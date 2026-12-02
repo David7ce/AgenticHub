@@ -89,7 +89,7 @@ export function removeIdleWorktree(repo, path, { force = false, locksDir = LOCKS
     if (!force && worktreeHasChanges(path)) return false;
     return removeWorktree(repo, path);
   } finally {
-    releaseTreeLock(locksDir, tree);
+    releaseTreeLock(locksDir, tree, process.pid, claim);
   }
 }
 

@@ -221,12 +221,21 @@ async function main() {
   // edit in-tree without a prompt, so it claims the tree like allow-all.
   // Conflicts reject unless explicitly overridden by the caller.
   let lockAcquired = false;
+  let lockClaim = null;
   let lockRetained = false;
   let lockWarning = null;
   if ((opts.permission === 'allow-all' || opts.permission === 'ask') && !opts.probe) {
-    const claim = acquireTreeLock(LOCKS_DIR, nativeCwd, { agent: agent.name });
+    let claim;
+    try { claim = acquireTreeLock(LOCKS_DIR, nativeCwd, { agent: agent.name }); }
+    catch (error) {
+      const reason = redact(`cannot acquire tree lock: ${error.message}`);
+      writeLog({ time: started, agent: agent.name, transport: 'acp', status: 'rejected', reason });
+      process.stderr.write(`[acp] rejected: ${reason}\n`);
+      return earlyExit('rejected', reason);
+    }
     if (claim.ok) {
       lockAcquired = true;
+      lockClaim = claim;
     } else {
       if (claim.stale || claim.indeterminate) {
         const reason = `${claim.stale ? 'possibly stale' : 'unreadable or changing'} tree lock: ${claim.path}; inspect the holder and any unconfirmed agent before removing it`;
@@ -240,9 +249,9 @@ async function main() {
         process.stderr.write(`[acp] rejected: ${reason}\n`);
         return earlyExit('rejected', reason);
       }
-      lockWarning = claim.holder
-        ? `${claim.holder.agent} (pid ${claim.holder.pid}) is already writing to ${nativeCwd}`
-        : `another run is already writing to ${nativeCwd}`;
+      lockWarning = redact(claim.holder
+        ? `${claim.holder.agent} (pid ${claim.holder.pid}) is already writing to ${claim.holder.cwd ?? nativeCwd}`
+        : `another run is already writing to ${nativeCwd}`);
       if (!opts.allowConcurrentWrite) {
         const reason = `${lockWarning}; use a separate worktree or --allow-concurrent-write`;
         writeLog({ time: started, agent: agent.name, transport: 'acp', status: 'rejected', reason, concurrentWrite: lockWarning });
@@ -900,7 +909,7 @@ async function main() {
       lockRetained = true;
       process.stderr.write(`[acp] write lock retained for ${nativeCwd}: cancellation was not confirmed\n`);
     } else if (lockAcquired) {
-      releaseTreeLock(LOCKS_DIR, nativeCwd);
+      releaseTreeLock(LOCKS_DIR, nativeCwd, process.pid, lockClaim);
     }
   }
 

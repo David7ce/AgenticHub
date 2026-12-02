@@ -136,6 +136,10 @@ test('closing the MCP connection cancels foreground work and background jobs bef
   const server=await harness(t);
   const foreground=join(server.dir,'foreground'),background=join(server.dir,'background');
   mkdirSync(foreground);mkdirSync(background);
+  // Independent repositories are separate writer lanes; sibling directories
+  // of the same checkout must no longer run as separate writers.
+  assert.equal(spawnSync('git',['init','-q',foreground]).status,0);
+  assert.equal(spawnSync('git',['init','-q',background]).status,0);
   call(server,9003,'ask_agent',{agent:'fake',prompt:'HANG-ACK',cwd:foreground});
   const started=await server.request('tools/call',{name:'ask_agent',arguments:{agent:'other',prompt:'HANG-ACK',cwd:background,background:true}});
   assert.equal(started.result.isError,false);
@@ -188,7 +192,7 @@ test('an acknowledged write cancellation releases its managed tree lock', {timeo
   mkdirSync(cwd);
   call(server,9006,'ask_agent',{agent:'fake',prompt:'HANG-ACK',cwd,permission:'allow-all'});
   await server.running(1);
-  assert.equal(readdirSync(server.env.AGENT_HUB_LOCKS).filter((name)=>name.endsWith('.lock')).length,1);
+  assert.equal(readdirSync(server.env.AGENT_HUB_LOCKS).filter((name)=>name.endsWith('.lock')).length,2);
   cancel(server,9006);
   await until(()=>server.records().length===1,'write cancellation audit');
   assert.equal(server.records()[0].cancelAck,true);

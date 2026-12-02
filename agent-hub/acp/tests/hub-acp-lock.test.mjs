@@ -39,7 +39,7 @@ function sandbox() {
   return { dir, registry, consent, log, locks, cwd };
 }
 
-function runHubAcp(paths, extraArgs = []) {
+function runHubAcp(paths, extraArgs = [], extraEnv = {}) {
   const result = spawnSync(
     process.execPath,
     [
@@ -55,7 +55,7 @@ function runHubAcp(paths, extraArgs = []) {
     ],
     {
       encoding: 'utf8',
-      env: { ...process.env, AGENT_HUB_CONSENT: paths.consent, AGENT_HUB_LOG: paths.log, AGENT_HUB_LOCKS: paths.locks },
+      env: { ...process.env, AGENT_HUB_CONSENT: paths.consent, AGENT_HUB_LOG: paths.log, AGENT_HUB_LOCKS: paths.locks, ...extraEnv },
     },
   );
   return { ...result, json: JSON.parse(result.stdout) };
@@ -70,6 +70,16 @@ test('an allow-all run against a free tree logs no concurrency warning', () => {
   assert.equal(record.concurrentWrite, null);
 });
 
+test('a missing Git executable fails closed and is audited', () => {
+  const paths = sandbox();
+  mkdirSync(join(paths.cwd, '.git'));
+  const { status, json } = runHubAcp(paths, [], { PATH: '' });
+  assert.equal(status, 1);
+  assert.equal(json.status, 'rejected');
+  assert.match(json.error, /cannot determine tree scope/);
+  assert.equal(JSON.parse(readFileSync(paths.log, 'utf8').trim()).status, 'rejected');
+});
+
 test('an allow-all run against an already-held tree is rejected', () => {
   const paths = sandbox();
   acquireTreeLock(paths.locks, resolve(paths.cwd), { agent: 'claude', pid: process.pid, now: Date.now() });
@@ -82,6 +92,19 @@ test('an allow-all run against an already-held tree is rejected', () => {
 
   const record = JSON.parse(readFileSync(paths.log, 'utf8').trim());
   assert.match(record.concurrentWrite, /claude/);
+});
+
+test('a checkout-root lock rejects a write started in its subdirectory', () => {
+  const paths = sandbox();
+  assert.equal(spawnSync('git', ['init', '-q', paths.cwd]).status, 0);
+  const subdir = join(paths.cwd, 'nested');
+  mkdirSync(subdir);
+  acquireTreeLock(paths.locks, paths.cwd, { agent: 'root-writer', pid: process.pid });
+  paths.cwd = subdir;
+  const { status, json } = runHubAcp(paths);
+  assert.equal(status, 1);
+  assert.equal(json.status, 'rejected');
+  assert.match(json.error, /root-writer.*already writing/);
 });
 
 test('a stale lock remains in place and cannot be bypassed by the concurrent-write flag', () => {

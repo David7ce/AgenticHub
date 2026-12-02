@@ -29,9 +29,15 @@ about the limitation. Do not widen a grant to clear the diagnostic.
   something work. Ask.
 - Every attempt, denied or not, appends one JSON line to `workspaces-panel/logs/runs.jsonl`. Past
   10 MB it rotates to `runs-<timestamp>.jsonl`; nothing is deleted.
-- An `allow-all` run checks `acp/tree-lock.mjs` for another live write run on the
-  same cwd. Conflicts reject unless the caller passes `--allow-concurrent-write`;
+- An `allow-all` or `ask` run checks `acp/tree-lock.mjs` for another managed
+  writer in the same Git checkout, including its subdirectories. Outside Git,
+  the requested directory is the lock scope. Conflicts reject unless the caller passes `--allow-concurrent-write`;
   the conflict is audited. Agents started outside the hub do not take this lock.
+- For a Git subdirectory the hub also holds its legacy path lock and checks for
+  already-present legacy locks in the same checkout. An older caller starting
+  later in a different subdirectory does not know the root lock. Stop or finish
+  older hub runs before relying on checkout-wide exclusion; Windows and WSL
+  paths remain separate lock namespaces.
 - A possibly stale, unreadable or changing tree lock is retained and rejects
   even a concurrent-write override. Inspect the holder and unconfirmed agent
   work before removing it; a dead wrapper PID alone is not proof that a

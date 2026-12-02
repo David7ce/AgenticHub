@@ -57,6 +57,14 @@ review, not a head-to-head performance benchmark. No live model call was made.
   `node agent-hub/hub.mjs --help` 67–86 ms, and a no-health router `--explain`
   call 71–95 ms. Each exited 0. These are warm sequential samples, not agent
   startup, a CPU/RAM benchmark, or a before/after comparison.
+- A separate five-run Windows sample of `git rev-parse --show-toplevel` took
+  43.7–50.6 ms per process. Resolving a checkout root adds that cost to a write
+  claim; it prevents separate new hub calls in a root and subdirectory from
+  writing concurrently. The requested cwd and consent scope are unchanged.
+  A five-run sample of full acquisition and release with a private temporary
+  lock directory took 56.6–71.4 ms for a Git subdirectory and 11.0–12.8 ms for
+  a non-Git scratch directory. These are local sequential samples, not a
+  workload benchmark.
 
 ## Change
 

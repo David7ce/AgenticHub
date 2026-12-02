@@ -79,6 +79,7 @@ time for their audit records before exiting. See [MCP lifecycle](reference/mcp.m
 | Long silence | Inspect `live`; a running build may be quiet, whereas a stalled turn needs investigation |
 | Lock occupied | Wait or use a separate worktree; do not remove a live lock to force a run |
 | Tree-lock filename collision | Two distinct paths mapped to the same legacy lock. The hub rejects the run, including an override; use an isolated worktree or wait. Do not remove the other tree's lock. |
+| Git worktree root cannot be determined | Check Git availability and repository trust; the hub rejects the run rather than falling back to a narrower lock. |
 | Possibly stale tree lock | The hub leaves it in place and rejects the run, including concurrent-write overrides. Inspect the reported path, holder, inflight records and any unconfirmed daemon-backed run before deciding whether it is safe to remove; a dead wrapper PID alone does not prove its agent stopped. Unreadable lock records appear in `doctor` and `live`; a warning can also be transient while a lock is being written. |
 | Quota exhausted | Review funding before choosing another agent; automatic fallbacks require explicit configuration |
 

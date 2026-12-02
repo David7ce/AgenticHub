@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 
 import { acquireTreeLock, lockPathFor, releaseTreeLock, STALE_MS } from '../tree-lock.mjs';
 
@@ -65,6 +66,111 @@ test('two trees with distinct flattened names do not contend', () => {
   const b = acquireTreeLock(dir, '/repo-b', { agent: 'claude', pid: 2, now: 0 });
   assert.equal(a.ok, true);
   assert.equal(b.ok, true);
+});
+
+test('a Git checkout and its subdirectories share one writer lane', () => {
+  const dir = locksDir();
+  const repo = join(dir, 'repo');
+  const firstDir = join(repo, 'first');
+  const secondDir = join(repo, 'second');
+  mkdirSync(firstDir, { recursive: true });
+  mkdirSync(secondDir, { recursive: true });
+  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+  const root = acquireTreeLock(dir, repo, { agent: 'root' });
+  assert.equal(root.ok, true);
+  assert.equal(acquireTreeLock(dir, firstDir, { agent: 'subdir' }).ok, false);
+  releaseTreeLock(dir, repo, process.pid, root);
+  const subdir = acquireTreeLock(dir, firstDir, { agent: 'subdir' });
+  assert.equal(subdir.ok, true);
+  assert.equal(subdir.held.length, 2, 'also keeps the legacy subdirectory lock');
+  assert.equal(acquireTreeLock(dir, repo, { agent: 'root' }).ok, false);
+  assert.equal(acquireTreeLock(dir, secondDir, { agent: 'sibling' }).ok, false);
+  releaseTreeLock(dir, firstDir, process.pid, subdir);
+  assert.ok(subdir.held.every((entry) => !existsSync(entry.path)));
+});
+
+test('simultaneous root and subdirectory claims admit only one process', { timeout: 15000 }, async (t) => {
+  const dir = locksDir();
+  const repo = join(dir, 'repo');
+  const subdir = join(repo, 'sub');
+  mkdirSync(subdir, { recursive: true });
+  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+  const moduleUrl = new URL('../tree-lock.mjs', import.meta.url).href;
+  const script = `import { acquireTreeLock, releaseTreeLock } from ${JSON.stringify(moduleUrl)};
+    const [locks, cwd] = process.argv.slice(1);
+    const claim = acquireTreeLock(locks, cwd, {agent:'test'});
+    process.stdout.write(JSON.stringify({ok:claim.ok})+'\\n');
+    process.stdin.once('data',()=>{ if(claim.ok)releaseTreeLock(locks,cwd,process.pid,claim); });`;
+  const run = (cwd) => spawn(process.execPath, ['--input-type=module', '-e', script, dir, cwd], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const children = [run(repo), run(subdir)];
+  t.after(() => { for (const child of children) if (child.exitCode === null && child.signalCode === null) child.kill(); });
+  const results = await Promise.all(children.map(async (child) => JSON.parse(String((await once(child.stdout, 'data'))[0]).trim())));
+  for (const child of children) child.stdin.end('done');
+  await Promise.all(children.map((child) => once(child, 'close')));
+  assert.equal(results.filter((result) => result.ok).length, 1);
+});
+
+test('an existing legacy subdirectory lock is respected without leaking the root lock', () => {
+  const dir = locksDir();
+  const repo = join(dir, 'repo');
+  const subdir = join(repo, 'sub');
+  mkdirSync(subdir, { recursive: true });
+  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+  const legacy = lockPathFor(dir, subdir);
+  writeFileSync(legacy, JSON.stringify({ agent: 'old', pid: process.pid, cwd: subdir }));
+  const result = acquireTreeLock(dir, subdir, { agent: 'new' });
+  assert.equal(result.ok, false);
+  assert.equal(result.holder.agent, 'old');
+  assert.equal(existsSync(legacy), true);
+  assert.equal(existsSync(lockPathFor(dir, repo)), false);
+});
+
+test('an existing legacy sibling lock blocks the same Git checkout', () => {
+  const dir = locksDir();
+  const repo = join(dir, 'repo');
+  const oldDir = join(repo, 'old');
+  const newDir = join(repo, 'new');
+  mkdirSync(oldDir, { recursive: true });
+  mkdirSync(newDir, { recursive: true });
+  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+  const legacy = lockPathFor(dir, oldDir);
+  writeFileSync(legacy, JSON.stringify({ agent: 'old', pid: process.pid, cwd: oldDir }));
+  const result = acquireTreeLock(dir, newDir, { agent: 'new' });
+  assert.equal(result.ok, false);
+  assert.equal(result.holder.agent, 'old');
+  assert.equal(existsSync(legacy), true);
+  assert.equal(existsSync(lockPathFor(dir, repo)), false);
+});
+
+test('separate linked worktrees keep independent writer lanes', () => {
+  const dir = locksDir();
+  const repo = join(dir, 'repo');
+  const linked = join(repo, '.git', 'agent-worktrees', 'linked');
+  mkdirSync(repo);
+  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+  assert.equal(spawnSync('git', ['-C', repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'init', '--allow-empty']).status, 0);
+  mkdirSync(join(repo, '.git', 'agent-worktrees'), { recursive: true });
+  assert.equal(spawnSync('git', ['-C', repo, 'worktree', 'add', '-q', '--detach', linked]).status, 0);
+  const root = acquireTreeLock(dir, repo, { agent: 'root' });
+  const other = acquireTreeLock(dir, linked, { agent: 'linked' });
+  assert.equal(root.ok, true);
+  assert.equal(other.ok, true);
+  releaseTreeLock(dir, repo, process.pid, root);
+  releaseTreeLock(dir, linked, process.pid, other);
+  const linkedFirst = acquireTreeLock(dir, linked, { agent: 'linked' });
+  const rootSecond = acquireTreeLock(dir, repo, { agent: 'root' });
+  assert.equal(linkedFirst.ok, true);
+  assert.equal(rootSecond.ok, true);
+  releaseTreeLock(dir, linked, process.pid, linkedFirst);
+  releaseTreeLock(dir, repo, process.pid, rootSecond);
+});
+
+test('a Git marker with an unreadable root fails closed', () => {
+  const dir = locksDir();
+  const repo = join(dir, 'broken');
+  mkdirSync(join(repo, '.git'), { recursive: true });
+  assert.throws(() => acquireTreeLock(dir, repo, { agent: 'test' }), /cannot determine Git worktree root/);
+  assert.equal(existsSync(lockPathFor(dir, repo)), false);
 });
 
 test('a lock whose process is dead is reported and retained for inspection', () => {
