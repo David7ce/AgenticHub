@@ -90,3 +90,9 @@ The OpenCode restricted profile removes tools and was tested only within the
 scope in [read-only isolation](../read-only-isolation.md); it is not an OS
 sandbox or a general confidentiality guarantee. Other adapters fail closed
 for restricted dispatches. A worktree and a consent grant are not sandboxes.
+
+On 2026-12-02, `acp/tests/process-tree.test.mjs` passed on Windows: `killTree`
+terminated a synthetic Node wrapper and its child. This does not establish that
+independent services, daemon-backed agents, escaped descendants or Linux trees
+stop. Existing fake-agent tests separately cover acknowledged and unacknowledged
+ACP cancellation and session resume/load; they do not prove real adapter behavior.
