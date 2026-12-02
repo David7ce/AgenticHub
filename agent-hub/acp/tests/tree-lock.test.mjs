@@ -120,6 +120,30 @@ test('release only removes the lock if this pid still owns it', () => {
   assert.ok(!existsSync(path));
 });
 
+test('colliding tree names cannot release each other even with the same pid', () => {
+  const dir = locksDir();
+  const first = join(dir, 'a_b');
+  const second = join(dir, 'a', 'b');
+  const claim = acquireTreeLock(dir, first, { agent: 'one', pid: process.pid });
+  const collision = acquireTreeLock(dir, second, { agent: 'two', pid: process.pid });
+  assert.equal(claim.ok, true);
+  assert.equal(collision.ok, false);
+  assert.equal(collision.collision, true);
+  releaseTreeLock(dir, second, process.pid);
+  assert.equal(existsSync(claim.path), true);
+  releaseTreeLock(dir, first, process.pid);
+  assert.equal(existsSync(claim.path), false);
+});
+
+test('release retains a legacy lock without a verifiable tree', () => {
+  const dir = locksDir();
+  const path = lockPathFor(dir, '/repo');
+  writeFileSync(path, JSON.stringify({ agent: 'old', pid: process.pid }));
+  releaseTreeLock(dir, '/repo', process.pid);
+  assert.equal(existsSync(path), true);
+  assert.equal(acquireTreeLock(dir, '/repo').indeterminate, true);
+});
+
 test('releasing a lock that was never acquired is a no-op', () => {
   const dir = locksDir();
   assert.doesNotThrow(() => releaseTreeLock(dir, '/never-locked', process.pid));

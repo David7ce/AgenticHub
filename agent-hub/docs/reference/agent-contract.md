@@ -37,6 +37,9 @@ about the limitation. Do not widen a grant to clear the diagnostic.
   work before removing it; a dead wrapper PID alone is not proof that a
   daemon-backed run stopped. An unreadable record can be transient while another
   process is writing it; retrying does not remove it.
+- Legacy lock names can collide for distinct paths. Such a conflict is reported
+  and rejected even with a concurrent-write override; releasing a lock also
+  requires its recorded tree to match, not only its PID.
 - A timed-out turn is cancelled, not abandoned: `session/cancel` is sent and the hub
   waits (`HUB_CANCEL_WAIT_MS`, default 8 s). `cancelAck: false` means the callee never
   confirmed: treat its tree as live, because a daemon-backed agent (OpenCode) can keep

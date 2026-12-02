@@ -234,6 +234,12 @@ async function main() {
         process.stderr.write(`[acp] rejected: ${reason}\n`);
         return earlyExit('rejected', reason);
       }
+      if (claim.collision) {
+        const reason = redact(`tree-lock filename collision: ${nativeCwd} shares ${claim.path} with ${claim.holder.cwd}; use an isolated worktree`);
+        writeLog({ time: started, agent: agent.name, transport: 'acp', status: 'rejected', reason });
+        process.stderr.write(`[acp] rejected: ${reason}\n`);
+        return earlyExit('rejected', reason);
+      }
       lockWarning = claim.holder
         ? `${claim.holder.agent} (pid ${claim.holder.pid}) is already writing to ${nativeCwd}`
         : `another run is already writing to ${nativeCwd}`;

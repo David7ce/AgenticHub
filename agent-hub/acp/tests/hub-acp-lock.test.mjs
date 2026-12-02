@@ -106,6 +106,20 @@ test('an unreadable lock cannot be bypassed by the concurrent-write flag', () =>
   assert.equal(readFileSync(file, 'utf8'), '{incomplete');
 });
 
+test('a tree-name collision is explicit and cannot be bypassed', () => {
+  const paths = sandbox();
+  const first = join(paths.dir, 'a_b');
+  const second = join(paths.dir, 'a', 'b');
+  mkdirSync(first);
+  mkdirSync(second, { recursive: true });
+  paths.cwd = second;
+  const claim = acquireTreeLock(paths.locks, first, { agent: 'other', pid: process.pid });
+  const { status, json } = runHubAcp(paths, ['--allow-concurrent-write']);
+  assert.equal(status, 1);
+  assert.match(json.error, /tree-lock filename collision/);
+  assert.equal(JSON.parse(readFileSync(claim.path, 'utf8')).cwd, first);
+});
+
 test('allow-reads fails closed before touching the lock', () => {
   const paths = sandbox();
   acquireTreeLock(paths.locks, resolve(paths.cwd), { agent: 'claude', pid: process.pid, now: Date.now() });

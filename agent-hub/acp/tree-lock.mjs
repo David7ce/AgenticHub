@@ -52,9 +52,16 @@ function readHolder(path) {
   }
 }
 
-function describeConflict(path, now) {
+function describeConflict(path, now, cwd) {
   const holder = readHolder(path);
-  if (holder) return { ok: false, holder, stale: !isAlive(holder.pid), path };
+  if (holder) {
+    const knownTree = typeof holder.cwd === 'string' && holder.cwd.length > 0;
+    return {
+      ok: false, holder, stale: !isAlive(holder.pid), path,
+      indeterminate: !knownTree,
+      collision: knownTree && normalizeTree(holder.cwd) !== normalizeTree(cwd),
+    };
+  }
   try {
     return { ok: false, holder: null, stale: now - statSync(path).mtimeMs > STALE_MS, indeterminate: true, path };
   } catch {
@@ -74,13 +81,13 @@ export function acquireTreeLock(locksDir, cwd, { agent, pid = process.pid, now =
   if (existsSync(path)) {
     // Checking a holder and deleting its path are not atomic. Another caller
     // can replace a stale lock between those operations, so never reap here.
-    return describeConflict(path, now);
+    return describeConflict(path, now, cwd);
   }
   mkdirSync(dirname(path), { recursive: true });
   try {
     writeFileSync(path, JSON.stringify({ agent, pid, cwd, startedAt: now }), { encoding: 'utf8', flag: 'wx' });
   } catch (error) {
-    if (error.code === 'EEXIST') return describeConflict(path, now);
+    if (error.code === 'EEXIST') return describeConflict(path, now, cwd);
     throw error;
   }
   return { ok: true, path };
@@ -92,6 +99,7 @@ export function releaseTreeLock(locksDir, cwd, pid = process.pid) {
   if (!existsSync(path)) return;
   const holder = readHolder(path);
   // An unreadable record is not proof of ownership; retain it for inspection.
-  if (!holder || holder.pid !== pid) return;
+  if (!holder || holder.pid !== pid || typeof holder.cwd !== 'string' || !holder.cwd ||
+      normalizeTree(holder.cwd) !== normalizeTree(cwd)) return;
   rmSync(path, { force: true });
 }
