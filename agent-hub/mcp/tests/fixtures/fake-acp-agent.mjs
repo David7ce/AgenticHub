@@ -9,7 +9,8 @@
 
 import { createInterface } from 'node:readline';
 import { appendFileSync, writeFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n');
 
@@ -138,6 +139,14 @@ rl.on('line', (line) => {
         .filter((block) => block?.type === 'text')
         .map((block) => block.text)
         .join('');
+      if (text.includes('COMMIT_FIXTURE')) {
+        writeFileSync(join(process.cwd(), 'agent-commit.txt'), 'fixture\n');
+        const git = (...args) => spawnSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args], { cwd: process.cwd(), stdio: 'ignore' });
+        if (git('add', 'agent-commit.txt').status !== 0 || git('commit', '-qm', 'fixture change').status !== 0) {
+          send({ jsonrpc: '2.0', id, error: { code: -32603, message: 'fixture commit failed' } });
+          break;
+        }
+      }
       // COST:<amount> simulates a turn that reports a cost: a usage_update
       // before the turn ends, exactly like a real agent reporting spend.
       // The turn still finishes normally -- hub-acp's own budget watcher is

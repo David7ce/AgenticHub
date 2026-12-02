@@ -79,10 +79,12 @@ test('a failed synthesis still leaves the source answers visible', () => {
     cost: null,
     text: '',
     error: 'agent exited (code 1)',
+    lockRetained: true,
   };
   const md = renderMarkdown({ prompt: 'p', results, synthesis, stamp: 'x' });
   assert.match(md, /## Synthesis — opencode — failed/);
   assert.match(md, /_No synthesis\._/);
+  assert.match(md, /Write lock retained/);
   assert.match(md, /FANOUT_OK/);
 });
 
@@ -183,6 +185,35 @@ test('allow-all fanout without --worktree is refused before any agent starts', (
   const result = box.run([]);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /allow-all fanout needs --worktree/);
+});
+
+test('fanout keeps clean worktrees that contain agent commits', () => {
+  const box = fanoutBox();
+  const result = box.run(['--worktree'], 'COMMIT_FIXTURE');
+  assert.equal(result.status, 0, result.stderr);
+  const response = JSON.parse(result.stdout);
+  assert.equal(response.agents.length, 2);
+  assert.equal(response.worktrees.length, 2);
+  assert.ok(response.worktrees.every((tree) => tree.kept && existsSync(tree.path)));
+  for (const agent of response.agents) {
+    assert.equal(agent.worktreeKept, true);
+    assert.ok(existsSync(join(agent.worktree, 'agent-commit.txt')));
+    const status = spawnSync('git', ['-C', agent.worktree, 'status', '--porcelain'], { encoding: 'utf8' });
+    assert.equal(status.status, 0);
+    assert.equal(status.stdout.trim(), '');
+    const count = spawnSync('git', ['-C', agent.worktree, 'rev-list', '--count', 'HEAD'], { encoding: 'utf8' });
+    assert.equal(count.stdout.trim(), '2');
+  }
+});
+
+test('fanout removes clean worktrees when both agents are denied before startup', () => {
+  const box = fanoutBox();
+  writeFileSync(join(box.dir, 'consent.json'), JSON.stringify({ one: { enabled: false }, two: { enabled: false } }));
+  const result = box.run(['--worktree']);
+  assert.equal(result.status, 1);
+  const response = JSON.parse(result.stdout);
+  assert.ok(response.agents.every((agent) => agent.status === 'denied'));
+  assert.ok(response.worktrees.every((tree) => !tree.kept && !existsSync(tree.path)));
 });
 
 test('synthesis output files are preserved and the retained path is reported', () => {

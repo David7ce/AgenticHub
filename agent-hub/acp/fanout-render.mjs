@@ -45,6 +45,7 @@ export function baseResult(fields) {
     stopReason: fields.stopReason ?? null,
     cancelAck: fields.cancelAck ?? null,
     cancelWaitMs: fields.cancelWaitMs ?? null,
+    lockRetained: fields.lockRetained === true,
     durationMs: fields.durationMs,
     startedAt: fields.startedAt,
     cost: fields.cost ?? null,
@@ -71,7 +72,8 @@ export function renderMarkdown({ prompt, results, synthesis = null, stamp: runSt
       : r.error
         ? `_No answer._\n\n\`${r.error.replace(/`/g, "'")}\``
         : '_No answer._';
-    return `## ${r.agent} — ${r.status} — ${(r.durationMs / 1000).toFixed(1)}s\n\n${body}\n`;
+    const lock = r.lockRetained ? '\n\n_Write lock retained; inspect the agent and tree before removing it._' : '';
+    return `## ${r.agent} — ${r.status} — ${(r.durationMs / 1000).toFixed(1)}s\n\n${body}${lock}\n`;
   });
 
   const synthesisSection = synthesis
@@ -79,7 +81,7 @@ export function renderMarkdown({ prompt, results, synthesis = null, stamp: runSt
         synthesis.text.trim()
           ? synthesis.text.trim()
           : `_No synthesis._${synthesis.error ? `\n\n\`${synthesis.error.replace(/`/g, "'")}\`` : ''}`
-      }\n`
+      }${synthesis.lockRetained ? '\n\n_Write lock retained; inspect the agent and tree before removing it._' : ''}\n`
     : null;
 
   // A prompt may itself contain backticks or tildes; size the fence so it

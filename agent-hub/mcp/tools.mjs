@@ -180,7 +180,7 @@ export const TOOLS = [
           type: 'boolean',
           description:
             'Give every agent its own git worktree, so parallel edits cannot collide. ' +
-            'Changed worktrees are kept and reported.',
+            'Worktrees used by agents are kept and reported.',
         },
         permission: {
           type: 'string',

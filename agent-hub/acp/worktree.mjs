@@ -10,8 +10,8 @@ import { stamp } from './run-record.mjs';
 // Fan-out workers share a working tree by default, so two editors can
 // overwrite each other's files. `--worktree` gives each agent its own
 // checkout under the repository's git dir: invisible to the working tree,
-// removed with the repo, and never committed. A worktree is kept only when
-// the agent left changes behind; clean ones are removed after the run.
+// removed with the repo, and never committed. Fan-out keeps worktrees that an
+// agent may have used; clean pre-start rejections can be removed.
 
 export function safeAgentName(agent) {
   return String(agent).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'agent';
@@ -80,10 +80,14 @@ export function ensureWorktree(cwd, label, agent) {
   return { ok: false, reason: `no free worktree name under ${info.commonDir}` };
 }
 
-/** True when the worktree has changes that must not be discarded. */
+/** True when a worktree has uncommitted changes or commits absent from refs. */
 export function worktreeHasChanges(path) {
   const result = git(['status', '--porcelain'], path);
-  return !result.ok || result.out.length > 0;
+  if (!result.ok || result.out.length > 0) return true;
+  // A detached checkout can be clean while its commits are only reachable
+  // through that worktree's HEAD. Do not lose those commits during cleanup.
+  const commits = git(['rev-list', '--max-count=1', 'HEAD', '--not', '--branches', '--tags', '--remotes'], path);
+  return !commits.ok || commits.out.length > 0;
 }
 
 export function removeWorktree(repoRoot, path) {

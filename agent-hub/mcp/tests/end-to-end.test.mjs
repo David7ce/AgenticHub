@@ -854,10 +854,13 @@ test('a cancelled tool call stops the agent and is audited as cancelled', async 
   const ignored = await lastRecord(2);
   assert.equal(ignored.status, 'cancelled');
   assert.equal(ignored.cancelAck, false);
+  assert.equal(ignored.lockRetained, true);
   assert.match(ignored.error, /did not confirm/);
 
-  // The server is still healthy and never answered the cancelled ids.
-  const after = await server.request('tools/call', { name: 'ask_agent', arguments: { agent: 'fake', prompt: 'still here' } });
+  // The server remains healthy on a different tree; the original stays locked.
+  const healthyTree = join(server.paths.dir, 'healthy-tree');
+  mkdirSync(healthyTree);
+  const after = await server.request('tools/call', { name: 'ask_agent', arguments: { agent: 'fake', cwd: healthyTree, prompt: 'still here' } });
   assert.match(after.result.content[0].text, /ECHO:still here/);
   assert.equal((await inflight()).length, 0, 'no inflight record is left behind');
 });

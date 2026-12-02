@@ -150,6 +150,7 @@ export function createJobRegistry({ spawnJob, now = () => Date.now(), limit = DE
       reportedMode: job.output?.reportedMode ?? null,
       modeSource: job.output?.modeSource ?? null,
       cancelAck: job.output?.cancelAck ?? null,
+      lockRetained: job.output?.lockRetained === true,
       state: job.state,
       running: job.state === 'running' || job.state === 'waiting-permission',
       pendingPermission: job.pending.size

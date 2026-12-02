@@ -260,9 +260,11 @@ the default `deny` cannot launch a fan-out.
 its own `git worktree add --detach` checkout under
 `<git-dir>/agent-worktrees/<stamp>-<agent>`, and its session `--cwd` points
 there, so two agents cannot overwrite each other's files. After the run, a
-worktree with changes is **kept** and reported (JSON `worktree` /
-`worktreeKept`, a "Kept worktrees" section in the merged file, stderr, and
-`workspaces-panel/logs/runs.jsonl`); a clean one is removed. Worktrees start from `HEAD`, so
+worktree is **kept** after an agent starts, even if its working tree appears clean:
+it may contain detached commits or still be used by a daemon. Its path is reported
+in JSON (`worktree` / `worktreeKept`), the merged file and the audit log. Only a
+clean checkout rejected before agent startup is a candidate for automatic removal.
+Worktrees start from `HEAD`, so
 uncommitted changes in the main working tree are not copied in, and the
 starting cwd must be inside a git repository. Worktrees are not OS sandboxes:
 agents may be able to access other files and services. The synthesizer, if

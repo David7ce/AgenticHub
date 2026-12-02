@@ -56,6 +56,8 @@ test('cancellation results distinguish acknowledged from unconfirmed', () => {
   const failure = { ok: false, agent: 'opencode', status: 'cancelled' };
   assert.match(renderAsk({ ...failure, cancelAck: true }), /agent acknowledged.*not proof/);
   assert.match(renderAsk({ ...failure, cancelAck: false }), /not confirmed or unknown.*may still be working/);
+  assert.match(renderAsk({ ...failure, cancelAck: false, lockRetained: true }), /write lock retained/);
+  assert.match(renderJobStatus({ id: 'job_a', agent: 'a', state: 'cancelled', running: false, cancelAck: false, lockRetained: true }), /write lock retained/);
   assert.match(renderAsk(failure), /not confirmed or unknown/);
   assert.match(renderAsk({ ...failure, status: 'failed', cancelAck: false }), /not confirmed or unknown/);
   assert.doesNotMatch(renderAsk({ ...failure, status: 'denied' }), /cancellation:/);
@@ -375,7 +377,7 @@ test('fanout renders one section per agent and the synthesis first', () => {
     durationMs: 3000,
     agents: [
       { agent: 'opencode', ok: true, status: 'ok', durationMs: 1200, cost: null, text: 'A', error: null },
-      { agent: 'hermes', ok: false, status: 'timeout', durationMs: 2000, cost: null, text: '', error: 'timed out' },
+      { agent: 'hermes', ok: false, status: 'timeout', durationMs: 2000, cost: null, text: '', error: 'timed out', cancelAck: false, lockRetained: true },
     ],
     synthesis: { agent: 'claude', ok: true, text: 'MERGED' },
     worktrees: [{ path: '/tmp/wt' }],
@@ -384,7 +386,16 @@ test('fanout renders one section per agent and the synthesis first', () => {
   assert.ok(text.indexOf('MERGED') < text.indexOf('## opencode'));
   assert.match(text, /## hermes — timeout/);
   assert.match(text, /error: timed out/);
+  assert.match(text, /write lock retained/);
   assert.match(text, /worktrees kept: \/tmp\/wt/);
+});
+
+test('fanout reports a failed synthesis and its retained lock', () => {
+  const text = renderFanout({ okCount: 1, durationMs: 1, agents: [],
+    synthesis: { agent: 'claude', ok: false, status: 'timeout', error: 'timed out', cancelAck: false, lockRetained: true } });
+  assert.match(text, /synthesis \(claude\)/);
+  assert.match(text, /error: timed out/);
+  assert.match(text, /write lock retained/);
 });
 
 test('the agents table shows consent denial and availability', () => {

@@ -79,7 +79,14 @@ time for their audit records before exiting. See [MCP lifecycle](reference/mcp.m
 | Long silence | Inspect `live`; a running build may be quiet, whereas a stalled turn needs investigation |
 | Lock occupied | Wait or use a separate worktree; do not remove a live lock to force a run |
 | Possibly stale tree lock | The hub leaves it in place and rejects the run, including concurrent-write overrides. Inspect the reported path, holder, inflight records and any unconfirmed daemon-backed run before deciding whether it is safe to remove; a dead wrapper PID alone does not prove its agent stopped. Unreadable lock records appear in `doctor` and `live`; a warning can also be transient while a lock is being written. |
-| Quota exhausted | Follow the configured fallback chain or hand off with the task and current tree state |
+| Quota exhausted | Review funding before choosing another agent; automatic fallbacks require explicit configuration |
+
+Fanout keeps worktrees used by agents, including clean checkouts: they may hold
+detached commits or still be used by a daemon. `hubctl clean` and `worktree
+--prune` check locks and open-session references before removal; a damaged
+session registry prevents that cleanup. These checks do not coordinate with
+unmanaged agents or make session registration and deletion one transaction.
+Inspect the tree and running processes before applying a cleanup plan.
 
 ## Verify and clean
 

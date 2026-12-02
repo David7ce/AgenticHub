@@ -55,8 +55,8 @@ const USAGE = `usage: node fanout-acp.mjs --agents NAME[,NAME...] (--prompt TEXT
                         answers; adds one model call)
   --worktree             give every agent its own git worktree under
                         <git-dir>/agent-worktrees/, so parallel edits cannot
-                        collide. A worktree is kept only if the agent left
-                        changes; clean ones are removed. Starts from HEAD, so
+                        collide. Worktrees are kept after an agent starts;
+                        unused rejected checkouts can be removed. Starts from HEAD, so
                         uncommitted changes are not copied in.
   --registry FILE        alternate agents.json
   --json                 machine-readable aggregate on stdout
@@ -285,6 +285,7 @@ function runOne({ agent, prompt, opts, configs, maxPromptChars, noSave = false, 
           stopReason: parsed.stopReason ?? null,
           cancelAck: parsed.cancelAck ?? null,
           cancelWaitMs: parsed.cancelWaitMs ?? null,
+          lockRetained: parsed.lockRetained === true,
           cost: parsed.cost ?? null,
           text: parsed.text ?? '',
           error: parsed.error ?? (hardKilled ? 'killed after parent backstop timeout' : null),
@@ -394,12 +395,15 @@ async function main() {
   try {
     results = await Promise.all(pending);
   } finally {
-    // Keep a worktree only when the agent left something to inspect; discard
-    // clean ones so repeated runs do not accumulate checkouts.
+    // A clean status does not detect detached commits or a still-running
+    // daemon after an unconfirmed cancel. Only pre-start rejections are safe
+    // candidates for cleanup; preserve every checkout that may have been used.
     if (worktrees) {
-      for (const wt of worktrees.values()) {
-        if (worktreeHasChanges(wt.path)) wt.kept = true;
-        else removeWorktree(worktreeRepo, wt.path);
+      for (const [agent, wt] of worktrees) {
+        const result = results?.find((item) => item.agent === agent);
+        const neverStarted = result?.status === 'denied' || result?.status === 'rejected';
+        wt.kept = !neverStarted || worktreeHasChanges(wt.path) || !removeWorktree(worktreeRepo, wt.path);
+        if (!results && wt.kept) process.stderr.write(`[fanout] retained worktree after interrupted setup: ${wt.path}\n`);
       }
     }
   }
@@ -468,14 +472,14 @@ async function main() {
     mode: 'fanout',
     agents: agents.map((name) => {
       const r = results.find((x) => x.agent === name);
-      return { agent: name, status: r.status, durationMs: r.durationMs, cost: r.cost, cancelAck: r.cancelAck, cancelWaitMs: r.cancelWaitMs };
+      return { agent: name, status: r.status, durationMs: r.durationMs, cost: r.cost, cancelAck: r.cancelAck, cancelWaitMs: r.cancelWaitMs, lockRetained: r.lockRetained };
     }),
     status,
     cancelAck,
     durationMs,
     okCount,
     synthesis: synthesis
-      ? { agent: synthesis.agent, status: synthesis.status, durationMs: synthesis.durationMs, cost: synthesis.cost, scratch: synthesis.scratch }
+      ? { agent: synthesis.agent, status: synthesis.status, durationMs: synthesis.durationMs, cost: synthesis.cost, scratch: synthesis.scratch, cancelAck: synthesis.cancelAck, lockRetained: synthesis.lockRetained }
       : null,
     worktrees: worktrees
       ? [...worktrees.entries()].map(([agent, wt]) => ({ agent, path: wt.path, kept: wt.kept }))
@@ -500,6 +504,7 @@ async function main() {
           mergedFile,
           agents: results.map(({ stderr, ...rest }) => rest),
           synthesis: synthesis ? (({ stderr, ...rest }) => rest)(synthesis) : null,
+          worktrees: worktrees ? [...worktrees.entries()].map(([agent, wt]) => ({ agent, path: wt.path, kept: wt.kept })) : [],
         },
         null,
         2,

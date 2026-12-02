@@ -21,6 +21,12 @@ test('--force discards work, so only then are dirty trees removed', () => {
   assert.deepEqual(plan.keep, []);
 });
 
+test('--force never plans removal of a locked or session-referenced worktree', () => {
+  const plan = planPrune([{ path: '/w/locked', dirty: false, locked: true }, { path: '/w/session', dirty: false, referenced: true }], { force: true });
+  assert.deepEqual(plan.remove, []);
+  assert.deepEqual(plan.keep.map((row) => row.path), ['/w/locked', '/w/session']);
+});
+
 test('an empty list plans nothing', () => {
   assert.deepEqual(planPrune([]), { remove: [], keep: [] });
 });
@@ -36,7 +42,9 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { agentWorktrees, repoRoots } from '../commands/worktree.mjs';
+import { agentWorktrees, removeIdleWorktree, repoRoots } from '../commands/worktree.mjs';
+import { acquireTreeLock, releaseTreeLock } from '../../acp/tree-lock.mjs';
+import { existsSync } from 'node:fs';
 
 // The CI runner's tmpdir is C:\Users\runner~1 but git reports the long form C:\Users\runneradmin, and Node has no
 // portable call to expand 8.3 names, so a literal string match is fragile. Just check what the test cares about:
@@ -66,9 +74,43 @@ test('agentWorktrees finds the worktrees of other repositories, tagged with thei
   const { repo, path } = repoWithAgentWorktree();
   const notRepo = mkdtempSync(join(tmpdir(), 'wt-plain-'));
   writeFileSync(join(notRepo, 'x.txt'), 'x');
-  const rows = agentWorktrees([notRepo, repo]);
+  const rows = agentWorktrees([notRepo, repo], { locks: [], sessions: { paths: [], unknown: false } });
   assert.equal(rows.length, 1);
   assert.ok(endsWith(rows[0].path, '/.git/agent-worktrees/run1-codex'));
   assert.ok(norm(rows[0].path).startsWith(norm(rows[0].repo)), `${rows[0].path} is not under ${rows[0].repo}`);
   assert.equal(rows[0].dirty, false);
+});
+
+test('a tree lock prevents cleanup even with force', () => {
+  const { repo, path } = repoWithAgentWorktree();
+  const locks = mkdtempSync(join(tmpdir(), 'wt-locks-'));
+  const sessionsFile = join(locks, 'sessions.json');
+  writeFileSync(sessionsFile, '{}');
+  const claim = acquireTreeLock(locks, path, { agent: 'worker' });
+  assert.equal(claim.ok, true);
+  const sessions = { paths: [], unknown: false };
+  assert.equal(agentWorktrees([repo], { locks: [{ cwd: path }], sessions })[0].locked, true);
+  assert.equal(agentWorktrees([repo], { locks: [{ malformed: true, cwd: null }], sessions })[0].locked, true);
+  assert.equal(removeIdleWorktree(repo, path, { force: true, locksDir: locks, sessionsFile }), false);
+  assert.equal(existsSync(path), true);
+  releaseTreeLock(locks, path);
+  assert.equal(removeIdleWorktree(repo, path, { locksDir: locks, sessionsFile }), true);
+  assert.equal(existsSync(path), false);
+});
+
+test('a session reference protects its worktree and an unreadable registry fails closed', () => {
+  const { repo, path } = repoWithAgentWorktree();
+  const locks = mkdtempSync(join(tmpdir(), 'wt-sessions-'));
+  const sessionsFile = join(locks, 'sessions.json');
+  writeFileSync(sessionsFile, JSON.stringify({ task: { state: 'idle', cwd: repo, worktree: { path } } }));
+  assert.equal(removeIdleWorktree(repo, path, { force: true, locksDir: locks, sessionsFile }), false);
+  writeFileSync(sessionsFile, JSON.stringify({ task: { state: 'idle', cwd: join(path, 'subdir'), worktree: null } }));
+  assert.equal(removeIdleWorktree(repo, path, { force: true, locksDir: locks, sessionsFile }), false);
+  writeFileSync(sessionsFile, JSON.stringify({ task: { state: 'idle', cwd: join(path, 'subdir'), worktree: null } }));
+  assert.equal(removeIdleWorktree(repo, path, { force: true, locksDir: locks, sessionsFile }), false);
+  writeFileSync(sessionsFile, '{broken');
+  assert.equal(removeIdleWorktree(repo, path, { force: true, locksDir: locks, sessionsFile }), false);
+  assert.equal(existsSync(path), true);
+  writeFileSync(sessionsFile, JSON.stringify({ task: { state: 'closed', cwd: repo, worktree: { path } } }));
+  assert.equal(removeIdleWorktree(repo, path, { locksDir: locks, sessionsFile }), true);
 });

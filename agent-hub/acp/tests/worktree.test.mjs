@@ -76,6 +76,20 @@ test('a worktree starts clean, reports edits, and can be removed', () => {
   assert.doesNotMatch(git(info.root, ['worktree', 'list']), /20261029-120000-opencode/);
 });
 
+test('a clean worktree with an unreferenced commit is treated as changed', () => {
+  const repo = makeRepo();
+  const info = repoInfo(repo);
+  const path = worktreePath(info.commonDir, 'committed', 'opencode');
+  createWorktree(info.root, path);
+  writeFileSync(join(path, 'agent-output.txt'), 'committed work\n');
+  git(path, ['add', 'agent-output.txt']);
+  git(path, ['commit', '-qm', 'agent work']);
+  assert.equal(git(path, ['status', '--porcelain']), '');
+  assert.equal(worktreeHasChanges(path), true);
+  git(path, ['branch', 'saved-agent-work', 'HEAD']);
+  assert.equal(worktreeHasChanges(path), false, 'a named ref preserves the commit independently of the checkout');
+});
+
 test('ensureWorktree makes a checkout under the git dir, named for the session', () => {
   const repo = makeRepo();
   const made = ensureWorktree(repo, 'a-task', 'opencode');

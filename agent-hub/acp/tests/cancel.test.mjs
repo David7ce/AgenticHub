@@ -87,6 +87,7 @@ test('a cancelled turn that acknowledges the cancel is reported as clean', () =>
   assert.equal(result.status, 2, 'timeout keeps exit code 2');
   assert.equal(body.status, 'timeout');
   assert.equal(body.cancelAck, true, 'the fake agent ended the turn on session/cancel');
+  assert.equal(body.lockRetained, false);
   assert.match(body.error ?? '', /timed out/i);
   assert.doesNotMatch(body.error ?? '', /may still be changing/);
 });
@@ -127,8 +128,15 @@ test('an unacknowledged cancel says the tree may still be changing', () => {
   const body = JSON.parse(result.stdout);
   assert.equal(result.status, 2);
   assert.equal(body.cancelAck, false);
+  assert.equal(body.lockRetained, true);
   assert.match(body.error, /session\/cancel was not acknowledged/);
   assert.match(body.error, /may still be changing/);
+  assert.equal(readdirSync(paths.locks).filter((name) => name.endsWith('.lock')).length, 1);
+  const retry = spawnSync(process.execPath, [...argsFor(paths, 'retry'), '--allow-concurrent-write'], {
+    encoding: 'utf8', timeout: 30_000, env: envFor(paths),
+  });
+  assert.equal(retry.status, 1);
+  assert.match(JSON.parse(retry.stdout).error, /possibly stale tree lock/);
 });
 
 test('a running turn is visible in the inflight directory and cleaned up after', async () => {

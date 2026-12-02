@@ -128,6 +128,8 @@ test('job_cancel does not claim the agent stopped when only its wrapper exited',
   assert.doesNotMatch(text,/the callee stopped/);
   await until(()=>server.records().length===1,'background cancellation audit');
   assert.equal(server.records()[0].cancelAck,false);
+  assert.equal(server.records()[0].lockRetained,true);
+  assert.equal(readdirSync(server.env.AGENT_HUB_LOCKS).filter((name)=>name.endsWith('.lock')).length,1);
 });
 
 test('closing the MCP connection cancels foreground work and background jobs before exit', {timeout:40000}, async(t)=>{
@@ -167,6 +169,18 @@ test('fan-out retains an unconfirmed cancellation in its aggregate audit', {time
   assert.equal(aggregate.status,'cancelled');
   assert.equal(aggregate.cancelAck,false);
   assert.ok(aggregate.agents.every((row)=>row.cancelAck===false));
+  assert.ok(aggregate.agents.every((row)=>row.lockRetained===true));
+  assert.equal(aggregate.worktrees.length,2);
+  assert.ok(aggregate.worktrees.every((tree)=>tree.kept && existsSync(tree.path)));
+});
+
+test('fan-out reports the worktrees retained after successful agents', {timeout:40000}, async(t)=>{
+  const server=await harness(t);
+  const result=await server.request('tools/call',{name:'fanout',arguments:{agents:['fake','other'],prompt:'hello'}});
+  assert.equal(result.result.isError,false);
+  assert.match(result.result.content[0].text,/worktrees kept:/);
+  const aggregate=server.records().find((row)=>row.mode==='fanout');
+  assert.ok(aggregate.worktrees.every((tree)=>tree.kept && existsSync(tree.path)));
 });
 
 test('an acknowledged write cancellation releases its managed tree lock', {timeout:40000}, async(t)=>{

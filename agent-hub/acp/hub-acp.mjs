@@ -228,6 +228,7 @@ async function main() {
   // edit in-tree without a prompt, so it claims the tree like allow-all.
   // Conflicts reject unless explicitly overridden by the caller.
   let lockAcquired = false;
+  let lockRetained = false;
   let lockWarning = null;
   if ((opts.permission === 'allow-all' || opts.permission === 'ask') && !opts.probe) {
     const claim = acquireTreeLock(LOCKS_DIR, nativeCwd, { agent: agent.name });
@@ -889,7 +890,12 @@ async function main() {
       terminateDescendants: Boolean(cancel || stopRequested || state.modeChanged || turnExpired || state.budgetExceeded || state.contextExceeded),
     });
     clearInflight();
-    if (lockAcquired) releaseTreeLock(LOCKS_DIR, nativeCwd);
+    if (lockAcquired && cancel?.ack === false) {
+      lockRetained = true;
+      process.stderr.write(`[acp] write lock retained for ${nativeCwd}: cancellation was not confirmed\n`);
+    } else if (lockAcquired) {
+      releaseTreeLock(LOCKS_DIR, nativeCwd);
+    }
   }
 
   // A turn that ran out of time is a timeout whether the agent answered the
@@ -998,6 +1004,7 @@ async function main() {
     // Only meaningful for a timeout: did the callee confirm it stopped?
     cancelAck: cancel?.ack ?? null,
     cancelWaitMs: cancel?.waitedMs ?? null,
+    lockRetained,
     // Where to look before re-dispatching, when a write run did not answer.
     salvage,
   };
@@ -1044,6 +1051,7 @@ async function main() {
           error: failure ? redact(String(failure.message ?? failure)) : undefined,
           cancelAck: cancel?.ack ?? null,
           cancelWaitMs: cancel?.waitedMs ?? null,
+          lockRetained,
           model: appliedModel,
           requestedMode: state.requestedMode,
           modeSource: state.modeSource,

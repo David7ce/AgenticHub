@@ -18,11 +18,12 @@ export function usageLine(usage) {
 }
 
 function cancellationNotice(result) {
+  const lock = result.lockRetained ? '\nwrite lock retained — inspect the agent and tree before removing it' : '';
   if (result.cancelAck === true) {
-    return '\ncancellation: agent acknowledged the turn ended (not proof that all processes stopped)';
+    return '\ncancellation: agent acknowledged the turn ended (not proof that all processes stopped)' + lock;
   }
   if (result.cancelAck === false || ['cancelled', 'timeout'].includes(result.status ?? result.state)) {
-    return '\ncancellation: not confirmed or unknown — the agent may still be working; check before re-dispatching';
+    return '\ncancellation: not confirmed or unknown — the agent may still be working; check before re-dispatching' + lock;
   }
   return '';
 }
@@ -58,7 +59,7 @@ export function renderAsk(result) {
     const leftover =
       result.status === 'timeout'
         ? `\nthe callee may still be working${where} — check \`git status\` there before ` +
-          're-dispatching, and release any write lane it claimed.'
+          're-dispatching.'
         : '';
     return `${head}${mode}${trail}${concurrent}${salvage}${saved}${cancellationNotice(result)}\n\nerror: ${result.error ?? result.status}${leftover}`;
   }
@@ -114,6 +115,9 @@ export function renderFanout(result) {
   ];
   if (result.synthesis?.ok) {
     lines.push('', `## synthesis (${result.synthesis.agent})`, '', (result.synthesis.text ?? '').trimEnd());
+  } else if (result.synthesis) {
+    lines.push('', `## synthesis (${result.synthesis.agent})`, '',
+      `error: ${result.synthesis.error ?? result.synthesis.status ?? 'failed'}` + cancellationNotice(result.synthesis));
   }
   if (result.synthesis?.scratch) {
     lines.push('', `synthesis working directory retained: ${result.synthesis.scratch} (not a sandbox)`);
@@ -123,11 +127,12 @@ export function renderFanout(result) {
       '',
       `## ${agent.agent} — ${agent.status} — ${seconds(agent.durationMs)} — ${money(agent.cost)}`,
       '',
-      agent.ok ? (agent.text ?? '').trimEnd() || '(empty answer)' : `error: ${agent.error ?? agent.status}`,
+      (agent.ok ? (agent.text ?? '').trimEnd() || '(empty answer)' : `error: ${agent.error ?? agent.status}`) + cancellationNotice(agent),
     );
   }
-  if (result.worktrees?.length) {
-    lines.push('', 'worktrees kept: ' + result.worktrees.map((w) => w.path).join(', '));
+  const kept = (result.worktrees ?? []).filter((worktree) => worktree.kept !== false);
+  if (kept.length) {
+    lines.push('', 'worktrees kept: ' + kept.map((worktree) => worktree.path).join(', '));
   }
   return lines.join('\n');
 }
