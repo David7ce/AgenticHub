@@ -1099,6 +1099,43 @@ test('two MCP servers queue follow-ups without losing either request', async (t)
   assert.deepEqual(queued.map((entry) => entry.prompt).sort(), ['first', 'second']);
 });
 
+test('two MCP servers cannot start the same new labelled session twice', async (t) => {
+  const paths = sandbox();
+  const first = startServer(paths);
+  const second = startServer(paths);
+  t.after(() => Promise.all([first.stop(), second.stop()]));
+  const init = { protocolVersion: '2025-06-18', clientInfo: { name: 'x', version: '0' } };
+  await Promise.all([first.request('initialize', init), second.request('initialize', init)]);
+  const ask = (server, prompt) => server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'fake', label: 'new-shared', cwd: paths.dir, permission: 'allow-all', background: true, prompt },
+  });
+  const replies = await Promise.all([ask(first, 'SLEEP:6000 first'), ask(second, 'SLEEP:6000 second')]);
+  const texts = replies.map((reply) => reply.result?.content?.[0]?.text ?? reply.error?.message ?? '');
+  assert.equal(texts.filter((text) => /job job_.* started/.test(text)).length, 1, JSON.stringify(texts));
+  assert.ok(texts.some((text) => /queued|already running/.test(text)), JSON.stringify(texts));
+  const record = JSON.parse(readFileSync(join(paths.dir, 'results', 'sessions.json'), 'utf8'))['new-shared'];
+  assert.equal(record.state, 'running');
+});
+
+test('a concurrent claim cannot change the agent owning a new label', async (t) => {
+  const paths = sandbox();
+  const first = startServer(paths);
+  const second = startServer(paths);
+  t.after(() => Promise.all([first.stop(), second.stop()]));
+  const init = { protocolVersion: '2025-06-18', clientInfo: { name: 'x', version: '0' } };
+  await Promise.all([first.request('initialize', init), second.request('initialize', init)]);
+  const ask = (server, agent) => server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent, label: 'new-owner', cwd: paths.dir, permission: 'allow-all', background: true, prompt: 'SLEEP:6000 start' },
+  });
+  const replies = await Promise.all([ask(first, 'fake'), ask(second, 'resumer')]);
+  const texts = replies.map((reply) => reply.result?.content?.[0]?.text ?? reply.error?.message ?? '');
+  assert.equal(texts.filter((text) => /job job_.* started/.test(text)).length, 1, JSON.stringify(texts));
+  assert.ok(texts.some((text) => /belongs to/.test(text)), JSON.stringify(texts));
+  const record = JSON.parse(readFileSync(join(paths.dir, 'results', 'sessions.json'), 'utf8'))['new-owner'];
+  assert.ok(['fake', 'resumer'].includes(record.agent));
+  assert.deepEqual(record.queued, []);
+});
+
 test('permission "ask" holds a request for the person, answers it, and records the decision', async (t) => {
   const server = await session(t);
   const text = (r) => r.result.content[0].text;

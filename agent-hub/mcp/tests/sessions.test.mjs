@@ -189,6 +189,25 @@ test('concurrent queue appends preserve every prompt and its options', async (t)
   assert.ok(queued.every((entry) => entry.prompt.startsWith(`${entry.permission}-`)));
 });
 
+test('only one process can claim a new named session', async (t) => {
+  const path = tmp(t);
+  const sessionsUrl = new URL('../sessions.mjs', import.meta.url).href;
+  const script = `
+    import { createSessionRegistry } from ${JSON.stringify(sessionsUrl)};
+    const [path, name] = process.argv.slice(1);
+    const reg = createSessionRegistry({path});
+    const result = reg.claimIf('shared', s => s ? null : ({agent:name,cwd:'/w',state:'running'}));
+    process.stdout.write(result ? 'claimed' : 'busy');`;
+  const run = (name) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script, path, name], { stdio: 'pipe' });
+    let output = '';
+    child.stdout.on('data', (data) => { output += data; });
+    child.on('error', reject);
+    child.on('exit', (code) => code === 0 ? resolve(output) : reject(new Error(`child exited ${code}`)));
+  });
+  assert.deepEqual((await Promise.all([run('one'), run('two')])).sort(), ['busy', 'claimed']);
+});
+
 test('an old session registry lock is retained rather than reaped by age', (t) => {
   const path = tmp(t);
   const lock = `${path}.lock`;

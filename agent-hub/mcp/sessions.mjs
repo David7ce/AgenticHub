@@ -141,11 +141,16 @@ export function createSessionRegistry({ path, now = () => Date.now() }) {
   // Read and compute the patch while holding the same cross-process lock.
   // Return null when the session is absent or the caller declines the update.
   function updateIf(label, update) {
+    return claimIf(label, (current) => current ? update(current) : null);
+  }
+
+  // Claiming a new or existing label must check the current record while the
+  // same lock is held; otherwise two servers can both start an idle session.
+  function claimIf(label, prepare) {
     if (!validLabel(label)) throw new Error(`invalid session label: ${label}`);
     return withLock(() => {
-      const current = load()[label];
-      if (!current) return null;
-      const patch = update(current);
+      const current = load()[label] ?? null;
+      const patch = prepare(current);
       return patch == null ? null : upsertLocked(label, patch);
     });
   }
@@ -231,5 +236,5 @@ export function createSessionRegistry({ path, now = () => Date.now() }) {
     return changed;
   }
 
-  return { get, upsert, updateIf, list, close, reconcile };
+  return { get, upsert, updateIf, claimIf, list, close, reconcile };
 }

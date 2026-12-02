@@ -79,14 +79,20 @@ const runningTurns = new Set();
 function beginTurn(request, worktree = null) {
   const { label, agent, cwd } = request;
   if (!label) return;
-  const existing = sessionRegistry.get(label);
-  const kept = existing?.worktree?.path ?? null;
-  sessionIO(() => sessionRegistry.upsert(label, {
-    agent,
-    cwd: cwd ? resolveCwd(cwd) : process.cwd(),
-    state: 'running',
-    ownerPid: process.pid,
-    ...(kept || !worktree ? {} : { worktree: { path: worktree } }),
+  const tree = cwd ? resolveCwd(cwd) : process.cwd();
+  sessionIO(() => sessionRegistry.claimIf(label, (existing) => {
+    if (existing && (existing.agent !== agent || normalizeTree(existing.cwd) !== normalizeTree(tree))) {
+      throw new ToolError(`label ${label} belongs to ${existing.agent} in ${existing.cwd}`);
+    }
+    if (existing?.state === 'closed') throw new ToolError(`label ${label} is closed; pick another label`);
+    if (isActive(existing) && sessionLive(existing)) {
+      throw new ToolError(`session ${label} is already running; retry to queue the follow-up`);
+    }
+    const kept = existing?.worktree?.path ?? null;
+    return {
+      agent, cwd: tree, state: 'running', ownerPid: process.pid,
+      ...(kept || !worktree ? {} : { worktree: { path: worktree } }),
+    };
   }));
   runningTurns.add(label);
 }
@@ -335,6 +341,9 @@ async function ask(request, { signal, treeKey } = {}) {
     result = await runAsk({ ...request, cwd: placement.cwd }, { signal });
     if (placement.note) result = { ...result, text: `${result.text ?? ''}\n\n${placement.note}` };
   } catch (err) {
+    // A failed claim never reached the agent. This checkout was not attached
+    // to the session and contains no work from this attempt.
+    if (!began) discardUntouchedCheckout(placement);
     // Deliberately no discard here: a throw can come after the agent ran (a
     // hub-script failure), and a checkout can then hold committed work --
     // `worktreeHasChanges` only sees `git status`, not the detached commits.
@@ -720,7 +729,12 @@ async function startJob(request) {
     save: true,
   });
   const chain = sessionId && !model ? [] : automaticModelChain(readAgentEntry(REGISTRY, agent), { requested: model });
-  beginTurn(request, placement.worktree);
+  try {
+    beginTurn(request, placement.worktree);
+  } catch (err) {
+    discardUntouchedCheckout(placement);
+    throw err;
+  }
   markTree(resolvedCwd);
   let job;
   try {

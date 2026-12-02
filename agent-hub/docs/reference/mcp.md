@@ -92,7 +92,11 @@ MCP tools remain available. Native agent histories are separate from this index.
 
 Queue appends, removals and drops are read and written under the registry's
 cross-process lock, preserving concurrent follow-ups and their options. The
-`sessions.json.lock` file is never removed solely because of its age: a live
+transition from an idle or new label to a running turn is also claimed under
+that lock: if two servers race, the second is queued when possible or rejected
+with a retry message before starting another agent. Session identity (agent and
+tree) is checked again during the claim. The `sessions.json.lock` file is never
+removed solely because of its age: a live
 process may be paused, and deleting by age can race another owner. If a lock
 persists after a crash, inspect the relevant server processes before removing
 it. Older running versions can still apply their old cleanup behavior, so restart
