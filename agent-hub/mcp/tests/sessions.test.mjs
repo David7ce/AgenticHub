@@ -121,15 +121,17 @@ test('two registries on one file lose nothing', (t) => {
   assert.ok(r2.get('one'));
 });
 
-test('corrupted file starts empty and keeps a .bad copy', (t) => {
+test('corrupted registry fails closed and never overwrites the original or previous backup', (t) => {
   const path = tmp(t);
   writeFileSync(path, '{not json');
   const reg = createSessionRegistry({ path });
-  assert.deepEqual(reg.list(), []);
+  assert.throws(() => reg.list(), /session registry is corrupt/);
   assert.ok(existsSync(`${path}.bad`));
   assert.equal(readFileSync(`${path}.bad`, 'utf8'), '{not json');
-  reg.upsert('a', { agent: 'claude', cwd: '/w' });
-  assert.ok(reg.get('a'));
+  writeFileSync(`${path}.bad`, 'earlier evidence');
+  assert.throws(() => reg.upsert('a', { agent: 'claude', cwd: '/w' }), /session registry is corrupt/);
+  assert.equal(readFileSync(path, 'utf8'), '{not json');
+  assert.equal(readFileSync(`${path}.bad`, 'utf8'), 'earlier evidence');
 });
 
 test('validLabel', () => {

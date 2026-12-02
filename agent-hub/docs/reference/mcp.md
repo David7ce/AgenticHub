@@ -84,6 +84,12 @@ effort, so it survives the MCP server restarting. A label belongs to the agent a
 tree that first used it — addressing it with another is an error — and a closed
 label cannot be reused.
 
+If the registry is malformed, named-session operations fail with an explicit
+error and leave the original file untouched. A `.bad` copy is created only if
+one does not already exist, so it may be older than the current corrupt file.
+Inspect and restore a verified copy before using named sessions again; unrelated
+MCP tools remain available. Native agent histories are separate from this index.
+
 A session records the MCP server process that started its current turn
 (`ownerPid`). A second server's startup leaves a session owned by a live foreign
 process alone, and `session_close` refuses it with a message naming that pid —

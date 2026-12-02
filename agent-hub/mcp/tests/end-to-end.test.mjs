@@ -1017,6 +1017,23 @@ test('a registry failure after a foreground turn warns but keeps the answer; a s
   assert.equal(readStored(server, 'stuck').state, 'closed');
 });
 
+test('a corrupt named-session registry is preserved and does not stop unrelated tools', async (t) => {
+  const server = await session(t);
+  const results = join(server.paths.dir, 'results');
+  mkdirSync(results, { recursive: true });
+  const file = join(results, 'sessions.json');
+  writeFileSync(file, '{broken');
+  const listed = await server.request('tools/call', { name: 'sessions', arguments: {} });
+  assert.match(listed.error?.message ?? '', /session registry is corrupt/);
+  const labelled = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'fake', prompt: 'hello', label: 'new-session' },
+  });
+  assert.match(labelled.error?.message ?? '', /session registry is corrupt/);
+  assert.equal(readFileSync(file, 'utf8'), '{broken');
+  const status = await server.request('tools/call', { name: 'status', arguments: {} });
+  assert.equal(status.result.isError, false);
+});
+
 test('a session driven by another live hub process survives startup and cannot be closed here', async (t) => {
   const paths = sandbox();
   const results = join(paths.dir, 'results');

@@ -3,7 +3,7 @@
 // two registry instances (e.g. two OpenCode windows) never lose each other's
 // writes.
 import {
-  closeSync, copyFileSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync,
+  closeSync, constants, copyFileSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { dirname } from 'node:path';
@@ -70,11 +70,11 @@ export function createSessionRegistry({ path, now = () => Date.now() }) {
       throw new Error('not an object');
     } catch {
       try {
-        copyFileSync(path, `${path}.bad`);
+        copyFileSync(path, `${path}.bad`, constants.COPYFILE_EXCL);
       } catch {
         /* best effort */
       }
-      return {};
+      throw new Error(`session registry is corrupt: ${path}; original retained, restore it before using named sessions`);
     }
   }
 
