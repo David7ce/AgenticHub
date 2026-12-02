@@ -324,9 +324,10 @@ export class AcpClient {
       }),
     ]);
     clearTimeout(timer);
-    // Only now, and with a tree kill: a wrapper process exiting first is what
-    // leaves an agent (or a whole build) running behind a "finished" run.
-    if (!exited) killTree(child);
+    // On POSIX the owned group may still contain descendants even when its
+    // leader exited during the grace period. Windows taskkill needs the leader
+    // to remain alive, so keep its existing behavior there.
+    if (!exited || process.platform !== 'win32') killTree(child);
   }
 
   #write(message) {

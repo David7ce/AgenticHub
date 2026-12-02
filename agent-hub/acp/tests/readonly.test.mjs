@@ -14,7 +14,8 @@ const opencode = { name: 'opencode', command: 'opencode.cmd', args: ['acp'] };
 
 test('only the native OpenCode ACP adapter is enforced read-only', () => {
   assert.equal(isEnforcedReadOnly(opencode), true);
-  assert.equal(isEnforcedReadOnly({ ...opencode, command: 'C:\\tools\\opencode.exe' }), true);
+  const nativeExecutable = process.platform === 'win32' ? 'C:\\tools\\opencode.exe' : '/usr/bin/opencode';
+  assert.equal(isEnforcedReadOnly({ ...opencode, command: nativeExecutable }), true);
   assert.equal(isEnforcedReadOnly({ ...opencode, name: 'alias' }), false);
   assert.equal(isEnforcedReadOnly({ ...opencode, command: process.execPath }), false);
   assert.equal(isEnforcedReadOnly({ ...opencode, args: ['run'] }), false);
@@ -58,6 +59,10 @@ test('case-distinct Linux trees sharing a legacy profile fail closed', () => {
   const base = mkdtempSync(join(tmpdir(), 'readonly-case-'));
   const upper = join(base, 'Project');
   const lower = join(base, 'project');
+  if (process.platform === 'linux') {
+    mkdirSync(upper);
+    mkdirSync(lower);
+  }
   const first = prepareReadOnlySession(upper, { base, platform: 'linux' });
   const before = readFileSync(join(first.cwd, 'opencode.json'), 'utf8');
   assert.throws(() => prepareReadOnlySession(lower, { base, platform: 'linux' }), /different or unknown tree/);

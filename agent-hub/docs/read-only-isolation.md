@@ -253,4 +253,5 @@ or one bound to a different tree; the rejection is audited before agent startup.
 The legacy directory remains unchanged so existing sessions keep their path.
 This prevents new-version callers from overwriting one another but does not
 protect against an older running version that rewrites the profile unconditionally.
-Case-sensitive behavior has been tested with synthetic paths, not on Linux.
+Case-sensitive behavior and competing callers passed with synthetic paths under
+Ubuntu WSL2 on 2026-12-02; this is not an OS confidentiality boundary.

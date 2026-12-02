@@ -93,9 +93,16 @@ for restricted dispatches. A worktree and a consent grant are not sandboxes.
 
 On 2026-12-02, `acp/tests/process-tree.test.mjs` passed on Windows: `killTree`
 terminated a synthetic Node wrapper and its child. This does not establish that
-independent services, daemon-backed agents, escaped descendants or Linux trees
-stop. Existing fake-agent tests separately cover acknowledged and unacknowledged
+independent services, daemon-backed agents or escaped descendants stop. Existing
+fake-agent tests separately cover acknowledged and unacknowledged
 ACP cancellation and session resume/load; they do not prove real adapter behavior.
+
+Ubuntu WSL2 revealed that the previous POSIX path stopped a wrapper and its
+direct child while leaving a synthetic grandchild alive. ACP adapters now run
+in their own process group; the close backstop signals that owned group and
+forces remaining members after a short grace. Tests exercise ordinary children,
+a wrapper exiting first, and a descendant ignoring SIGTERM. A service that
+leaves the group, an abrupt hub crash, or a daemon-backed run is not covered.
 
 The current tree-lock filename flattens both path separators and underscores to
 underscores. On Windows, synthetic paths ending in `a_b` and `a/b` produced the

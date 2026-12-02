@@ -7,6 +7,9 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { directCommand } from './npx-direct.mjs';
 
+// Only groups created by this module may be signalled by negative PID.
+const ownedGroups = new WeakSet();
+
 // child.kill() signals one PID. On Windows the child is usually a wrapper --
 // cmd.exe for an npx shim, wsl.exe for OpenCode -- whose own children survive
 // the signal (a plain `taskkill /pid` without /T orphans them and leaves their
@@ -20,6 +23,21 @@ export function killTree(child) {
       stdio: 'ignore',
       windowsHide: true,
     });
+    return;
+  }
+  if (ownedGroups.has(child)) {
+    // The adapter and its ordinary descendants share a dedicated process
+    // group. A detached service that starts a new group remains outside it.
+    try { process.kill(-child.pid, 'SIGTERM'); } catch { return; }
+    // This is the backstop after ACP cancellation and the close grace period.
+    // Give ordinary children a short chance to exit, then force remaining
+    // members down, as taskkill /T /F does on Windows.
+    const deadline = Date.now() + 250;
+    while (Date.now() < deadline) {
+      try { process.kill(-child.pid, 0); } catch { return; }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+    try { process.kill(-child.pid, 'SIGKILL'); } catch {}
     return;
   }
   // The agent is a grandchild behind a wrapper: children first, then the child.
@@ -54,10 +72,13 @@ export function spawnAgentProcess({ command, args = [], cwd, env }) {
       windowsHide: true,
     });
   }
-  return spawn(command, args, {
+  const child = spawn(command, args, {
     cwd,
     env,
     stdio: ['pipe', 'pipe', 'pipe'],
+    detached: process.platform !== 'win32',
     windowsHide: true,
   });
+  if (process.platform !== 'win32') ownedGroups.add(child);
+  return child;
 }
