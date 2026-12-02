@@ -115,4 +115,10 @@ test('router explanations use the explicit registry instead of the environment f
   const overridden=spawnSync(process.execPath,['acp/router.mjs','--prompt','hello','--force','opencode','--no-health','--explain','--json','--registry',alternate,'--model','chosen/model'],{cwd:repo,env,encoding:'utf8'});
   assert.equal(overridden.status,0,overridden.stderr);
   assert.equal(JSON.parse(overridden.stdout).model,'chosen/model');
+  const lastWins=spawnSync(process.execPath,['acp/router.mjs','--prompt','hello','--force','opencode','--no-health','--explain','--json','--registry',alternate,'--model','first/model','--config','model=last/model'],{cwd:repo,env,encoding:'utf8'});
+  assert.equal(lastWins.status,0,lastWins.stderr);
+  assert.equal(JSON.parse(lastWins.stdout).model,'last/model');
+  const resumed=spawnSync(process.execPath,['acp/router.mjs','--prompt','hello','--force','opencode','--no-health','--explain','--json','--registry',alternate,'--continue','previous-session'],{cwd:repo,env,encoding:'utf8'});
+  assert.equal(resumed.status,0,resumed.stderr);
+  assert.equal(JSON.parse(resumed.stdout).model,null);
 });

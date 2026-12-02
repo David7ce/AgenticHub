@@ -159,10 +159,20 @@ function main() {
     stats, costCeiling, dailyCeiling, health, force, review, registryPath,
   });
   // An explicit model overrides the registry default on the actual dispatch.
-  const modelFlag = passthrough.indexOf('--model');
-  const modelConfig = passthrough.find((arg) => arg.startsWith('model='));
-  if (modelFlag !== -1 || modelConfig) {
-    decision.model = modelFlag !== -1 ? (passthrough[modelFlag + 1] ?? null) : modelConfig.slice('model='.length);
+  let explicitModelValue;
+  for (let i = 0; i < passthrough.length; i++) {
+    if (passthrough[i] === '--model') explicitModelValue = passthrough[++i] ?? null;
+    else if (passthrough[i] === '--config' && String(passthrough[i + 1] ?? '').startsWith('model=')) {
+      explicitModelValue = passthrough[++i].slice('model='.length);
+    }
+  }
+  if (explicitModelValue !== undefined) {
+    decision.model = explicitModelValue;
+    decision.tier = null;
+    decision.fallbacks = [];
+  } else if (passthrough.includes('--continue')) {
+    // The resumed session can retain a different model from the registry.
+    decision.model = null;
     decision.tier = null;
     decision.fallbacks = [];
   }
