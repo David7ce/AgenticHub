@@ -11,7 +11,7 @@
 // read from the *scratch* directory, never written into the authorized project.
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
@@ -44,12 +44,33 @@ export function readOnlyProfile(authorizedCwd) {
  * session/load and resume keep finding the same project; the profile is
  * rewritten on every run so it can never drift from this code.
  */
-export function prepareReadOnlySession(authorizedCwd, { base = tmpdir() } = {}) {
+export function prepareReadOnlySession(authorizedCwd, { base = tmpdir(), platform = process.platform } = {}) {
   const tree = resolve(String(authorizedCwd));
   const id = createHash('sha256').update(tree.toLowerCase()).digest('hex').slice(0, 12);
   const dir = join(base, 'agenthub-readonly', id);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'opencode.json'), JSON.stringify(readOnlyProfile(tree), null, 2));
+  const file = join(dir, 'opencode.json');
+  const profile = readOnlyProfile(tree);
+  const contents = JSON.stringify(profile, null, 2);
+  try {
+    // Exclusive creation makes competing first uses fail closed, even when
+    // differently cased Linux trees share the legacy case-folded identifier.
+    writeFileSync(file, contents, { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    let existing;
+    try { existing = JSON.parse(readFileSync(file, 'utf8')); } catch {
+      throw new Error(`read-only profile is unreadable: ${file}; retry or inspect it`);
+    }
+    const rules = Array.isArray(existing?.permissions)
+      ? existing.permissions.filter((rule) => rule?.action === 'external_directory' && rule.effect === 'allow') : [];
+    const expected = profile.permissions.find((rule) => rule.action === 'external_directory').resource;
+    const actual = rules?.length === 1 ? rules[0].resource : null;
+    const sameTree = typeof actual === 'string' && (platform === 'win32'
+      ? actual.toLowerCase() === expected.toLowerCase() : actual === expected);
+    if (!sameTree) throw new Error(`read-only profile belongs to a different or unknown tree: ${file}`);
+    writeFileSync(file, contents);
+  }
   return { cwd: dir };
 }
 

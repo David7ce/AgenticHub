@@ -245,3 +245,12 @@ confidentiality, and it applies to OpenCode only. Claude and Codex remain
 fail-closed.
 
 **Implemented 2026-11-19** in `acp/readonly.mjs`: `deny` and `allow-reads` now run for the native OpenCode ACP adapter in a stable scratch directory (`%TEMP%/agenthub-readonly\<hash>`) holding the profile above, with reads re-allowed only for the authorized tree via `external_directory`. The prompt is prefixed with the real project path. After the run, any completed `edit`/`delete`/`move`/`execute` tool marks the run `failed` ("read-only guarantee violated"). Verified through `hub-acp` on a disposable project: read of the project file succeeded; file creation, shell, MCP and an outside canary were all unavailable or rejected. Not covered: confidentiality beyond `external_directory`, the `skill` tool, OS-level isolation, Claude, Codex, Hermes.
+
+**Legacy scratch collision guard:** the directory identifier case-folds paths,
+so on a case-sensitive filesystem two different trees can share it. The hub
+creates a new profile exclusively and refuses to overwrite an unreadable profile
+or one bound to a different tree; the rejection is audited before agent startup.
+The legacy directory remains unchanged so existing sessions keep their path.
+This prevents new-version callers from overwriting one another but does not
+protect against an older running version that rewrites the profile unconditionally.
+Case-sensitive behavior has been tested with synthetic paths, not on Linux.

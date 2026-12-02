@@ -208,9 +208,17 @@ async function main() {
   // Restricted runs (only reachable for an enforced adapter) start in a scratch
   // directory whose profile removes every mutating tool and re-allows reads of
   // the authorized tree. Records and session lookups still use nativeCwd.
-  const readOnlySession = opts.permission !== 'allow-all' && opts.permission !== 'ask' && isEnforcedReadOnly(agent)
-    ? prepareReadOnlySession(nativeCwd)
-    : null;
+  let readOnlySession = null;
+  if (opts.permission !== 'allow-all' && opts.permission !== 'ask' && isEnforcedReadOnly(agent)) {
+    try {
+      readOnlySession = prepareReadOnlySession(nativeCwd);
+    } catch (error) {
+      const reason = redact(`cannot prepare read-only profile: ${error.message}`);
+      writeLog({ time: started, agent: agent.name, transport: 'acp', status: 'rejected', reason, permission: opts.permission });
+      process.stderr.write(`[acp] ${agent.name} rejected: ${reason}\n`);
+      return earlyExit('rejected', reason);
+    }
+  }
   const sessionCwd = readOnlySession
     ? readOnlySession.cwd
     : agent.pathStyle === 'wsl' && process.platform === 'win32' ? windowsPathToWsl(nativeCwd) : nativeCwd;
