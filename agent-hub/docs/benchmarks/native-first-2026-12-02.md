@@ -30,9 +30,22 @@ review, not a head-to-head performance benchmark. No live model call was made.
   The [Codex adapter](https://github.com/agentclientprotocol/codex-acp/blob/main/README.md)
   documents a standalone build, but that alone does not establish a matching
   official binary for the installed version or its behavior on this machine.
+  The local pins are Claude ACP 0.101.0 and Codex ACP 2.6.0. The
+  [Claude 0.101.0 release](https://github.com/agentclientprotocol/claude-agent-acp/releases/tag/v0.101.0)
+  introduced standalone executables; the [upstream README](https://github.com/agentclientprotocol/claude-agent-acp)
+  describes Windows archives. Its [Windows x64 release archive](https://github.com/agentclientprotocol/claude-agent-acp/releases/expanded_assets/v0.101.0)
+  is listed at 207 MB and includes a Claude CLI; the published Codex 2.6.0
+  [release assets](https://github.com/agentclientprotocol/codex-acp/releases/expanded_assets/v2.6.0)
+  list source archives only. No binary was downloaded or tested; a change needs
+  integrity checks and comparable startup, session and permission tests first.
 - [OpenCode's ACP documentation](https://opencode.ai/docs/cli/acp/) describes
   its integrated ACP process. The [MCP SDK documentation](https://ts.sdk.modelcontextprotocol.io/server)
   supports stdio; this does not overturn the earlier measured tradeoff.
+  [MCP SDK v2](https://github.com/modelcontextprotocol/typescript-sdk) is now
+  split into client and server packages; the older dependency and timing numbers
+  measured for v1 do not establish its present footprint. The [ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
+  retains a stable v1 entrypoint and labels v2 preview. Neither SDK was installed
+  or benchmarked during this review.
 - `rg`, `fd` and `jq` were found on PATH; `rtk`, `ast-grep` and `ccusage` were
   not found by `Get-Command`. This is not a performance comparison.
 - Installed CLI versions reported OpenCode 2.4.3, Claude Code 2.1.333 and
