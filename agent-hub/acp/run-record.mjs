@@ -7,7 +7,7 @@ import { appendFileSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { INFLIGHT_DIR, LOG_PATH, RESULTS_DIR } from './hub-env.mjs';
 import { rotateIfNeeded } from './log-rotation.mjs';
-import { redact } from './redact.mjs';
+import { createRedactedStream, redact, redactData, redactTail } from './redact.mjs';
 
 export function nowIso() {
   return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -29,7 +29,7 @@ export function truncate(text, max) {
 export function writeLog(record) {
   mkdirSync(dirname(LOG_PATH), { recursive: true });
   rotateIfNeeded(LOG_PATH);
-  appendFileSync(LOG_PATH, JSON.stringify(record) + '\n', 'utf8');
+  appendFileSync(LOG_PATH, JSON.stringify(redactData(record)) + '\n', 'utf8');
 }
 
 // ── in-flight record ────────────────────────────────────────────────────────
@@ -67,11 +67,10 @@ export function writeInflight({ agent, cwd, started, sessionId, state, prompt, m
       // the status line one line. Redact before slicing, so a key cut at the
       // 80-char boundary cannot survive as a fragment.
       lastTool: last
-        ? `${redact(String(last.title).replace(/\s+/g, ' ').trim()).slice(0, 80)} (${last.status})`
+        ? `${redact(String(last.title).replace(/\s+/g, ' ').trim()).slice(0, 80)} (${redact(String(last.status ?? ''))})`
         : null,
-      // Truncate before redact (it is slow on long input), but slice wider than the
-      // 600 kept so a secret cut at the boundary is whole when redacted.
-      recentText: redact(String(state.text ?? '').slice(-1200)).slice(-600),
+      // Keep the live view bounded without exposing a token cut at its edge.
+      recentText: redactTail(state.text),
       // A held `ask` request, so a terminal view can show what is waiting and
       // for how long. The MCP server computes the same shape for job_status.
       pendingPermission: state.pendingPermission
@@ -89,14 +88,12 @@ export function writeInflight({ agent, cwd, started, sessionId, state, prompt, m
       context: state.contextPeak
         ? { used: state.contextPeak, size: state.contextSize || null, limit: state.contextLimit || null }
         : null,
-      // Redact before truncating, or a key cut at the 200-char boundary would
-      // survive as a fragment. The slice is wider than the 200 kept for the
-      // same reason recentText's is (see above), and it bounds the redact.
+      // Redact before truncating, or a key cut at the boundary can survive.
       prompt: prompt
-        ? truncate(redact(prompt.replace(/\s+/g, ' ').slice(0, 400)), 200)
+        ? truncate(redact(prompt.replace(/\s+/g, ' ')), 200)
         : null,
     };
-    writeFileSync(inflightPath(), JSON.stringify(body) + '\n', 'utf8');
+    writeFileSync(inflightPath(), JSON.stringify(redactData(body)) + '\n', 'utf8');
   } catch {
     // Visibility is a convenience: never let it fail a run.
   }
@@ -162,13 +159,21 @@ export function summarizeUpdate(update, state, opts) {
   if (kind === 'agent_message_chunk' && update.content?.type === 'text') {
     const text = update.content.text ?? '';
     state.text += text;
-    if (opts.probe) process.stderr.write(text);
-    else if (!opts.json && opts.stream) process.stdout.write(text);
+    if (!opts.probe && !opts.json && opts.stream) {
+      state.outputStream ??= createRedactedStream((safe) => process.stdout.write(safe));
+      state.outputStream.write(text);
+    }
     return;
   }
   if (kind === 'agent_thought_chunk' && opts.verbose) {
     const text = update.content?.text ?? '';
-    if (text) process.stderr.write(`[thought] ${text.trimEnd()}\n`);
+    if (text) {
+      if (!state.thoughtStream) {
+        process.stderr.write('[thought] ');
+        state.thoughtStream = createRedactedStream((safe) => process.stderr.write(safe));
+      }
+      state.thoughtStream.write(text);
+    }
     return;
   }
   if (kind === 'tool_call' || kind === 'tool_call_update') {
@@ -180,7 +185,7 @@ export function summarizeUpdate(update, state, opts) {
     };
     state.tools.set(update.toolCallId, tool);
     if (opts.verbose) {
-      process.stderr.write(`[tool] ${update.toolCallId}: ${tool.title} (${tool.status})\n`);
+      process.stderr.write(redact(`[tool] ${update.toolCallId}: ${tool.title} (${tool.status})`) + '\n');
     }
     return;
   }
@@ -197,6 +202,14 @@ export function summarizeUpdate(update, state, opts) {
     return;
   }
   if (opts.verbose && kind) {
-    process.stderr.write(`[update] ${kind}\n`);
+    process.stderr.write(redact(`[update] ${kind}`) + '\n');
+  }
+}
+
+export function flushUpdateStreams(state) {
+  state.outputStream?.end(state.text);
+  if (state.thoughtStream) {
+    state.thoughtStream.end();
+    process.stderr.write('\n');
   }
 }

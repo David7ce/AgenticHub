@@ -41,7 +41,7 @@ export function foreignOwner(session, selfPid = process.pid) {
 }
 
 function clean(text) {
-  return redact(String(text ?? '').slice(0, MAX_TEXT));
+  return redact(String(text ?? '')).slice(0, MAX_TEXT);
 }
 
 // queued/dropped entries are prompt strings, or { prompt, ...options } objects

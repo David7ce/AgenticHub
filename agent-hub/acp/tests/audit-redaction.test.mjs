@@ -88,6 +88,7 @@ test('a turn keeps the key out of --json, the audit line, tool titles and the sa
   for (const event of json.events) {
     assertNoKeyFragment(event.content?.text, '--json event text');
     assertNoKeyFragment(event.title, '--json event title');
+    assert.doesNotMatch(JSON.stringify(event), /K{10}/, 'nested event data is redacted');
   }
 
   // The audit line.
@@ -136,6 +137,74 @@ test('text chunks stay out of --json events, so a split key cannot survive', () 
     !json.events.some((event) => event?.sessionUpdate === 'agent_thought_chunk'),
     'thought chunks stay out of events too',
   );
+});
+
+test('streamed answer and verbose adapter stderr redact keys split across chunks', () => {
+  const box = sandbox();
+  const result = spawnSync(process.execPath, [
+    hub, '--agent', 'fake', '--prompt', 'SLEEP:100', '--permission', 'allow-all',
+    '--cwd', box.cwd, '--registry', box.registry, '--verbose', '--no-save',
+  ], {
+    encoding: 'utf8', env: { ...box.env, FAKE_TOOL_KEY: '', FAKE_SPLIT_TOKEN: '1', FAKE_SPLIT_STDERR: '1' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /\[redacted\]/);
+  assert.match(result.stderr, /diagnostic \[redacted\]/);
+  assert.doesNotMatch(result.stdout + result.stderr, /Q{10}|R{10}/);
+});
+
+test('verbose permission diagnostics redact their titles', () => {
+  const box = sandbox();
+  const result = spawnSync(process.execPath, [
+    hub, '--agent', 'fake', '--prompt', 'ping', '--permission', 'allow-all',
+    '--cwd', box.cwd, '--registry', box.registry, '--verbose', '--json', '--no-save',
+  ], {
+    encoding: 'utf8', env: { ...box.env, FAKE_TOOL_KEY: '', FAKE_PERMISSION: 'double' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /\[permission\]/);
+  assert.match(result.stderr, /\[redacted\]/);
+  assert.doesNotMatch(result.stderr, /a{10}/);
+});
+
+test('verbose adapter stderr redacts a Bearer value split by a newline', () => {
+  const box = sandbox();
+  const result = spawnSync(process.execPath, [
+    hub, '--agent', 'fake', '--prompt', 'SLEEP:100', '--permission', 'allow-all',
+    '--cwd', box.cwd, '--registry', box.registry, '--verbose', '--json', '--no-save',
+  ], {
+    encoding: 'utf8', env: { ...box.env, FAKE_TOOL_KEY: '', FAKE_SPLIT_STDERR_BEARER: '1' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /diagnostic \[redacted\]/);
+  assert.doesNotMatch(result.stderr, /Q{10}/);
+});
+
+test('non-protocol output is redacted before its diagnostic is truncated', () => {
+  const box = sandbox();
+  const result = spawnSync(process.execPath, [
+    hub, '--agent', 'fake', '--prompt', 'ping', '--permission', 'allow-all',
+    '--cwd', box.cwd, '--registry', box.registry, '--json', '--no-save',
+  ], {
+    encoding: 'utf8', env: { ...box.env, FAKE_TOOL_KEY: '', FAKE_BAD_PROTOCOL: '1' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /Q{7}/);
+  const record = lastRecord(box.dir);
+  assert.doesNotMatch(JSON.stringify(record.protocolWarnings), /Q{7}/);
+});
+
+test('non-protocol diagnostics redact a Bearer value split by a newline', () => {
+  const box = sandbox();
+  const result = spawnSync(process.execPath, [
+    hub, '--agent', 'fake', '--prompt', 'ping', '--permission', 'allow-all',
+    '--cwd', box.cwd, '--registry', box.registry, '--json', '--no-save',
+  ], {
+    encoding: 'utf8', env: { ...box.env, FAKE_TOOL_KEY: '', FAKE_BAD_PROTOCOL_BEARER: '1' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /Q{10}/);
+  assert.doesNotMatch(JSON.stringify(lastRecord(box.dir).protocolWarnings), /Q{10}/);
 });
 
 test('a rejected over-long prompt keeps the key out of its audit line', () => {

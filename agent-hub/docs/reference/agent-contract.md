@@ -80,6 +80,10 @@ the current chat transcript.
    credential inside a process and pass it on; never print it. The pre-commit hook
    scans staged files for key shapes (`tools/secret-scan.mjs`) before the tests;
    `--history` audits what is already committed (the next commit cannot fix it).
+   Runtime redaction covers known token shapes and `.env` paths, not every possible
+   secret. Live output buffers incomplete tokens so a key split across chunks is
+   not printed early; an oversized token is omitted in the live view and the full
+   redacted answer is printed after the turn. Historic records are not rewritten.
 2. **Escalate on scope or consequence**, not on perceived difficulty (the bench showed
    difficulty predicts nothing): a change spanning untested modules, or anything touching
    credentials, permissions, money or a public API.

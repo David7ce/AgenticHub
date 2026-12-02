@@ -14,6 +14,22 @@ import { join } from 'node:path';
 
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n');
 
+if (process.env.FAKE_SPLIT_STDERR === '1') {
+  const key = 's' + 'k-' + 'Q'.repeat(24);
+  process.stderr.write('diagnostic ' + key.slice(0, 15));
+  setTimeout(() => process.stderr.write(key.slice(15) + '\n'), 20);
+}
+if (process.env.FAKE_SPLIT_STDERR_BEARER === '1') {
+  process.stderr.write('diagnostic Bearer\n');
+  setTimeout(() => process.stderr.write('Q'.repeat(24) + ' done\n'), 20);
+}
+if (process.env.FAKE_BAD_PROTOCOL === '1') {
+  process.stdout.write('x'.repeat(490) + ' ' + 's' + 'k-' + 'Q'.repeat(24) + '\n');
+}
+if (process.env.FAKE_BAD_PROTOCOL_BEARER === '1') {
+  process.stdout.write('diagnostic Bearer\n' + 'Q'.repeat(24) + '\n');
+}
+
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
 
 // A turn that is deliberately still open, so the cancel path can be tested:
@@ -216,6 +232,7 @@ rl.on('line', (line) => {
               sessionUpdate: 'tool_call',
               toolCallId: 'tc-key-1',
               title: `Run curl with ${'s' + 'k-' + 'K'.repeat(24)}`,
+              rawInput: { nested: [`token ${'s' + 'k-' + 'K'.repeat(24)}`] },
               kind: 'execute',
               status: 'completed',
             },

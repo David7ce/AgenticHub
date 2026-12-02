@@ -47,6 +47,14 @@ test('toRecord redacts secrets, truncates, and tolerates missing fields', () => 
   assert.equal(eventRecord('prompt', { text: `key ${token}` }, NOW).text.includes(token), false);
 });
 
+test('a key crossing the record boundary is redacted before truncation', () => {
+  const token = 's' + 'k-' + 'Q'.repeat(40);
+  const prompt = ' '.repeat(3990) + token;
+  const title = ' '.repeat(290) + token;
+  assert.doesNotMatch(eventRecord('prompt', { text: prompt }, NOW).text, /Q{7}/);
+  assert.doesNotMatch(toRecord({ sessionUpdate: 'tool_call', title }, NOW).title, /Q{7}/);
+});
+
 test('appendTranscript and readTranscript round-trip, merging adjacent text', (t) => {
   const dir = join(tmp(t), 'nested');
   appendTranscript(dir, 's1', eventRecord('prompt', { text: 'q' }, NOW));
@@ -155,6 +163,17 @@ test('writeInflight leaves no fragment of a secret that straddles the 600-char b
   const body = JSON.parse(readFileSync(join(INFLIGHT_DIR, `${process.pid}.json`), 'utf8'));
   assert.ok(body.recentText.length <= 600);
   assert.doesNotMatch(body.recentText, /23456789|api03/);
+});
+
+test('writeInflight does not expose a token whose prefix is outside the tail window', async (t) => {
+  process.env.AGENT_HUB_INFLIGHT = tmp(t);
+  const { writeInflight, clearInflight } = await import('../run-record.mjs');
+  const { INFLIGHT_DIR } = await import('../hub-env.mjs');
+  t.after(() => clearInflight());
+  const token = 's' + 'k-' + 'Q'.repeat(5000);
+  writeInflight({ agent: { name: 'claude' }, cwd: '/w', started: NOW, state: { tools: new Map(), text: token } });
+  const body = JSON.parse(readFileSync(join(INFLIGHT_DIR, `${process.pid}.json`), 'utf8'));
+  assert.doesNotMatch(body.recentText, /Q{10}/);
 });
 
 test('writeInflight redacts the prompt before truncating it to 200 characters', async (t) => {

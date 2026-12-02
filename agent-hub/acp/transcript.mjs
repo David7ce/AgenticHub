@@ -3,10 +3,8 @@
 // Records are redacted at write time, so a key the agent echoes never reaches
 // disk. A turn's text is written as a whole when the turn ends, so a key split
 // across streamed chunks cannot slip through. Legacy transcripts, written one
-// text record per chunk, are redacted once after merging on read. Strings are
-// truncated BEFORE redaction: redact() is slow on very long inputs and throws
-// on non-strings. The turn text emitted at stop is the one exception: it is
-// redacted whole and linearly, and only then sliced to the per-record cap.
+// text record per chunk, are redacted once after merging on read. Redact before
+// truncating so a credential crossing the limit cannot leave a partial value.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +13,7 @@ import { redact } from './redact.mjs';
 const MAX_TITLE_CHARS = 300;
 export const MAX_TEXT_CHARS = 4000;
 
-const clean = (value, max) => redact(String(value ?? '').slice(0, max));
+const clean = (value, max) => redact(String(value ?? '')).slice(0, max);
 
 export function transcriptPath(dir, acpSessionId) {
   return join(dir, `${String(acpSessionId).replace(/[^A-Za-z0-9._-]/g, '_')}.jsonl`);
@@ -43,7 +41,7 @@ export function toRecord(update, now) {
   }
 }
 
-/** Build a prompt/permission/stop record with the same truncate-then-redact rules. */
+/** Build a prompt/permission/stop record with the same redact-then-truncate rules. */
 export function eventRecord(kind, fields, now) {
   const out = { t: now, kind };
   for (const [key, value] of Object.entries(fields)) {

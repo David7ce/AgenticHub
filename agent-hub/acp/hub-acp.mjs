@@ -18,7 +18,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { appendTranscript, eventRecord, MAX_TEXT_CHARS, toRecord } from './transcript.mjs';
-import { redact } from './redact.mjs';
+import { redact, redactData } from './redact.mjs';
 
 import {
   AcpClient,
@@ -43,7 +43,7 @@ import {
   checkMcpCapabilities, listAgents, loadMcpServers, loadRegistry, resolveAgent,
 } from './registry.mjs';
 import {
-  clearInflight, nowIso, stamp, summarizeUpdate, truncate, writeInflight, writeLog, writeSalvage,
+  clearInflight, flushUpdateStreams, nowIso, stamp, summarizeUpdate, truncate, writeInflight, writeLog, writeSalvage,
 } from './run-record.mjs';
 
 function testConsent(agentName, request = null) {
@@ -53,16 +53,9 @@ function testConsent(agentName, request = null) {
 // The --json events stream is a protocol/debug trace, not a second copy of the
 // answer: text chunks are kept out of it (the whole answer is in `text`, and a
 // per-update pass cannot see a key split across two chunks). What remains is
-// still redacted here -- a shallow copy keeps ids, kinds, statuses and numbers.
+// still redacted here, including nested fields sent by an adapter.
 function redactUpdate(update) {
-  if (!update || typeof update !== 'object') return update;
-  if (
-    (update.sessionUpdate === 'tool_call' || update.sessionUpdate === 'tool_call_update') &&
-    typeof update.title === 'string'
-  ) {
-    return { ...update, title: redact(update.title) };
-  }
-  return update;
+  return redactData(update);
 }
 
 async function main() {
@@ -440,15 +433,18 @@ async function main() {
   const permissionHandler = makePermissionHandler(opts.permission, (decision) => {
     // The audit line and the transcript both carry this: keep the agent's
     // command line from putting a credential there.
-    const safe = { ...decision, title: redact(String(decision.title ?? '')).slice(0, 300) };
+    const safe = Object.fromEntries(Object.entries(decision).map(([key, value]) => [
+      key, typeof value === 'string' ? redact(value) : value,
+    ]));
+    safe.title = String(safe.title ?? '').slice(0, 300);
     state.permissions.push(safe);
     emit(eventRecord('permission', {
       title: safe.title, toolKind: safe.kind, decision: safe.decision,
     }, nowIso()));
     if (opts.verbose) {
       process.stderr.write(
-        `[permission] ${decision.decision} (${decision.policy}): ${decision.title}` +
-          ` [${decision.kind}]${decision.optionId ? ` -> ${decision.optionId}` : ''}\n`,
+        `[permission] ${decision.decision} (${decision.policy}): ${safe.title}` +
+          ` [${redact(String(decision.kind ?? ''))}]${decision.optionId ? ` -> ${redact(String(decision.optionId))}` : ''}\n`,
       );
     }
   }, { hold: opts.permission === 'ask' ? holdPermission : null, treeRoot: nativeCwd });
@@ -637,15 +633,15 @@ async function main() {
     const init = await client.initialize();
     if (opts.verbose) {
       process.stderr.write(
-        `[acp] ${agent.label}: protocol v${init.protocolVersion}` +
-          `, agent=${init.agentInfo?.name ?? '?'} v${init.agentInfo?.version ?? '?'}\n`,
+        redact(`[acp] ${agent.label}: protocol v${init.protocolVersion}` +
+          `, agent=${init.agentInfo?.name ?? '?'} v${init.agentInfo?.version ?? '?'}\n`),
       );
     }
 
     if (opts.auth) await client.authenticate(opts.auth);
     else if (client.authMethods.length && opts.verbose) {
       process.stderr.write(
-        `[acp] agent advertises auth methods: ${client.authMethods.map((m) => m.id ?? m.type).join(', ')}\n`,
+        redact(`[acp] agent advertises auth methods: ${client.authMethods.map((m) => m.id ?? m.type).join(', ')}\n`),
       );
     }
 
@@ -701,7 +697,7 @@ async function main() {
     if (attendedMode && !explicitMode) defaultConfigs.push(`mode=${attendedMode}`);
     else if (continuing && previousMode && !explicitMode) {
       defaultConfigs.push(`mode=${previousMode}`);
-      process.stderr.write(`[acp] restoring last requested mode: ${previousMode}\n`);
+      process.stderr.write(redact(`[acp] restoring last requested mode: ${previousMode}\n`));
     }
     const configs = [...defaultConfigs, ...opts.configs];
     state.requestedMode = configs.filter((change) => change.startsWith('mode=')).at(-1)?.slice(5) ?? null;
@@ -716,15 +712,15 @@ async function main() {
       if (configId === 'mode' || Array.isArray(response?.configOptions)) {
         state.reportedMode = response?.configOptions?.find((option) => option.id === 'mode')?.currentValue ?? null;
       }
-      if (opts.verbose) process.stderr.write(`[acp] config ${configId} = ${value}\n`);
+      if (opts.verbose) process.stderr.write(`[acp] config ${redact(String(configId))} = ${redact(String(value))}\n`);
     }
     if (state.requestedMode && state.reportedMode !== state.requestedMode) {
       throw new Error(`requested mode ${state.requestedMode} not confirmed by agent (reported: ${state.reportedMode ?? 'unknown'})`);
     }
     if (state.requestedMode) {
-      process.stderr.write(`[acp] requested mode: ${state.requestedMode}; agent reported: ${state.reportedMode} (not a sandbox)\n`);
+      process.stderr.write(redact(`[acp] requested mode: ${state.requestedMode}; agent reported: ${state.reportedMode} (not a sandbox)\n`));
     } else if (continuing) {
-      process.stderr.write(`[acp] no mode requested; agent reported: ${state.reportedMode ?? 'unknown'} (not a sandbox)\n`);
+      process.stderr.write(redact(`[acp] no mode requested; agent reported: ${state.reportedMode ?? 'unknown'} (not a sandbox)\n`));
     }
     // What the agent says it is running beats what we asked for; the ask is the
     // fallback for agents that do not report config options.
@@ -744,8 +740,8 @@ async function main() {
     if (opts.verbose && client.configOptions.length) {
       for (const option of client.configOptions) {
         process.stderr.write(
-          `[acp] option ${option.id} = ${option.currentValue}` +
-            (option.category ? ` (${option.category})` : '') + '\n',
+          `[acp] option ${redact(String(option.id))} = ${redact(String(option.currentValue))}` +
+            (option.category ? ` (${redact(String(option.category))})` : '') + '\n',
         );
       }
     }
@@ -783,7 +779,7 @@ async function main() {
         modeSource: state.modeSource,
         reportedMode: state.reportedMode,
       };
-      process.stdout.write(JSON.stringify(info, null, 2) + '\n');
+      process.stdout.write(JSON.stringify(redactData(info), null, 2) + '\n');
       return 0;
     }
 
@@ -889,6 +885,10 @@ async function main() {
       graceMs: cancel && !cancel.ack ? 5000 : 1500,
       terminateDescendants: Boolean(cancel || stopRequested || state.modeChanged || turnExpired || state.budgetExceeded || state.contextExceeded),
     });
+    flushUpdateStreams(state);
+    // Probe output is diagnostic stderr; emit it once so unrelated status
+    // messages cannot split a buffered word or credential across the line.
+    if (opts.probe && state.text.trim()) process.stderr.write(redact(state.text) + '\n');
     clearInflight();
     if (lockAcquired && cancel?.ack === false) {
       lockRetained = true;
@@ -917,7 +917,7 @@ async function main() {
       status = 'failed';
       exitCode = 1;
       failure = new Error(`read-only guarantee violated: ${violations.map((tool) => `${tool.kind} ${tool.title}`).join('; ')}`);
-      process.stderr.write(`[acp] ${agent.name} ${failure.message}\n`);
+      process.stderr.write(redact(`[acp] ${agent.name} ${failure.message}\n`));
     }
   }
 
@@ -1025,7 +1025,7 @@ async function main() {
   if (opts.json) {
     process.stdout.write(
       JSON.stringify(
-        {
+        redactData({
           ok: status === 'ok',
           status,
           agent: agent.name,
@@ -1061,7 +1061,7 @@ async function main() {
           salvage,
           savedTo,
           events: state.events,
-        },
+        }),
         null,
         2,
       ) + '\n',
@@ -1069,11 +1069,11 @@ async function main() {
   } else {
     if (state.text && opts.stream) process.stdout.write('\n');
     process.stderr.write(
-      `[acp] ${agent.name} · ${(durationMs / 1000).toFixed(1)}s · ${status}` +
+      redact(`[acp] ${agent.name} · ${(durationMs / 1000).toFixed(1)}s · ${status}` +
         (stopReason ? ` · ${stopReason}` : '') +
         (cost ? ` · $${Number(cost.amount).toFixed(4)}` : '') +
-        (failure ? `\n[acp] error: ${failure.message}` : '') +
-        '\n',
+        (failure ? `\n[acp] error: ${redact(String(failure.message))}` : '') +
+        '\n'),
     );
   }
 
@@ -1092,6 +1092,6 @@ main()
     process.exitCode = code;
   })
   .catch((err) => {
-    process.stderr.write(`[acp] fatal: ${err?.stack ?? err}\n`);
+    process.stderr.write(redact(`[acp] fatal: ${err?.stack ?? err}\n`));
     process.exitCode = 1;
   });

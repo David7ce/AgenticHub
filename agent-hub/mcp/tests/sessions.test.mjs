@@ -107,6 +107,9 @@ test('stored prompt text is redacted and truncated', (t) => {
   const reg = createSessionRegistry({ path: tmp(t) });
   const s = reg.upsert('a', { agent: 'claude', cwd: '/w', queued: ['x'.repeat(5000)] });
   assert.ok(s.queued[0].length <= 4000 + 50);
+  const key = 's' + 'k-' + 'Q'.repeat(40);
+  const boundary = reg.upsert('a', { queued: [' '.repeat(3990) + key] });
+  assert.doesNotMatch(boundary.queued[0], /Q{7}/);
 });
 
 test('two registries on one file lose nothing', (t) => {

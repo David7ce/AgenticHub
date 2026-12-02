@@ -18,8 +18,10 @@
 // keep using their own file/tool access; the hub does not proxy it yet.
 
 import { createInterface } from 'node:readline';
+import { StringDecoder } from 'node:string_decoder';
 import { isInside } from './consent.mjs';
 import { killTree, spawnAgentProcess } from './process-utils.mjs';
+import { createRedactedStream, redact, redactTail } from './redact.mjs';
 
 export const ACP_PROTOCOL_VERSION = 1;
 export const CLIENT_INFO = {
@@ -53,6 +55,7 @@ export class AcpClient {
   #exitInfo = null;
   #exitWaiters = [];
   #turn = null; // { ended: Promise } for the prompt in flight, for cancelAndWait
+  #warningStream = null;
 
   constructor({
     command,
@@ -77,6 +80,10 @@ export class AcpClient {
     this.requestTimeoutMs = requestTimeoutMs;
     this.stderrTail = [];
     this.protocolWarnings = [];
+    this.#warningStream = createRedactedStream((safe) => {
+      const text = safe.trim();
+      if (text && this.protocolWarnings.length < 20) this.protocolWarnings.push(text.slice(0, 500));
+    });
     this.agentCapabilities = {};
     this.agentInfo = null;
     this.authMethods = [];
@@ -106,19 +113,50 @@ export class AcpClient {
     this.#rl = createInterface({ input: this.#child.stdout, crlfDelay: Infinity });
     this.#rl.on('line', (line) => this.#handleLine(line));
 
-    this.#child.stderr.on('data', (chunk) => {
-      for (const line of chunk.toString('utf8').split('\n')) {
-        if (!line.trim()) continue;
-        if (this.stderrTail.length >= 40) this.stderrTail.shift();
-        this.stderrTail.push(line);
-        this.onStderr(line);
+    // Buffer complete stderr lines before redaction so a secret split across
+    // stream chunks cannot reach verbose output or the error tail. Omit an
+    // oversized line rather than retain an unbounded or partially cut token.
+    const decoder = new StringDecoder('utf8');
+    const maxStderrLine = 16 * 1024;
+    let pendingStderr = '';
+    let droppingStderr = false;
+    const emitStderr = (line) => {
+      const safe = redactTail(line, { scan: maxStderrLine, limit: maxStderrLine });
+      if (!safe.trim()) return;
+      if (this.stderrTail.length >= 40) this.stderrTail.shift();
+      this.stderrTail.push(safe);
+      this.onStderr(safe);
+    };
+    const consumeStderr = (text, final = false) => {
+      const parts = text.split('\n');
+      for (let i = 0; i < parts.length; i++) {
+        if (!droppingStderr) {
+          if (pendingStderr.length + parts[i].length > maxStderrLine) {
+            pendingStderr = '';
+            droppingStderr = true;
+          } else pendingStderr += parts[i];
+        }
+        if (i < parts.length - 1 || final) {
+          emitStderr(droppingStderr ? '[stderr line omitted: too long]' : pendingStderr);
+          pendingStderr = '';
+          droppingStderr = false;
+        }
       }
+    };
+    // Redact before splitting into lines: a Bearer prefix and its token may
+    // be separated by a newline as well as by arbitrary stream chunks.
+    const stderrStream = createRedactedStream((safe) => consumeStderr(safe));
+    this.#child.stderr.on('data', (chunk) => stderrStream.write(decoder.write(chunk)));
+    this.#child.stderr.on('end', () => {
+      stderrStream.write(decoder.end());
+      stderrStream.end();
+      consumeStderr('', true);
     });
 
     this.#child.stdin.on('error', (err) => {
       // EPIPE after the agent exits is expected; anything else is worth
       // surfacing through the same tail as its stderr.
-      if (err.code !== 'EPIPE') this.stderrTail.push(`stdin: ${err.message}`);
+      if (err.code !== 'EPIPE') this.stderrTail.push(redact(`stdin: ${err.message}`));
     });
 
     return this;
@@ -345,9 +383,7 @@ export class AcpClient {
     } catch {
       // Agents MUST NOT write non-ACP text to stdout. Keep the line for
       // diagnostics instead of throwing it away silently.
-      if (this.protocolWarnings.length < 20) {
-        this.protocolWarnings.push(text.slice(0, 500));
-      }
+      this.#warningStream.write(text + '\n');
       return;
     }
 
@@ -419,6 +455,7 @@ export class AcpClient {
   #finish(info) {
     this.#exitInfo = info;
     this.#rl?.close();
+    this.#warningStream.end();
     const suffix = this.stderrTail.length
       ? `\nagent stderr (tail):\n${this.stderrTail.join('\n')}`
       : '';
