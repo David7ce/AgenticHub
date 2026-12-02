@@ -71,6 +71,9 @@ Existing lists are preserved. The hub cannot verify billing equivalence; the
 owner must review the list before enabling automatic retries.
 Initial router selection is a separate policy and does not prove which account
 or funding source an agent uses; it still needs an account-specific review.
+The router explanation now shows the registry's requested default model instead
+of a potentially different catalog recommendation; absent a configured default,
+it reports an unknown model. The adapter's eventual selection can still differ.
 
 ## Remaining verification
 

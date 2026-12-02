@@ -235,12 +235,16 @@ test('readAgentEntry tolerates a missing or broken registry', () => {
 });
 
 test('decideRoute recommends a review topology without launching it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'route-model-'));
+  const registryPath = join(dir, 'agents.json');
+  writeFileSync(registryPath, JSON.stringify({ agents: { opencode: { defaultConfig: { model: 'opencode-go/deepseek-v4.1-flash' } } } }));
   const route = decideRoute('revisa este diff de un módulo', { health: false, catalog: { models: [
     { id: 'opencode-go/deepseek-v4.1-flash', agent: 'opencode', tier: 'default', enabled: true },
-  ] } });
+  ] }, registryPath });
   assert.equal(route.agent, 'opencode');
   assert.equal(route.model, 'opencode-go/deepseek-v4.1-flash');
   assert.equal(route.topology, 'review');
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('decideRoute stops escalation once the daily ceiling is spent', () => {
@@ -266,7 +270,10 @@ test('the shipped catalog matches the registered workers', async () => {
   }
 });
 
-test('frontier models are never an automatic pick, even when enabled', () => {
+test('route reports the registry model rather than a different catalog recommendation', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'route-model-'));
+  const registryPath = join(dir, 'agents.json');
+  writeFileSync(registryPath, JSON.stringify({ agents: { codex: { defaultConfig: { model: 'configured' } } } }));
   const catalog = {
     providers: {},
     models: [
@@ -275,13 +282,12 @@ test('frontier models are never an automatic pick, even when enabled', () => {
       { id: 'terra', agent: 'codex', tier: 'default', enabled: true },
     ],
   };
-  const route = decideRoute('hola', { force: 'codex', catalog });
-  assert.equal(route.model, 'terra', 'default beats strong; frontier is skipped');
-  const onlyFrontier = decideRoute('hola', {
-    force: 'codex',
-    catalog: { providers: {}, models: [{ id: 'astra', agent: 'codex', tier: 'frontier', enabled: true }] },
-  });
-  assert.equal(onlyFrontier.model, null);
+  const route = decideRoute('hola', { force: 'codex', catalog, registryPath });
+  assert.equal(route.model, 'configured');
+  assert.equal(route.tier, null);
+  writeFileSync(registryPath, JSON.stringify({ agents: { codex: {} } }));
+  assert.equal(decideRoute('hola', { force: 'codex', catalog, registryPath }).model, null);
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('the shipped registry puts the Go-plan DeepSeek first and only falls back inside the Go plan', async () => {

@@ -138,15 +138,6 @@ export function readCatalog(path = MODELS_PATH) {
   try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return { providers: {}, models: [] }; }
 }
 
-function modelFor(catalog, agent) {
-  // `frontier` (Astra, Opus) is never an automatic pick, even if someone
-  // flips it to enabled: it is reached only through an explicit --model.
-  const models = (catalog?.models ?? []).filter((m) => m.enabled && m.agent === agent && m.tier !== 'frontier');
-  const order = { default: 0, strong: 0.5, review: 1, light: 1.5, fallback: 2, capacity: 3, 'free-text': 4 };
-  models.sort((a, b) => (order[a.tier] ?? 9) - (order[b.tier] ?? 9));
-  return models[0] ?? null;
-}
-
 /**
  * Advisory route: which worker, which model, which topology, and why.
  * It never launches anything; `--explain` prints it and the caller decides.
@@ -177,17 +168,18 @@ export function decideRoute(prompt, {
     }
   }
 
-  const model = modelFor(catalogData, agent);
+  // Dispatch uses the registry default, not the catalog's preferred entry.
+  // If no default is configured, the adapter chooses and the model is unknown.
+  const entry = readAgentEntry(registryPath, agent);
+  const modelId = typeof entry?.defaultConfig?.model === 'string' ? entry.defaultConfig.model : null;
+  const model = (catalogData?.models ?? []).find((item) => item.agent === agent && item.id === modelId);
   const wantsReview = review || /\b(review|revisa|revisión|cross-?check|second opinion)\b/i.test(String(prompt ?? ''));
   const topology = wantsReview && agent === CHEAP_AGENT ? 'review' : 'solo';
-  const fallbacks = automaticModelChain(readAgentEntry(
-    registryPath,
-    agent,
-  )).slice(1);
+  const fallbacks = automaticModelChain(entry).slice(1);
 
   return {
     agent,
-    model: model?.id ?? null,
+    model: modelId,
     tier: model?.tier ?? null,
     topology,
     reason,

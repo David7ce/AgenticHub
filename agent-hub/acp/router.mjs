@@ -158,6 +158,14 @@ function main() {
   const decision = decideRoute(prompt, {
     stats, costCeiling, dailyCeiling, health, force, review, registryPath,
   });
+  // An explicit model overrides the registry default on the actual dispatch.
+  const modelFlag = passthrough.indexOf('--model');
+  const modelConfig = passthrough.find((arg) => arg.startsWith('model='));
+  if (modelFlag !== -1 || modelConfig) {
+    decision.model = modelFlag !== -1 ? (passthrough[modelFlag + 1] ?? null) : modelConfig.slice('model='.length);
+    decision.tier = null;
+    decision.fallbacks = [];
+  }
 
   if (explain) {
     if (jsonOut) {

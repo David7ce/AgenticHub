@@ -111,4 +111,8 @@ test('router explanations use the explicit registry instead of the environment f
   const route=JSON.parse(result.stdout);
   assert.ok(route.fallbacks.includes('explicit/model'));
   assert.equal(route.fallbacks.includes('environment/model'),false);
+  assert.equal(route.model,'default/model');
+  const overridden=spawnSync(process.execPath,['acp/router.mjs','--prompt','hello','--force','opencode','--no-health','--explain','--json','--registry',alternate,'--model','chosen/model'],{cwd:repo,env,encoding:'utf8'});
+  assert.equal(overridden.status,0,overridden.stderr);
+  assert.equal(JSON.parse(overridden.stdout).model,'chosen/model');
 });
