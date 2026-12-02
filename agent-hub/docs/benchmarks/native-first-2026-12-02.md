@@ -39,6 +39,11 @@ review, not a head-to-head performance benchmark. No live model call was made.
   Codex 0.172.0. The local registry uses native OpenCode and npx adapter
   entries for Claude and Codex. None of its agent entries currently opts in
   to automatic fallbacks. Only non-secret indicators were inspected.
+- Five serial process launches on this Windows host, measured by a parent Node
+  process with stdout and stderr discarded: `node --version` 26–30 ms,
+  `node agent-hub/hub.mjs --help` 67–86 ms, and a no-health router `--explain`
+  call 71–95 ms. Each exited 0. These are warm sequential samples, not agent
+  startup, a CPU/RAM benchmark, or a before/after comparison.
 
 ## Change
 
