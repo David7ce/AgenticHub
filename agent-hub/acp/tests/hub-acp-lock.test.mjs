@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { acquireTreeLock } from '../tree-lock.mjs';
+import { acquireTreeLock, lockPathFor } from '../tree-lock.mjs';
 // Spawned hub-acp runs write transcripts under the results dir: keep them out of the real one.
 process.env.AGENT_HUB_RESULTS = mkdtempSync(join(tmpdir(), 'hub-results-'));
 
@@ -92,6 +92,18 @@ test('a stale lock remains in place and cannot be bypassed by the concurrent-wri
   assert.equal(json.status, 'rejected');
   assert.match(stderr, /possibly stale tree lock/);
   assert.equal(JSON.parse(readFileSync(claim.path, 'utf8')).agent, 'old');
+});
+
+test('an unreadable lock cannot be bypassed by the concurrent-write flag', () => {
+  const paths = sandbox();
+  mkdirSync(paths.locks, { recursive: true });
+  const file = lockPathFor(paths.locks, resolve(paths.cwd));
+  writeFileSync(file, '{incomplete');
+  const { status, json, stderr } = runHubAcp(paths, ['--allow-concurrent-write']);
+  assert.equal(status, 1);
+  assert.equal(json.status, 'rejected');
+  assert.match(stderr, /unreadable or changing tree lock/);
+  assert.equal(readFileSync(file, 'utf8'), '{incomplete');
 });
 
 test('allow-reads fails closed before touching the lock', () => {

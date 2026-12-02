@@ -33,7 +33,7 @@ export function lockPathFor(locksDir, cwd) {
 }
 
 function isAlive(pid) {
-  if (!Number.isInteger(pid)) return false;
+  if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, 0);
     return true;
@@ -52,6 +52,18 @@ function readHolder(path) {
   }
 }
 
+function describeConflict(path, now) {
+  const holder = readHolder(path);
+  if (holder) return { ok: false, holder, stale: !isAlive(holder.pid), path };
+  try {
+    return { ok: false, holder: null, stale: now - statSync(path).mtimeMs > STALE_MS, indeterminate: true, path };
+  } catch {
+    // The path can disappear between observation and inspection; reject this
+    // attempt instead of treating an unverified claim as safe to bypass.
+    return { ok: false, holder: null, indeterminate: true, path };
+  }
+}
+
 /**
  * Claim the lock for `cwd`, or report who already holds it.
  * Returns { ok: true, path } on success, { ok: false, holder } otherwise.
@@ -60,17 +72,15 @@ function readHolder(path) {
 export function acquireTreeLock(locksDir, cwd, { agent, pid = process.pid, now = Date.now() } = {}) {
   const path = lockPathFor(locksDir, cwd);
   if (existsSync(path)) {
-    const holder = readHolder(path);
-    const stale = holder ? !isAlive(holder.pid) : now - statSync(path).mtimeMs > STALE_MS;
     // Checking a holder and deleting its path are not atomic. Another caller
     // can replace a stale lock between those operations, so never reap here.
-    return { ok: false, holder, stale, path };
+    return describeConflict(path, now);
   }
   mkdirSync(dirname(path), { recursive: true });
   try {
     writeFileSync(path, JSON.stringify({ agent, pid, cwd, startedAt: now }), { encoding: 'utf8', flag: 'wx' });
   } catch (error) {
-    if (error.code === 'EEXIST') return { ok: false, holder: readHolder(path) };
+    if (error.code === 'EEXIST') return describeConflict(path, now);
     throw error;
   }
   return { ok: true, path };
@@ -81,6 +91,7 @@ export function releaseTreeLock(locksDir, cwd, pid = process.pid) {
   const path = lockPathFor(locksDir, cwd);
   if (!existsSync(path)) return;
   const holder = readHolder(path);
-  if (holder && holder.pid !== pid) return; // staleness already gave it to someone else
+  // An unreadable record is not proof of ownership; retain it for inspection.
+  if (!holder || holder.pid !== pid) return;
   rmSync(path, { force: true });
 }

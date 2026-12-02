@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -123,4 +123,12 @@ test('release only removes the lock if this pid still owns it', () => {
 test('releasing a lock that was never acquired is a no-op', () => {
   const dir = locksDir();
   assert.doesNotThrow(() => releaseTreeLock(dir, '/never-locked', process.pid));
+});
+
+test('release retains a malformed lock because ownership is unknown', () => {
+  const dir = locksDir();
+  const path = lockPathFor(dir, '/repo');
+  writeFileSync(path, '{incomplete');
+  releaseTreeLock(dir, '/repo');
+  assert.equal(readFileSync(path, 'utf8'), '{incomplete');
 });
