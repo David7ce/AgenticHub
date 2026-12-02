@@ -8,7 +8,7 @@ import {
   RECENT_FAILURE_WINDOW_MS,
   STRONG_AGENT,
 } from './router-config.mjs';
-import { modelChain, readAgentEntry } from './router-failover.mjs';
+import { automaticModelChain, readAgentEntry } from './router-failover.mjs';
 
 // Two kinds of signal justify the ~300-400x cost step up, and only two:
 //   - scope: the change reaches further than one edit;
@@ -180,10 +180,10 @@ export function decideRoute(prompt, {
   const model = modelFor(catalogData, agent);
   const wantsReview = review || /\b(review|revisa|revisión|cross-?check|second opinion)\b/i.test(String(prompt ?? ''));
   const topology = wantsReview && agent === CHEAP_AGENT ? 'review' : 'solo';
-  const fallbacks = modelChain(readAgentEntry(
+  const fallbacks = automaticModelChain(readAgentEntry(
     registryPath,
     agent,
-  )).filter((id) => id !== model?.id);
+  )).slice(1);
 
   return {
     agent,

@@ -1,7 +1,8 @@
 # Read-only isolation: candidate design
 
-Status: research only, 2026-11-16. No sandbox has been configured or verified
-for Agent Hub. Restricted ACP dispatches remain blocked.
+Status: OS isolation research, 2026-11-16; OpenCode tool-removal profile added
+2026-11-19 below. No OS sandbox has been configured or verified for Agent Hub.
+Other adapters' restricted ACP dispatches remain blocked.
 
 ## Two different guarantees
 
@@ -61,8 +62,9 @@ outside reads and writes, host services, network and allowed-channel leakage,
 MCP, handles, child processes, failure-before-start, cancellation and resume,
 followed by an independently inspected, specifically authorized real-adapter
 test. Tests are evidence for their scope, not proof against all escapes.
-Until integration and the relevant guarantees are verified, **restricted ACP
-dispatches remain blocked** and Hermes remains disabled. Creating or configuring
+Until integration and the relevant guarantees are verified, restricted ACP
+dispatches remain blocked except for the limited OpenCode profile described below;
+Hermes remains disabled. Creating or configuring
 a VM, installing guest software, changing network or authentication, running a
 real agent, or disposing of retained state needs appropriate owner approval.
 

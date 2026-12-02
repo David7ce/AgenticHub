@@ -26,7 +26,7 @@ function sandbox() {
   });
   writeFileSync(join(dir, 'agents.json'), JSON.stringify({
     agents: {
-      opencode: agent('fake/model-1', { agentFallbacks: ['codex', 'claude'] }),
+      opencode: agent('fake/model-1', { allowAutomaticFallbacks: true, agentFallbacks: ['codex', 'claude'] }),
       codex: agent('fake/paid-model'),
       claude: agent('fake/paid-model'),
     },
@@ -77,6 +77,26 @@ test('--no-failover leaves the quota error alone', () => {
   const result = route(box, 'QUOTA:model-1 please add a unit test', ['--no-failover']);
   assert.notEqual(result.status, 0);
   assert.ok(!result.stdout.includes('[model=fake/paid-model]'));
+});
+
+test('a configured fallback is not used without explicit opt-in', () => {
+  const box = sandbox();
+  const path = join(box.dir, 'agents.json');
+  const registry = JSON.parse(readFileSync(path, 'utf8'));
+  delete registry.agents.opencode.allowAutomaticFallbacks;
+  writeFileSync(path, JSON.stringify(registry));
+  const result = route(box, 'QUOTA:model-1 please add a unit test');
+  assert.notEqual(result.status, 0);
+  const lines = readFileSync(join(box.dir, 'runs.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(lines.map((line) => line.agent), ['opencode']);
+});
+
+test('an explicit model never falls back to another agent', () => {
+  const box = sandbox();
+  const result = route(box, 'QUOTA:model-1 please add a unit test', ['--model', 'fake/model-1']);
+  assert.notEqual(result.status, 0);
+  const lines = readFileSync(join(box.dir, 'runs.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(lines.map((line) => line.agent), ['opencode']);
 });
 
 test('every attempt is audited', () => {

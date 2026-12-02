@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// herdr-layout.mjs — open a Herdr workspace with one pane per agent and a live view.
+// herdr-layout.mjs — open an OpenCode workspace, or an explicit multi-agent layout.
 //
-//   node agent-hub/tools/herdr-layout.mjs               # workspace + OpenCode, Codex, Claude + hubctl live
-//   node agent-hub/tools/herdr-layout.mjs --no-agents   # same panes, plain shells (nothing is started)
+//   node agent-hub/tools/herdr-layout.mjs               # workspace + OpenCode
+//   node agent-hub/tools/herdr-layout.mjs --all         # OpenCode, Codex, Claude + hubctl live
+//   node agent-hub/tools/herdr-layout.mjs --no-agents   # workspace with a plain shell
 //   node agent-hub/tools/herdr-layout.mjs --dry-run     # print the herdr commands, run nothing
 //   node agent-hub/tools/herdr-layout.mjs --cwd D:\repo --label MyRepo
 //
@@ -31,22 +32,24 @@ export const AGENTS = [
 ];
 
 /** The ordered herdr commands for the layout; `ids` maps step names to pane ids once known. */
-export function planLayout({ cwd, label, agents = true }) {
+export function planLayout({ cwd, label, agents = true, all = false }) {
   return [
     { id: 'main', args: ['workspace', 'create', '--label', label, '--cwd', cwd, '--no-focus'], pick: (r) => r.root_pane.pane_id },
+    ...(all ? [
     { id: 'codex', args: (ids) => ['pane', 'split', ids.main, '--direction', 'right', '--ratio', '0.45', '--no-focus'], pick: (r) => r.pane.pane_id },
     { id: 'claude', args: (ids) => ['pane', 'split', ids.codex, '--direction', 'down', '--ratio', '0.5', '--no-focus'], pick: (r) => r.pane.pane_id },
     { id: 'live', args: (ids) => ['pane', 'split', ids.main, '--direction', 'down', '--ratio', '0.8', '--no-focus'], pick: (r) => r.pane.pane_id },
+    ] : []),
     ...(agents
-      ? AGENTS.map((a) => ({
+      ? (all ? AGENTS : AGENTS.slice(0, 1)).map((a) => ({
           id: `start-${a.name}`,
           args: (ids) => ['agent', 'start', a.name, '--kind', a.kind, '--pane', ids[a.name === 'opencode' ? 'main' : a.name]],
         }))
       : []),
-    {
+    ...(all ? [{
       id: 'run-live',
       args: (ids) => ['pane', 'run', ids.live, `node ${join('agent-hub', 'hubctl', 'hubctl.mjs')} live`],
-    },
+    }] : []),
   ];
 }
 
@@ -61,7 +64,7 @@ function main(argv) {
   const value = (name, fallback) => { const i = argv.indexOf(name); return i === -1 ? fallback : argv[i + 1]; };
   const cwd = resolve(value('--cwd', ROOT));
   const label = value('--label', 'AgentHub');
-  const steps = planLayout({ cwd, label, agents: !flag('--no-agents') });
+  const steps = planLayout({ cwd, label, agents: !flag('--no-agents'), all: flag('--all') });
   const ids = {};
   for (const step of steps) {
     const args = typeof step.args === 'function' ? step.args(ids) : step.args;

@@ -24,7 +24,7 @@ import { appendTranscript, readTranscript } from '../../acp/transcript.mjs';
 const REGISTRY_DIR = mkdtempSync(join(tmpdir(), 'mcp-registry-'));
 const REGISTRY = join(REGISTRY_DIR, 'agents.json');
 writeFileSync(REGISTRY, JSON.stringify({ agents: {
-  opencode: { agentFallbacks: ['claude'] },
+  opencode: { allowAutomaticFallbacks: true, agentFallbacks: ['claude'] },
   claude: {},
   codex: {},
 } }));

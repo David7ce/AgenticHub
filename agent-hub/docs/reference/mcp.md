@@ -47,7 +47,8 @@ other MCP clients can register the same stdio server.
 | `search` | Full-text search over the audit log, the working notes and git commit messages (`hubctl search`). `query` plus optional `since`, `source` (`runs`/`notes`/`git`), `limit`. Read-only; it refreshes only its own derived `workspaces-panel/logs/index.db`. | no |
 | `status` | The hub's own health — same snapshot as `hubctl status` (consent/expiry, worktrees, bench vs. baseline, egress, recent runs), plus the background jobs living in this server process. | no |
 
-Restricted dispatches currently fail closed. `fanout` with `allow-all` requires
+Restricted dispatches fail closed except for the native OpenCode tool-removal
+profile, which is not an OS sandbox. `fanout` with `allow-all` requires
 `worktree: true` and a Git repository; each agent must already have a suitable
 consent grant. `permission: "ask"` is write-capable for consent and tree locking,
 but it is a distinct cap below full `allow-all`: a grant limited to `ask` does not
@@ -55,6 +56,11 @@ admit `allow-all`. Only `ask_agent` with `background: true` accepts it —
 `fanout` and a foreground `route` refuse it. Worktrees and the retained synthesis
 working directory are not sandboxes and do not prevent access outside those
 directories.
+Automatic model and agent quota fallbacks are disabled unless the source agent's
+local registry entry explicitly sets `allowAutomaticFallbacks: true`; agent
+fallbacks must also be listed in `agentFallbacks`. Before
+enabling it, review every configured fallback and its funding source; the hub
+does not verify billing equivalence. Each attempt still needs its own grant.
 Live mode information comes from the agent's latest report and can be unknown
 or pending; it is not proof of effective permissions or OS isolation. A running
 `job_result` shows the same status details.

@@ -14,15 +14,13 @@ across repositories: serialize mouse, keyboard and focus operations.
 
 ## Consent and audit — the contract
 
-**Current safety limitation:** live tests showed Claude, Codex and OpenCode can
-write without sending an ACP permission request, even under `allow-reads`. The
-hub therefore rejects all `deny` and `allow-reads` dispatches before startup.
-Only `allow-all` can run within an existing grant; it is write-capable, and
-neither that grant nor a cwd is an OS sandbox. Other adapters are not assumed
-safe. This is a temporary fail-closed mitigation, not read-only support.
-`hubctl doctor` warns about this limitation and reports a failure for an enabled,
-acknowledged grant capped at `deny` or `allow-reads`, because no dispatch can
-currently satisfy it. Do not widen a grant to clear the diagnostic.
+**Current safety limitation:** live tests showed agents can write without sending
+an ACP permission request, even under `allow-reads`. Restricted dispatches fail
+closed except for the native OpenCode adapter's separate read-only profile; its
+tool removal is not an OS sandbox. See [Read-only isolation](../read-only-isolation.md)
+for its scope and evidence. `ask` and `allow-all` are write-capable within the
+existing grant; neither a grant nor a cwd is an OS sandbox. `hubctl doctor` warns
+about the limitation. Do not widen a grant to clear the diagnostic.
 
 - `consent.json` is the gate: `enabled`, `overseerAck`, unexpired `expires`, and
   `limits` (`maxPermission`, `writeTrees`, `maxBudgetUsd`, `maxDailyUsd`, for flat subscriptions like Codex `maxDailyTokens`, and `maxContextTokens` to cut a turn whose context window crosses it) checked
@@ -61,7 +59,7 @@ or another tool's memory store.
 `acp/paths.mjs` owns Windows/WSL translation (`toWsl`, `toWindows`, `translate`,
 `describe`). Do not add another drive-letter translator.
 
-Run `npm run check` from the repository root. It checks documentation links,
+Run `npm run check` from `agent-hub/`. It checks documentation links,
 offline tests and the benchmark dry-run. Windows CI repeats it; the pre-commit
 hook runs the faster subset. The benchmark baseline is a regression reference,
 not proof of performance on arbitrary projects. See [Benchmarks](../benchmarks/README.md).

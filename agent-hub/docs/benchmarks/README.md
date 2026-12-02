@@ -2,6 +2,8 @@
 
 STATUS: active
 
+See also the [native-first baseline and outstanding review](native-first-2026-12-02.md).
+
 One task = one exported function whose body is replaced with a stub. The
 repository's own test file decides whether the agent succeeded. There is no
 judge model and no rubric to argue with.

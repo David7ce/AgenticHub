@@ -43,6 +43,18 @@ export function modelChain(entry, { requested } = {}) {
   return [...new Set(chain.filter((name) => typeof name === 'string' && name.trim()))];
 }
 
+// A configured list alone does not establish that its billing source is safe.
+// Require an explicit per-agent opt-in before trying any alternate model.
+export function automaticModelChain(entry, options = {}) {
+  const chain = modelChain(entry, options);
+  return entry?.allowAutomaticFallbacks === true ? chain : chain.slice(0, 1);
+}
+
+export function automaticAgentChain(entry, agent) {
+  if (entry?.allowAutomaticFallbacks !== true || !Array.isArray(entry.agentFallbacks)) return [];
+  return [...new Set(entry.agentFallbacks.filter((name) => typeof name === 'string' && name && name !== agent))];
+}
+
 export function readAgentEntry(registryPath, name) {
   try {
     const raw = JSON.parse(readFileSync(registryPath, 'utf8'));

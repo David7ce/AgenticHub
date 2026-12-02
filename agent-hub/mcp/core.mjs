@@ -9,7 +9,8 @@
 import { configuredRegistryPath } from '../acp/config.mjs';
 import { normalizeTree } from '../acp/consent.mjs';
 import { MAX_PROMPT_CHARS } from '../acp/hub-env.mjs';
-import { agentChain, isQuotaError, readAgentEntry } from '../acp/router.mjs';
+import { isQuotaError, readAgentEntry } from '../acp/router.mjs';
+import { automaticAgentChain } from '../acp/router-failover.mjs';
 import { buildHandoffPrompt } from '../acp/handoff.mjs';
 
 import { TOOLS } from './tools.mjs';
@@ -54,6 +55,7 @@ export const INSTRUCTIONS = [
   '- The same question to several agents (for example Claude and Codex on a plan): `fanout`, with `synthesize` ' +
     'to merge their answers.',
   '- Unsure who should take a task: `route`; add `run: true` to execute the choice.',
+  '- Quota fallbacks are disabled unless explicitly enabled in the source agent registry; review funding before enabling them.',
   '- A follow-up or a correction to an agent\'s answer: `ask_agent` again with the `sessionId` that answer reported.',
   '- Give every Claude/Codex conversation a short `label` and reuse it for follow-ups; `sessions` lists them; ' +
     '`session_log` reads what one did; `session_close` ends one; `session_config` sets its model or effort.',
@@ -65,8 +67,8 @@ export const INSTRUCTIONS = [
     'as write-capable, not supervised. When `job_status` does show a held request, ask the person, then ' +
     'call `permission_answer`.',
   '- "What did we do about X", "when did that run": `search` (the audit log, the working notes, git history).',
-  '- Restricted policies deny and allow-reads currently fail closed before agent startup; ACP agents may execute tools without requesting permission. ' +
-    'Only explicit `permission: "allow-all"` runs within the existing grant can start, and they are write-capable, not read-only.',
+  '- Restricted policies fail closed except for the native OpenCode tool-removal profile, which is not an OS sandbox. ' +
+    '`ask` and `allow-all` are write-capable within the existing grant; ACP agents may execute tools without requesting permission.',
   '- A refusal that mentions consent, a cap or a tree is the owner\'s decision. Report it; do not work around it.',
   '- `agents` lists who is available and granted; `status` shows health and running jobs.',
 ].join('\n');
@@ -314,7 +316,7 @@ export async function callTool(name, args, handlers, ctx = {}) {
       let failedOver = null;
       if (!result.ok && !ctx.signal?.aborted && isQuotaError(result.error)) {
         const registry = configuredRegistryPath();
-        for (const next of agentChain(readAgentEntry(registry, decision.agent), decision.agent)) {
+        for (const next of automaticAgentChain(readAgentEntry(registry, decision.agent), decision.agent)) {
           failedOver = next;
           const handedOver = cwd
             ? buildHandoffPrompt({ cwd, target: next, from: decision.agent, task: prompt })

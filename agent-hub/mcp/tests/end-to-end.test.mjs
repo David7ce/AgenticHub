@@ -31,7 +31,7 @@ function sandbox() {
           command: process.execPath,
           args: [FIXTURE],
           defaultConfig: { model: 'fake/model-1' },
-          modelFallbacks: ['fake/paid-model'],
+          allowAutomaticFallbacks: true, modelFallbacks: ['fake/paid-model'],
         },
         // The same fixture, able to continue a session each of the two ACP ways.
         resumer: { label: 'Resumes', command: process.execPath, args: [FIXTURE], env: { FAKE_ACP_CAPS: 'resume' }, defaultConfig: { model: 'fake/default' } },
@@ -476,6 +476,19 @@ test('an exhausted model hands the task to the next one in the chain', async (t)
   );
 });
 
+test('a configured model fallback is not used without explicit opt-in', async (t) => {
+  const server = await session(t);
+  const registry = JSON.parse(readFileSync(server.paths.registry, 'utf8'));
+  delete registry.agents.fake.allowAutomaticFallbacks;
+  writeFileSync(server.paths.registry, JSON.stringify(registry));
+  const response = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'fake', prompt: 'QUOTA:model-1 do the thing' },
+  });
+  assert.equal(response.result.isError, true);
+  const records = readFileSync(server.paths.log, 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(records.map((record) => record.model), ['fake/model-1']);
+});
+
 // A budget cap is enforced by cancelling the turn, not by throwing: the turn
 // still ends normally (see the fake agent's COST: trigger and hub-acp's own
 // budget watcher). The caller needs the same "what did it touch" answer a
@@ -669,6 +682,27 @@ test('a background job climbs the model ladder too', async (t) => {
 
   assert.match(text, /model: fake\/paid-model/);
   assert.match(text, /ECHO:QUOTA:model-1 background work \[model=fake\/paid-model\]/);
+});
+
+test('a background job does not retry an unapproved model', async (t) => {
+  const server = await session(t);
+  const registry = JSON.parse(readFileSync(server.paths.registry, 'utf8'));
+  delete registry.agents.fake.allowAutomaticFallbacks;
+  writeFileSync(server.paths.registry, JSON.stringify(registry));
+  const started = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'fake', prompt: 'QUOTA:model-1 background work', background: true },
+  });
+  const jobId = /job_[0-9a-f]+/.exec(started.result.content[0].text)[0];
+  let text = '';
+  for (let i = 0; i < 80; i += 1) {
+    const response = await server.request('tools/call', { name: 'job_result', arguments: { jobId } });
+    text = response.result.content[0].text;
+    if (!/still running|not ready/.test(text)) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.match(text, /failed/);
+  const records = readFileSync(server.paths.log, 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(records.map((record) => record.model), ['fake/model-1']);
 });
 
 // startJob used to build its base args with the caller's model already

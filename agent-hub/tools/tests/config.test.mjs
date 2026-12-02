@@ -104,8 +104,8 @@ test('the direct ACP CLI honors the environment registry and an explicit CLI ove
 
 test('router explanations use the explicit registry instead of the environment fallback chain', (t) => {
   const dir=sandbox(t), env=isolatedEnv(dir), alternate=join(dir,'alternate.json');
-  writeFileSync(env.AGENT_HUB_REGISTRY,JSON.stringify({agents:{opencode:{command:process.execPath,defaultConfig:{model:'environment/model'}}}}));
-  writeFileSync(alternate,JSON.stringify({agents:{opencode:{command:process.execPath,defaultConfig:{model:'explicit/model'}}}}));
+  writeFileSync(env.AGENT_HUB_REGISTRY,JSON.stringify({agents:{opencode:{command:process.execPath,allowAutomaticFallbacks:true,defaultConfig:{model:'default/model'},modelFallbacks:['environment/model']}}}));
+  writeFileSync(alternate,JSON.stringify({agents:{opencode:{command:process.execPath,allowAutomaticFallbacks:true,defaultConfig:{model:'default/model'},modelFallbacks:['explicit/model']}}}));
   const result=spawnSync(process.execPath,['acp/router.mjs','--prompt','hello','--force','opencode','--no-health','--explain','--json','--registry',alternate],{cwd:repo,env,encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);
   const route=JSON.parse(result.stdout);

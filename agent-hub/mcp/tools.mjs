@@ -66,7 +66,7 @@ export const TOOLS = [
           type: 'string',
           enum: PERMISSIONS,
           description:
-            'Tool policy. Default deny and allow-reads are currently rejected before startup; allow-all is ' +
+            'Tool policy. deny and allow-reads fail closed except for native OpenCode’s limited tool-removal profile; allow-all is ' +
             'write-capable and subject to the existing grant. "ask" (background: true only) is also ' +
             'write-capable: the hub holds whatever permission request arrives, but the adapter decides ' +
             'whether one arrives. The pinned Claude and OpenCode adapters currently send none, so treat ' +
@@ -214,7 +214,7 @@ export const TOOLS = [
         permission: {
           type: 'string',
           enum: PERMISSIONS,
-          description: 'Tool policy when run=true. Restricted policies are currently rejected before startup; allow-all is write-capable and subject to consent.',
+          description: 'Tool policy when run=true. Restricted policies fail closed except for native OpenCode’s limited profile; allow-all is write-capable and subject to consent.',
         },
         background: {
           type: 'boolean',
@@ -229,8 +229,8 @@ export const TOOLS = [
         cwd: {
           type: 'string',
           description:
-            'Working tree for the run. When set and the pool is out of quota, the next agent ' +
-            'also receives the tree\'s git state, recent runs and the original task.',
+            'Working tree for the run. If automatic agent fallback is explicitly enabled and the pool ' +
+            'is out of quota, the next agent also receives the tree\'s git state and the original task.',
         },
       },
       required: ['prompt'],

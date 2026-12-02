@@ -78,12 +78,18 @@ Exit codes: `0` answered, `1` denied/rejected/failed,
 
 ### ACP permission safety
 
+Quota failover to configured alternative models or agents is disabled by
+default. A source agent may explicitly opt in with `allowAutomaticFallbacks:
+true` in its local registry entry after the owner reviews the funding source of
+every alternative. The hub cannot determine billing equivalence. An explicit
+model is not substituted, and `--no-failover` disables router retries.
+
 Claude Code, Codex and OpenCode each executed a write during live `allow-reads`
-tests without sending an ACP permission request. Consequently the hub now
-**rejects `deny` and `allow-reads` dispatches for every adapter before startup**,
-including probes. This is a fail-closed mitigation, not read-only support.
-An `allow-all` run remains possible only within the existing consent grant and
-must be treated as write-capable; it is not read-only access.
+tests without sending an ACP permission request. Restricted dispatches fail closed
+except for the native OpenCode adapter's separate tool-removal profile, whose
+[measured scope and limitations](../read-only-isolation.md#opencode-v232-native-read-only-via-project-config-2026-11-19)
+do not establish an OS sandbox. `ask` and `allow-all` are write-capable and remain
+subject to the existing consent grant.
 
 The hub's permission handler can respond only to requests an agent actually
 sends. Do not assume it or the working directory is an OS sandbox, and do not

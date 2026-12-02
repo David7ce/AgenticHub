@@ -54,6 +54,8 @@ import { readRunStats, describeStats } from './router-stats.mjs';
 import { decideAgent, decideRoute, readCatalog } from './router-decide.mjs';
 import {
   agentChain,
+  automaticAgentChain,
+  automaticModelChain,
   describeAttempts,
   isQuotaError,
   modelChain,
@@ -211,15 +213,15 @@ function main() {
     if (result.stdout) process.stdout.write(result.stdout);
   };
 
-  // Free pool first, then the paid Go models in price order -- unless the
-  // caller named a model, which is a decision and is never substituted.
+  // A registry must explicitly opt in to quota retries; an explicit model is
+  // a decision and is never substituted.
   const explicitModel =
     passthrough.includes('--model') ||
     passthrough.some((arg) => arg.startsWith('model=')) ||
     passthrough.some((arg, i) => arg === '--config' && String(passthrough[i + 1]).startsWith('model='));
   const chain = explicitModel
     ? [null]
-    : modelChain(readAgentEntry(registryPath, decision.agent));
+    : automaticModelChain(readAgentEntry(registryPath, decision.agent));
 
   const tryAgent = (agent, models) => {
     const attempts = models.length ? models : [null];
@@ -236,14 +238,14 @@ function main() {
   };
 
   let outcome = tryAgent(decision.agent, chain);
-  if (outcome.status !== 0 && failover && isQuotaError(failureText(outcome))) {
+  if (outcome.status !== 0 && failover && !explicitModel && isQuotaError(failureText(outcome))) {
     let from = decision.agent;
-    for (const fallback of agentChain(readAgentEntry(registryPath, decision.agent), decision.agent)) {
+    for (const fallback of automaticAgentChain(readAgentEntry(registryPath, decision.agent), decision.agent)) {
       process.stderr.write(`[router] ${from} is out of quota; retrying on ${fallback}
 `);
       // That agent has its own model chain; a model id from the first one
       // would be meaningless here.
-      const fallbackChain = explicitModel ? [null] : modelChain(readAgentEntry(registryPath, fallback));
+      const fallbackChain = explicitModel ? [null] : automaticModelChain(readAgentEntry(registryPath, fallback));
       outcome = tryAgent(fallback, fallbackChain);
       if (outcome.status === 0 || !isQuotaError(failureText(outcome))) break;
       from = fallback;

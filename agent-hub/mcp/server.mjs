@@ -29,11 +29,11 @@ import { HUB_CONFIG } from '../acp/config.mjs';
 import {
   decideRoute,
   describeAttempts,
-  modelChain,
   readAgentEntry,
   readRunStats,
   shouldTryNextModel,
 } from '../acp/router.mjs';
+import { automaticModelChain } from '../acp/router-failover.mjs';
 import { CONSENT_PATH, normalizeTree, testConsent } from '../acp/consent.mjs';
 import { briefProject, gatherBrief, renderBrief } from '../hubctl/commands/brief.mjs';
 import { ROOT as WORKSPACE_ROOT, STATE_DIR, INDEX_PATH } from '../hubctl/common.mjs';
@@ -370,11 +370,9 @@ async function ask(request, { signal, treeKey } = {}) {
 
 async function runAsk({ agent, prompt, model, mode, cwd, permission, timeoutMs, budgetUsd, effort, sessionId, label }, { signal } = {}) {
 
-  // Free models run out mid-day and say so in an ordinary error. That is a
-  // price step, not a failed task: walk the registry's fallbacks (Go models,
-  // cheapest capable first) and report which one answered. An explicit `model`
-  // is a decision and is never substituted -- see acp/router.mjs.
-  const chain = sessionId && !model ? [] : modelChain(readAgentEntry(REGISTRY, agent), { requested: model });
+  // Only an explicitly opted-in registry entry may retry another model.
+  // An explicitly requested model is never substituted.
+  const chain = sessionId && !model ? [] : automaticModelChain(readAgentEntry(REGISTRY, agent), { requested: model });
   // No chain (unknown agent or bare registry): let hub-acp apply whatever the
   // registry says and report back.
   if (!chain.length) chain.push(null);
@@ -727,7 +725,7 @@ async function startJob(request) {
     label,
     save: true,
   });
-  const chain = sessionId && !model ? [] : modelChain(readAgentEntry(REGISTRY, agent), { requested: model });
+  const chain = sessionId && !model ? [] : automaticModelChain(readAgentEntry(REGISTRY, agent), { requested: model });
   beginTurn(request, placement.worktree);
   markTree(resolvedCwd);
   let job;

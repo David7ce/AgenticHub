@@ -9,7 +9,7 @@ owner's current goal and supersedes older interface preferences.
 - One writing orchestrator per working tree; isolate simultaneous writers in worktrees.
 - Never widen or bypass a consent grant. Never print credentials or `.env*` values.
 - Never delete a grant, audit line or worktree containing changes without asking.
-- Verify changes before claiming success. Run `npm run check` from the repository root.
+- Verify changes before claiming success. Run `npm run check` from `agent-hub/`.
 - Keep human documentation under `docs/`; keep setup assets under `templates/workspace/`.
   Link to the authoritative page instead of repeating command references.
 

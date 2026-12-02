@@ -43,6 +43,14 @@ the checkout's `acp/agents.json` is used when present, otherwise its tracked
 example. An explicit missing registry or consent file is an error, never a
 reason to silently use another file. Consent rules and limits are unchanged.
 
+Each agent entry may opt in to quota retries with
+`"allowAutomaticFallbacks": true`. Its `modelFallbacks` and explicit
+`agentFallbacks` are then eligible; without the flag they are not retried.
+Review every fallback's account and billing source first: the hub cannot
+establish that they match. A fresh route can also choose an agent using its
+routing policy, independently of quota fallback. Restart the MCP server after
+editing the registry to ensure all cached configuration is refreshed.
+
 The results override also relocates the default locks and inflight directories;
 explicit `AGENT_HUB_LOCKS` / `AGENT_HUB_INFLIGHT` values take precedence. Benchmark
 output and auxiliary tools may retain their own locations; this is not a global

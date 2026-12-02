@@ -1,0 +1,71 @@
+# Native-first review: baseline and outstanding work
+
+Date: 2026-12-02. Windows, Node 24.23.0, Herdr 0.9.5. This is a partial
+review, not a head-to-head performance benchmark. No live model call was made.
+
+## Baseline and decisions
+
+- `npm run check` from `agent-hub/` passed the documentation check, offline
+  tests and benchmark dry run before changes. `npm run smoke` passed using a
+  fake agent and a temporary clone. `hubctl status` reported no running jobs.
+- The package declares no npm dependencies. ACP and MCP use local Node ESM;
+  consent, audit, cancellation, routing, task queues and worktree ownership
+  remain in the hub. OpenCode is the primary chat surface; native Claude Code
+  and Codex remain available. Direct Herdr agents are outside the hub gate.
+- The [previous SDK measurement](../decisions.md) found that adopting the
+  then-current ACP and MCP SDKs would leave the hub's control logic in place,
+  add dependencies and increase fixture startup time. It is not evidence about
+  later versions. The [prior orchestration comparison](comparativa-orquestacion-2026-11-16.md)
+  was small and did not establish a general winner.
+- Native session continuation already prefers resume and falls back to load.
+  `results/sessions.json` records session metadata. The hub also stores redacted,
+  per-record bounded prompt and response text and tool events in JSONL for
+  `session_log` and cross-session handoff. This duplicates some native history;
+  replacement by references requires proving adapter-to-native-session mapping,
+  preserving handoff and legacy access, and testing recovery before removal.
+- `npx-direct.mjs` avoids repeated npx resolution on an exact cached adapter
+  version, but cache misses still invoke npx. The example registry uses pinned
+  npx commands. A standalone or local pinned installation needs a verified
+  upstream distribution and migration plan before changing existing config.
+  The [Codex adapter](https://github.com/agentclientprotocol/codex-acp/blob/main/README.md)
+  documents a standalone build, but that alone does not establish a matching
+  official binary for the installed version or its behavior on this machine.
+- [OpenCode's ACP documentation](https://opencode.ai/docs/cli/acp/) describes
+  its integrated ACP process. The [MCP SDK documentation](https://ts.sdk.modelcontextprotocol.io/server)
+  supports stdio; this does not overturn the earlier measured tradeoff.
+- `rg`, `fd` and `jq` were found on PATH; `rtk`, `ast-grep` and `ccusage` were
+  not found by `Get-Command`. This is not a performance comparison.
+- Installed CLI versions reported OpenCode 2.4.3, Claude Code 2.1.333 and
+  Codex 0.172.0. The local registry uses native OpenCode and npx adapter
+  entries for Claude and Codex. None of its agent entries currently opts in
+  to automatic fallbacks. Only non-secret indicators were inspected.
+
+## Change
+
+The Herdr layout now starts one OpenCode pane by default. `--all` retains the
+previous three-agent layout and live view; `--no-agents` creates a plain shell.
+The explicit full layout can still be combined with `--no-agents`. No agent is
+started during `--dry-run`. Actual interactive restore was not tested.
+
+Quota retries to other models and agents require an explicit per-agent registry
+opt-in, because a configured fallback does not prove a matching funding source.
+Existing lists are preserved. The hub cannot verify billing equivalence; the
+owner must review the list before enabling automatic retries.
+Initial router selection is a separate policy and does not prove which account
+or funding source an agent uses; it still needs an account-specific review.
+
+## Remaining verification
+
+Compare startup, process count, CPU, RAM, context and quality on the same task;
+check installed versions, upstream ACP/MCP SDKs and adapter distributions;
+evaluate Herdr recovery separately for terminal, process and native session;
+and test cancellation, descendant processes and effective isolation on both
+platforms. Validate transcript replacement before changing persistence. Review
+the router's funding boundaries and panel attribution against actual config
+without exposing credentials. Provider calls are authorized for this review
+when they are necessary, within the existing grants and limits.
+
+The OpenCode restricted profile removes tools and was tested only within the
+scope in [read-only isolation](../read-only-isolation.md); it is not an OS
+sandbox or a general confidentiality guarantee. Other adapters fail closed
+for restricted dispatches. A worktree and a consent grant are not sandboxes.
