@@ -12,6 +12,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { killTree } from './process-utils.mjs';
 
 /** Where the last reading is kept: <state dir>/logs/codex-limits.json. */
 export const limitsPath = (stateDir) => join(stateDir, 'logs', 'codex-limits.json');
@@ -117,7 +118,12 @@ export function queryCodexLimits({ command = 'codex', timeoutMs = 30_000, spawnI
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      try { child?.kill(); } catch { /* already gone */ }
+      try {
+        if (child && child.exitCode == null && child.signalCode == null) {
+          if (child.pid != null) killTree(child);
+          else child.kill?.(); // injectable in-memory fixture
+        }
+      } catch { /* already gone */ }
       resolve(value);
     };
     timer = setTimeout(() => finish({ ok: false, error: `no answer from codex app-server in ${timeoutMs} ms` }), timeoutMs);

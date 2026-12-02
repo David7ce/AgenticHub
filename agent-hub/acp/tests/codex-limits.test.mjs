@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -102,6 +103,39 @@ test('queryCodexLimits runs initialize then account/rateLimits/read and stops th
   assert.equal(out.ok, true);
   assert.equal(out.summary.windows[0].usedPercent, 74);
   assert.equal(fakeServer.last.killed, true);
+});
+
+test('Windows quota query stops its wrapper and server process', { skip: process.platform !== 'win32', timeout: 15000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'codex-limits-process-'));
+  const pidFile = join(dir, 'server.pid');
+  const serverCode = `const readline=require('node:readline');
+    setTimeout(()=>process.exit(0),10000);
+    readline.createInterface({input:process.stdin}).on('line',line=>{
+      const m=JSON.parse(line); if(m.id==null)return;
+      const result=m.method==='initialize'?{}:{rateLimits:{planType:'plus',primary:${JSON.stringify(WEEKLY)}}};
+      process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');
+    });`;
+  const wrapperCode = `const {spawn}=require('node:child_process'); const fs=require('node:fs');
+    const child=spawn(process.execPath,['-e',${JSON.stringify(serverCode)}],{stdio:['pipe','pipe','ignore'],windowsHide:true});
+    fs.writeFileSync(${JSON.stringify(pidFile)},String(child.pid));
+    process.stdin.pipe(child.stdin); child.stdout.pipe(process.stdout); setInterval(()=>{},1000);`;
+  const result = await queryCodexLimits({
+    timeoutMs: 5000,
+    spawnImpl: () => spawn(process.execPath, ['-e', wrapperCode], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }),
+  });
+  const pid = Number(readFileSync(pidFile, 'utf8'));
+  assert.ok(Number.isInteger(pid) && pid > 0);
+  assert.equal(result.ok, true);
+  const deadline = Date.now() + 2000;
+  let alive = true;
+  while (Date.now() < deadline) {
+    try { process.kill(pid, 0); } catch (error) {
+      if (error.code === 'ESRCH') { alive = false; break; }
+      throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.equal(alive, false, 'the spawned server must exit with its wrapper');
 });
 
 test('queryCodexLimits reports an error answer, a spawn failure and a silent server', async () => {
