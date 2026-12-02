@@ -10,7 +10,7 @@ function locksDir() {
   return mkdtempSync(join(tmpdir(), 'tree-lock-'));
 }
 
-test('lockPathFor flattens a path into a stable, collision-free filename', () => {
+test('lockPathFor keeps the Windows and WSL spellings distinct', () => {
   const a = lockPathFor('/locks', 'D:\\Workspaces\\AgentHub');
   const b = lockPathFor('/locks', '/mnt/d/Workspaces/AgentHub');
   assert.notEqual(a, b, 'the two spellings of the same tree are not unified here -- each caller locks by its own cwd spelling');
@@ -58,7 +58,7 @@ test('a second run against the same tree is refused while the first is live', ()
   assert.equal(second.holder.agent, 'opencode');
 });
 
-test('two different trees never contend', () => {
+test('two trees with distinct flattened names do not contend', () => {
   const dir = locksDir();
   const a = acquireTreeLock(dir, '/repo-a', { agent: 'opencode', pid: 1, now: 0 });
   const b = acquireTreeLock(dir, '/repo-b', { agent: 'claude', pid: 2, now: 0 });

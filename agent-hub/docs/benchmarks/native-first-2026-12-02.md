@@ -96,3 +96,10 @@ terminated a synthetic Node wrapper and its child. This does not establish that
 independent services, daemon-backed agents, escaped descendants or Linux trees
 stop. Existing fake-agent tests separately cover acknowledged and unacknowledged
 ACP cancellation and session resume/load; they do not prove real adapter behavior.
+
+The current tree-lock filename flattens both path separators and underscores to
+underscores. On Windows, synthetic paths ending in `a_b` and `a/b` produced the
+same lock path, so independent trees can be refused as conflicting. This is a
+false conflict, not evidence that simultaneous writes are safe. The stale-lock
+check and removal are separate operations; concurrent reclamation needs a
+dedicated test and a migration that also respects locks from running versions.
