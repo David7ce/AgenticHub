@@ -99,6 +99,19 @@ test('an explicit model never falls back to another agent', () => {
   assert.deepEqual(lines.map((line) => line.agent), ['opencode']);
 });
 
+test('a continued session retains its model and never switches agents on quota', () => {
+  const box = sandbox();
+  box.env.FAKE_ACP_CAPS = 'resume';
+  const first = route(box, 'start', ['--model', 'fake/previous-model']);
+  assert.equal(first.status, 0, first.stderr);
+  const resumed = route(box, 'QUOTA:previous-model continue', ['--continue', 'fake-session-1']);
+  assert.notEqual(resumed.status, 0);
+  const lines = readFileSync(join(box.dir, 'runs.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(lines.map((line) => [line.agent, line.model]), [
+    ['opencode', 'fake/previous-model'], ['opencode', 'fake/previous-model'],
+  ]);
+});
+
 test('every attempt is audited', () => {
   const box = sandbox();
   route(box, 'QUOTA:model-1 please add a unit test');

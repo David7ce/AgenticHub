@@ -170,7 +170,7 @@ function main() {
     decision.model = explicitModelValue;
     decision.tier = null;
     decision.fallbacks = [];
-  } else if (passthrough.includes('--continue')) {
+  } else if (['--continue', '--resume', '--load'].some((flag) => passthrough.includes(flag))) {
     // The resumed session can retain a different model from the registry.
     decision.model = null;
     decision.tier = null;
@@ -237,7 +237,8 @@ function main() {
     passthrough.includes('--model') ||
     passthrough.some((arg) => arg.startsWith('model=')) ||
     passthrough.some((arg, i) => arg === '--config' && String(passthrough[i + 1]).startsWith('model='));
-  const chain = explicitModel
+  const continuing = ['--continue', '--resume', '--load'].some((flag) => passthrough.includes(flag));
+  const chain = explicitModel || continuing
     ? [null]
     : automaticModelChain(readAgentEntry(registryPath, decision.agent));
 
@@ -256,7 +257,7 @@ function main() {
   };
 
   let outcome = tryAgent(decision.agent, chain);
-  if (outcome.status !== 0 && failover && !explicitModel && isQuotaError(failureText(outcome))) {
+  if (outcome.status !== 0 && failover && !explicitModel && !continuing && isQuotaError(failureText(outcome))) {
     let from = decision.agent;
     for (const fallback of automaticAgentChain(readAgentEntry(registryPath, decision.agent), decision.agent)) {
       process.stderr.write(`[router] ${from} is out of quota; retrying on ${fallback}
