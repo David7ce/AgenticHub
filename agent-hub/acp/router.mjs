@@ -158,6 +158,11 @@ function main() {
   const decision = decideRoute(prompt, {
     stats, costCeiling, dailyCeiling, health, force, review, registryPath,
   });
+  const continuing = ['--continue', '--resume', '--load'].some((flag) => passthrough.includes(flag));
+  if (continuing && (!force || decision.agent !== force)) {
+    process.stderr.write('session continuation requires --force with the original agent, and routing limits must allow that agent\n');
+    process.exit(1);
+  }
   // An explicit model overrides the registry default on the actual dispatch.
   let explicitModelValue;
   for (let i = 0; i < passthrough.length; i++) {
@@ -170,7 +175,7 @@ function main() {
     decision.model = explicitModelValue;
     decision.tier = null;
     decision.fallbacks = [];
-  } else if (['--continue', '--resume', '--load'].some((flag) => passthrough.includes(flag))) {
+  } else if (continuing) {
     // The resumed session can retain a different model from the registry.
     decision.model = null;
     decision.tier = null;
@@ -237,7 +242,6 @@ function main() {
     passthrough.includes('--model') ||
     passthrough.some((arg) => arg.startsWith('model=')) ||
     passthrough.some((arg, i) => arg === '--config' && String(passthrough[i + 1]).startsWith('model='));
-  const continuing = ['--continue', '--resume', '--load'].some((flag) => passthrough.includes(flag));
   const chain = explicitModel || continuing
     ? [null]
     : automaticModelChain(readAgentEntry(registryPath, decision.agent));

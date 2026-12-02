@@ -83,6 +83,11 @@ default. A source agent may explicitly opt in with `allowAutomaticFallbacks:
 true` in its local registry entry after the owner reviews the funding source of
 every alternative. The hub cannot determine billing equivalence. An explicit
 model is not substituted, and `--no-failover` disables router retries.
+For `router.mjs`, continuing a session with `--continue`, `--resume` or `--load`
+requires `--force` naming its original agent; the router refuses if its limits
+would select another agent. Continuations never fail over to another model or
+agent. To continue with another registered agent, call `hub-acp.mjs --agent`
+directly. The caller must supply the original session's correct agent.
 
 Claude Code, Codex and OpenCode each executed a write during live `allow-reads`
 tests without sending an ACP permission request. Restricted dispatches fail closed
