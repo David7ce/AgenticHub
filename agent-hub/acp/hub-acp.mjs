@@ -578,7 +578,7 @@ async function main() {
       () => ({ ack: false, waitedMs: 0 }),
     ).then(async (outcome) => {
       cancel = outcome;
-      if (!outcome.ack) await client.close({ graceMs: 0 });
+      if (!outcome.ack) await client.close({ graceMs: 0, terminateDescendants: true });
     });
   };
   const requestStop = (why = 'the caller') => {
@@ -593,7 +593,7 @@ async function main() {
     ).then(async (outcome) => {
       cancel = outcome;
       // No proof the turn ended: take the agent down so this run can finish.
-      if (!outcome.ack) await client.close({ graceMs: 0 });
+      if (!outcome.ack) await client.close({ graceMs: 0, terminateDescendants: true });
     });
   };
   process.on('message', (message) => {
@@ -884,7 +884,10 @@ async function main() {
     clearTurnTimer();
     await stopping;
     await modeStopping;
-    await client.close({ graceMs: cancel && !cancel.ack ? 5000 : 1500 });
+    await client.close({
+      graceMs: cancel && !cancel.ack ? 5000 : 1500,
+      terminateDescendants: Boolean(cancel || stopRequested || state.modeChanged || turnExpired || state.budgetExceeded || state.contextExceeded),
+    });
     clearInflight();
     if (lockAcquired) releaseTreeLock(LOCKS_DIR, nativeCwd);
   }

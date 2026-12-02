@@ -91,6 +91,32 @@ test('a cancelled turn that acknowledges the cancel is reported as clean', () =>
   assert.doesNotMatch(body.error ?? '', /may still be changing/);
 });
 
+test('Linux timeout cleans up an ordinary descendant after cancellation is acknowledged', { skip: process.platform !== 'linux' }, (t) => {
+  const paths = sandbox();
+  const pidFile = join(paths.dir, 'descendant.pid');
+  let pid;
+  t.after(() => {
+    if (pid) {
+      try { if (readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('AGENTHUB_CANCEL_FIXTURE')) process.kill(pid, 'SIGKILL'); } catch {}
+    }
+  });
+  const result = spawnSync(process.execPath, argsFor(paths, 'HANG-ACK'), {
+    encoding: 'utf8', timeout: 30_000,
+    env: { ...envFor(paths), FAKE_DESCENDANT_FILE: pidFile },
+  });
+  pid = Number(readFileSync(pidFile, 'utf8'));
+  assert.ok(Number.isInteger(pid) && pid > 0);
+  assert.equal(result.status, 2, result.stderr);
+  assert.equal(JSON.parse(result.stdout).cancelAck, true);
+  let alive = false;
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    alive = stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) !== 'Z';
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  assert.equal(alive, false, 'the descendant must have stopped');
+  pid = null;
+});
+
 test('an unacknowledged cancel says the tree may still be changing', () => {
   const paths = sandbox();
   const result = spawnSync(process.execPath, argsFor(paths, 'HANG-IGNORE'), {

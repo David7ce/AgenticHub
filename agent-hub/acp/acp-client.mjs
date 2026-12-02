@@ -308,7 +308,7 @@ export class AcpClient {
     this.#write({ jsonrpc: '2.0', method, params });
   }
 
-  async close({ graceMs = 1500 } = {}) {
+  async close({ graceMs = 1500, terminateDescendants = false } = {}) {
     if (!this.#child) return;
     this.#closing = true;
     const child = this.#child;
@@ -324,10 +324,10 @@ export class AcpClient {
       }),
     ]);
     clearTimeout(timer);
-    // On POSIX the owned group may still contain descendants even when its
-    // leader exited during the grace period. Windows taskkill needs the leader
-    // to remain alive, so keep its existing behavior there.
-    if (!exited || process.platform !== 'win32') killTree(child);
+    // On cancellation a POSIX group may still contain descendants even when
+    // its leader exited. Normal close keeps the previous background-process
+    // behavior. Windows taskkill needs the leader to remain alive.
+    if (!exited || (terminateDescendants && process.platform !== 'win32')) killTree(child);
   }
 
   #write(message) {

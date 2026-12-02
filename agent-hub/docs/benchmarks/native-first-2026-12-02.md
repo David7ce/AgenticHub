@@ -99,10 +99,13 @@ ACP cancellation and session resume/load; they do not prove real adapter behavio
 
 Ubuntu WSL2 revealed that the previous POSIX path stopped a wrapper and its
 direct child while leaving a synthetic grandchild alive. ACP adapters now run
-in their own process group; the close backstop signals that owned group and
+in their own process group; the cancellation/forced-close backstop signals that owned group and
 forces remaining members after a short grace. Tests exercise ordinary children,
-a wrapper exiting first, and a descendant ignoring SIGTERM. A service that
+a wrapper exiting first, and a descendant ignoring SIGTERM, including a full
+hub timeout with an acknowledged ACP cancellation. A service that
 leaves the group, an abrupt hub crash, or a daemon-backed run is not covered.
+When a wrapper exits normally after a successful turn, background descendants
+are not signalled merely because the ACP client closes.
 
 The current tree-lock filename flattens both path separators and underscores to
 underscores. On Windows, synthetic paths ending in `a_b` and `a/b` produced the

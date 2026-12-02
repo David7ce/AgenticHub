@@ -8,7 +8,8 @@
 // session/prompt, and the session/cancel notification.
 
 import { createInterface } from 'node:readline';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n');
 
@@ -117,6 +118,12 @@ rl.on('line', (line) => {
 
     case 'session/prompt': {
       if (process.env.FAKE_PROMPT_MARKER) appendFileSync(process.env.FAKE_PROMPT_MARKER, 'prompt\n');
+      if (process.env.FAKE_DESCENDANT_FILE) {
+        const code = `/* AGENTHUB_CANCEL_FIXTURE */ process.on('SIGTERM',()=>{}); setInterval(()=>{},1000)`;
+        const child = spawn(process.execPath, ['-e', code], { stdio: 'ignore' });
+        child.unref();
+        writeFileSync(process.env.FAKE_DESCENDANT_FILE, String(child.pid));
+      }
       if (process.env.FAKE_MODE?.startsWith('drift')) {
         send({ jsonrpc: '2.0', method: 'session/update', params: {
           sessionId: params.sessionId,

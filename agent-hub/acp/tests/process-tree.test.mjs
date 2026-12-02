@@ -95,7 +95,7 @@ test('Linux ACP close stops a descendant even if its wrapper exits first', { ski
   });
   client.start();
   pid = await pidReady;
-  await client.close();
+  await client.close({ terminateDescendants: true });
   const deadline = Date.now() + 5000;
   let alive = true;
   while (Date.now() < deadline) {
@@ -110,4 +110,28 @@ test('Linux ACP close stops a descendant even if its wrapper exits first', { ski
   }
   assert.equal(alive, false, 'the descendant must not outlive ACP close');
   pid = null;
+});
+
+test('normal Linux ACP close leaves a requested background child running', { skip: process.platform !== 'linux', timeout: 15000 }, async (t) => {
+  const marker = `AGENTHUB_NORMAL_CLOSE_${process.pid}`;
+  const childCode = `/* ${marker} */ setInterval(() => {}, 1000)`;
+  const script = `const {spawn}=require('node:child_process');
+    const child=spawn(process.execPath,['-e',${JSON.stringify(childCode)}],{stdio:'ignore'});
+    console.error('child:'+child.pid); process.stdin.resume(); process.stdin.on('end',()=>process.exit(0));`;
+  let resolvePid;
+  const pidReady = new Promise((resolve) => { resolvePid = resolve; });
+  const client = new AcpClient({ command: process.execPath, args: ['-e', script], onStderr: (line) => {
+    const match = /^child:(\d+)$/.exec(line);
+    if (match) resolvePid(Number(match[1]));
+  } });
+  let pid;
+  t.after(() => {
+    if (pid) {
+      try { if (readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes(marker)) process.kill(pid, 'SIGKILL'); } catch {}
+    }
+  });
+  client.start();
+  pid = await pidReady;
+  await client.close();
+  assert.ok(readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes(marker));
 });
