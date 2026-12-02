@@ -1075,6 +1075,30 @@ test('a session driven by another live hub process survives startup and cannot b
   assert.equal(dead.result.isError, false, JSON.stringify(dead));
 });
 
+test('two MCP servers queue follow-ups without losing either request', async (t) => {
+  const paths = sandbox();
+  const results = join(paths.dir, 'results');
+  mkdirSync(results, { recursive: true });
+  const file = join(results, 'sessions.json');
+  writeFileSync(file, JSON.stringify({ shared: {
+    label: 'shared', agent: 'fake', acpSessionId: 'native-session', cwd: results,
+    state: 'running', ownerPid: process.pid, jobId: 'foreign-job',
+    createdAt: 1, lastActivity: 1, queued: [], dropped: [],
+  } }));
+  const first = startServer(paths);
+  const second = startServer(paths);
+  t.after(() => Promise.all([first.stop(), second.stop()]));
+  const init = { protocolVersion: '2025-06-18', clientInfo: { name: 'x', version: '0' } };
+  await Promise.all([first.request('initialize', init), second.request('initialize', init)]);
+  const ask = (server, prompt) => server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'fake', label: 'shared', prompt },
+  });
+  const replies = await Promise.all([ask(first, 'first'), ask(second, 'second')]);
+  assert.ok(replies.every((reply) => /queued/.test(reply.result?.content?.[0]?.text ?? '')));
+  const queued = JSON.parse(readFileSync(file, 'utf8')).shared.queued;
+  assert.deepEqual(queued.map((entry) => entry.prompt).sort(), ['first', 'second']);
+});
+
 test('permission "ask" holds a request for the person, answers it, and records the decision', async (t) => {
   const server = await session(t);
   const text = (r) => r.result.content[0].text;

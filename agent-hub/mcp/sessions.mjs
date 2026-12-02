@@ -3,7 +3,7 @@
 // two registry instances (e.g. two OpenCode windows) never lose each other's
 // writes.
 import {
-  closeSync, constants, copyFileSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync,
+  closeSync, constants, copyFileSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { dirname } from 'node:path';
@@ -113,15 +113,9 @@ export function createSessionRegistry({ path, now = () => Date.now() }) {
         break;
       } catch (err) {
         if (err.code !== 'EEXIST' && err.code !== 'EPERM' && err.code !== 'EACCES') throw err;
-        try {
-          if (Date.now() - statSync(lock).mtimeMs > 10000) {
-            unlinkSync(lock);
-            continue;
-          }
-        } catch {
-          continue; // lock vanished; retry immediately
-        }
-        if (Date.now() >= deadline) throw new Error(`session registry is locked: ${path}`);
+        // Age cannot prove a holder is dead, and check-then-unlink can remove
+        // a newly acquired lock. Leave an orphan for inspection instead.
+        if (Date.now() >= deadline) throw new Error(`session registry is locked: ${lock}; inspect active servers before removing it`);
         sleepSync(delay);
       }
     }
@@ -142,6 +136,18 @@ export function createSessionRegistry({ path, now = () => Date.now() }) {
   function upsert(label, patch = {}) {
     if (!validLabel(label)) throw new Error(`invalid session label: ${label}`);
     return withLock(() => upsertLocked(label, patch));
+  }
+
+  // Read and compute the patch while holding the same cross-process lock.
+  // Return null when the session is absent or the caller declines the update.
+  function updateIf(label, update) {
+    if (!validLabel(label)) throw new Error(`invalid session label: ${label}`);
+    return withLock(() => {
+      const current = load()[label];
+      if (!current) return null;
+      const patch = update(current);
+      return patch == null ? null : upsertLocked(label, patch);
+    });
   }
 
   function upsertLocked(label, patch) {
@@ -225,5 +231,5 @@ export function createSessionRegistry({ path, now = () => Date.now() }) {
     return changed;
   }
 
-  return { get, upsert, list, close, reconcile };
+  return { get, upsert, updateIf, list, close, reconcile };
 }

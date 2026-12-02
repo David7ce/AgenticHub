@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -161,4 +161,41 @@ test('two processes upserting concurrently lose nothing', async (t) => {
   const data = JSON.parse(readFileSync(path, 'utf8'));
   assert.equal(Object.keys(data).length, 50);
   assert.equal(existsSync(`${path}.bad`), false);
+});
+
+test('concurrent queue appends preserve every prompt and its options', async (t) => {
+  const path = tmp(t);
+  const registry = createSessionRegistry({ path });
+  registry.upsert('shared', { agent: 'claude', cwd: '/w', state: 'running' });
+  const sessionsUrl = new URL('../sessions.mjs', import.meta.url).href;
+  const script = `
+    import { createSessionRegistry } from ${JSON.stringify(sessionsUrl)};
+    const [path, prefix] = process.argv.slice(1);
+    const reg = createSessionRegistry({ path });
+    for (let i = 0; i < 20; i++) reg.updateIf('shared', s => ({
+      queued: [...s.queued, {prompt: prefix + '-' + i, permission: prefix}]
+    }));`;
+  const run = (prefix) => new Promise((resolve, reject) => {
+    const c = spawn(process.execPath, ['--input-type=module', '-e', script, path, prefix], { stdio: 'pipe' });
+    let err = '';
+    c.stderr.on('data', (data) => { err += data; });
+    c.on('error', reject);
+    c.on('exit', (code) => code === 0 ? resolve() : reject(new Error(err)));
+  });
+  await Promise.all([run('deny'), run('allow-all')]);
+  const queued = registry.get('shared').queued;
+  assert.equal(queued.length, 40);
+  assert.equal(new Set(queued.map((entry) => entry.prompt)).size, 40);
+  assert.ok(queued.every((entry) => entry.prompt.startsWith(`${entry.permission}-`)));
+});
+
+test('an old session registry lock is retained rather than reaped by age', (t) => {
+  const path = tmp(t);
+  const lock = `${path}.lock`;
+  writeFileSync(lock, 'existing holder');
+  const old = new Date(Date.now() - 60000);
+  utimesSync(lock, old, old);
+  assert.throws(() => createSessionRegistry({ path }).upsert('x', { agent: 'claude', cwd: '/w' }), /session registry is locked/);
+  assert.equal(readFileSync(lock, 'utf8'), 'existing holder');
+  assert.equal(existsSync(path), false);
 });

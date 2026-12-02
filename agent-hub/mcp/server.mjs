@@ -125,15 +125,12 @@ function sessionLive(session) {
 
 // Atomic check-and-append: the turn is queued only if the session is busy.
 function queueTurn(label, request) {
-  const session = sessionRegistry.get(label);
-  if (!isActive(session)) return null;
-  // A stale active record is not busy: it must be taken over, not queued behind.
-  if (!sessionLive(session)) return null;
-  // Each entry carries its own options: a later queuer must never widen (or
-  // narrow) what an earlier prompt was allowed to do.
-  const queued = [...(session.queued ?? []), { prompt: request.prompt, ...pickOptions(request) }];
-  sessionIO(() => sessionRegistry.upsert(label, { queued }));
-  return queued.length;
+  const updated = sessionIO(() => sessionRegistry.updateIf(label, (session) => {
+    if (!isActive(session) || !sessionLive(session)) return null;
+    // Keep each request's options with its prompt.
+    return { queued: [...(session.queued ?? []), { prompt: request.prompt, ...pickOptions(request) }] };
+  }));
+  return updated?.queued.length ?? null;
 }
 
 function pickOptions({ permission, budgetUsd, timeoutMs, mode, worktree }) {
@@ -161,9 +158,7 @@ function finishTurn(label, result, outcome) {
 // `dropped` so `sessions` still shows it and the person can send it again.
 function recordDropped(label, entry) {
   try {
-    sessionIO(() => sessionRegistry.upsert(label, {
-      dropped: [...(sessionRegistry.get(label)?.dropped ?? []), entry],
-    }));
+    sessionIO(() => sessionRegistry.updateIf(label, (session) => ({ dropped: [...(session.dropped ?? []), entry] })));
   } catch (err) {
     log(`recording the dropped prompt of ${label}: ${err?.message ?? err}`);
   }
@@ -173,11 +168,14 @@ function recordDropped(label, entry) {
 // exactly the options it was queued with.
 function drainQueue(label) {
   try {
-    const session = sessionRegistry.get(label);
-    if (!session || session.state !== 'idle' || !session.queued?.length) return;
-    const [entry, ...rest] = session.queued;
+    let entry;
+    const session = sessionIO(() => sessionRegistry.updateIf(label, (current) => {
+      if (current.state !== 'idle' || !current.queued?.length) return null;
+      [entry] = current.queued;
+      return { queued: current.queued.slice(1) };
+    }));
+    if (!session) return;
     const next = typeof entry === 'string' ? { prompt: entry } : entry;
-    sessionIO(() => sessionRegistry.upsert(label, { queued: rest }));
     void startJob({
       permission: next.permission,
       budgetUsd: next.budgetUsd,
@@ -211,12 +209,8 @@ function drainQueue(label) {
 // move to dropped so `sessions` still lists them.
 function dropQueue(label) {
   try {
-    const session = sessionRegistry.get(label);
-    if (!session?.queued?.length) return;
-    sessionIO(() => sessionRegistry.upsert(label, {
-      queued: [],
-      dropped: [...(session.dropped ?? []), ...session.queued],
-    }));
+    sessionIO(() => sessionRegistry.updateIf(label, (session) => session.queued?.length
+      ? { queued: [], dropped: [...(session.dropped ?? []), ...session.queued] } : null));
   } catch (err) {
     log(`dropping queue of ${label}: ${err?.message ?? err}`);
   }

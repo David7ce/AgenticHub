@@ -90,6 +90,15 @@ one does not already exist, so it may be older than the current corrupt file.
 Inspect and restore a verified copy before using named sessions again; unrelated
 MCP tools remain available. Native agent histories are separate from this index.
 
+Queue appends, removals and drops are read and written under the registry's
+cross-process lock, preserving concurrent follow-ups and their options. The
+`sessions.json.lock` file is never removed solely because of its age: a live
+process may be paused, and deleting by age can race another owner. If a lock
+persists after a crash, inspect the relevant server processes before removing
+it. Older running versions can still apply their old cleanup behavior, so restart
+them before relying on this protection. This does not isolate native agents or
+replace per-tree write ownership.
+
 A session records the MCP server process that started its current turn
 (`ownerPid`). A second server's startup leaves a session owned by a live foreign
 process alone, and `session_close` refuses it with a message naming that pid —
