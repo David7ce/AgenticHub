@@ -135,8 +135,8 @@ export const TOOLS = [
         worktree: {
           type: 'boolean',
           description:
-            'Run this turn in its own git worktree under the repository\'s git dir, so it cannot collide ' +
-            'with another writer. With a new label the session keeps that worktree for later turns; ' +
+            'Run this turn in a separate git worktree under the repository\'s git dir. It is not a ' +
+            'sandbox and does not prevent access to other paths. With a new label the session keeps it; ' +
             'outside a git repository the turn does not start. A write-capable job (allow-all or ask) on ' +
             'a busy tree is placed in one automatically, and the reply says where.',
         },
@@ -179,13 +179,13 @@ export const TOOLS = [
         worktree: {
           type: 'boolean',
           description:
-            'Give every agent its own git worktree, so parallel edits cannot collide. ' +
+            'Give every agent a separate git worktree; it is not a sandbox. ' +
             'Worktrees used by agents are kept and reported.',
         },
         permission: {
           type: 'string',
           enum: PERMISSIONS,
-          description: 'Tool policy for every callee. Restricted policies are currently rejected before startup; allow-all is write-capable, subject to consent, and needs worktree: true.',
+          description: 'Tool policy for every callee. Restricted policies fail closed except for native OpenCode’s limited profile; allow-all is write-capable, subject to consent, and needs worktree: true.',
         },
         effort: {
           type: 'string',

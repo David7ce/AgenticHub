@@ -69,7 +69,7 @@ export function ensureWorktree(cwd, label, agent) {
     const path = worktreePath(info.commonDir, `${stamp()}${suffix}`, name);
     try {
       createWorktree(info.root, path);
-      return { ok: true, path };
+      return { ok: true, path, root: info.root };
     } catch (err) {
       // An existing directory is the collision this loop exists for; any other
       // failure (permissions, a repository with no HEAD) is final.

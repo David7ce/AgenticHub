@@ -142,17 +142,23 @@ quota was exhausted on the day. The matrix and the run's defects are in the
 ## Worktrees
 
 `worktree: true` runs the turn in a fresh checkout under the repository's git
-directory — `<repo>/.git/agent-worktrees/` for an ordinary checkout — so two
-writers cannot collide. Outside a Git repository the turn does not start. A
-write-capable turn (`allow-all` or `ask`) whose tree is already claimed is placed
-in one automatically instead of failing, and the reply says `placed in worktree
-<path> because <tree> is busy`.
+directory — `<repo>/.git/agent-worktrees/` for an ordinary checkout — giving
+writers separate files there. This is not a sandbox: an agent may still access
+other paths. Outside a Git repository the turn does not start. A
+write-capable turn (`allow-all` or `ask`) whose checkout is already busy in this
+MCP server is placed in one automatically, and the reply says `placed in worktree
+<path> because <tree> is busy`. A writer owned by another server is protected by
+the shared lock and can be rejected rather than automatically placed.
 
 A labelled session keeps the first checkout it is given for the rest of its life,
 so later turns land in the same worktree. `session_close` reports that path and
 whether it holds changes, and never deletes it; merging back stays an explicit
 step. If the checkout is removed by hand, the session reports `worktree missing at
 <path>` and a turn refuses rather than falling back to the original tree.
+For a request made in a Git subdirectory, the corresponding directory is used in
+the new checkout and retained for follow-ups. A directory absent from `HEAD`
+(for example, an untracked directory) causes an explicit rejection; uncommitted
+files are not copied. Consent is still checked for the actual checkout path.
 
 ## Handoff by reference
 

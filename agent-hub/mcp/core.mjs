@@ -94,7 +94,7 @@ async function applySession(request, args, handlers) {
   // identity is compared in the same canonical form the tree lock uses: on
   // Windows `d:\x` and `D:\x` are one tree, and a follow-up spelled that way
   // must not be refused as another session's.
-  const trees = [session.cwd, session.worktree?.path].filter(Boolean).map((tree) => normalizeTree(tree));
+  const trees = [session.cwd, session.worktree?.path, session.worktree?.cwd].filter(Boolean).map((tree) => normalizeTree(tree));
   if (request.cwd && !trees.includes(normalizeTree(request.cwd))) throw belongs();
   if (session.state === 'closed') throw new ToolError(`label ${label} is closed; pick another label`);
   request.cwd = session.cwd;

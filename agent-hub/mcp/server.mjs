@@ -16,7 +16,7 @@
 
 
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 
 import { handleMessage, SERVER_INFO, ToolError } from './core.mjs';
@@ -24,6 +24,7 @@ import { createJobRegistry } from './jobs.mjs';
 import { createSessionRegistry, foreignOwner } from './sessions.mjs';
 import { readTranscript, transcriptPath } from '../acp/transcript.mjs';
 import { ensureWorktree, removeWorktree, repoInfo, worktreeHasChanges } from '../acp/worktree.mjs';
+import { treeScope } from '../acp/tree-lock.mjs';
 import { TRANSCRIPTS_DIR } from '../acp/hub-env.mjs';
 import { HUB_CONFIG } from '../acp/config.mjs';
 import {
@@ -34,7 +35,7 @@ import {
   shouldTryNextModel,
 } from '../acp/router.mjs';
 import { automaticModelChain } from '../acp/router-failover.mjs';
-import { CONSENT_PATH, normalizeTree, testConsent } from '../acp/consent.mjs';
+import { CONSENT_PATH, isInside, normalizeTree, realPath, testConsent } from '../acp/consent.mjs';
 import { briefProject, gatherBrief, renderBrief } from '../hubctl/commands/brief.mjs';
 import { ROOT as WORKSPACE_ROOT, STATE_DIR, INDEX_PATH } from '../hubctl/common.mjs';
 import { openIndex, reindex, search as searchIndex } from '../hubctl/search.mjs';
@@ -76,7 +77,7 @@ const runningTurns = new Set();
 // never replaced. The original `cwd` stays the tree ownership errors name.
 // `ownerPid` marks the window driving the turn, so another server start does
 // not mistake this process's live job for a stale record.
-function beginTurn(request, worktree = null) {
+function beginTurn(request, worktree = null, worktreeCwd = null) {
   const { label, agent, cwd } = request;
   if (!label) return;
   const tree = cwd ? resolveCwd(cwd) : process.cwd();
@@ -91,7 +92,10 @@ function beginTurn(request, worktree = null) {
     const kept = existing?.worktree?.path ?? null;
     return {
       agent, cwd: tree, state: 'running', ownerPid: process.pid,
-      ...(kept || !worktree ? {} : { worktree: { path: worktree } }),
+      ...(kept || !worktree ? {} : { worktree: {
+        path: worktree,
+        ...(worktreeCwd && normalizeTree(worktreeCwd) !== normalizeTree(worktree) ? { cwd: worktreeCwd } : {}),
+      } }),
     };
   }));
   runningTurns.add(label);
@@ -336,7 +340,7 @@ async function ask(request, { signal, treeKey } = {}) {
   let warning = null;
   let began = false;
   try {
-    beginTurn(request, placement.worktree);
+    beginTurn(request, placement.worktree, placement.cwd);
     began = true;
     result = await runAsk({ ...request, cwd: placement.cwd }, { signal });
     if (placement.note) result = { ...result, text: `${result.text ?? ''}\n\n${placement.note}` };
@@ -604,10 +608,9 @@ const jobs = createJobRegistry({
 
 // One orchestrator per tree, whether the run is a tool call or a job: a job
 // that starts on a tree somebody is already writing would be the exact
-// collision the queue exists to prevent. Keys are the canonical tree identity
-// (acp/consent.mjs's normalizeTree: real path, case folded on Windows), so
-// `d:\x` and `D:\x` cannot pretend to be two trees. The real paths stay in
-// `cwd`, `hubArgsFor` and every reply.
+// collision the queue exists to prevent. Write-capable keys are checkout roots
+// when Git is present, matching the ACP lock; reads keep their prior cwd scope.
+// The actual cwd stays in every request.
 const activeTrees = new Map();
 const markTree = (key) => {
   const tree = normalizeTree(key);
@@ -640,6 +643,7 @@ function busyBesides(tree, selfTree) {
 // Returns {cwd, origin, worktree, created, note, busy} or {error, origin}.
 function placeTurn(request, { selfTree = null } = {}) {
   const origin = resolveCwd(request.cwd);
+  const writeCapable = request.permission === 'allow-all' || request.permission === 'ask';
   const session = request.label ? sessionRegistry.get(request.label) : null;
   const kept = session?.worktree && typeof session.worktree === 'object' ? session.worktree.path : null;
 
@@ -652,15 +656,19 @@ function placeTurn(request, { selfTree = null } = {}) {
         origin,
       };
     }
-    const cwd = resolveCwd(kept);
-    return { cwd, origin, worktree: cwd, created: false, note: null, busy: busyBesides(cwd, selfTree) };
+    const cwd = resolveCwd(session.worktree.cwd ?? kept);
+    if (!isInside(cwd, kept) || !existsSync(cwd)) {
+      return { error: `cannot use a worktree: its working directory is missing or outside ${kept}`, origin };
+    }
+    const scope = writeCapable ? treeScope(cwd) : normalizeTree(cwd);
+    return { cwd, scope, origin, worktree: resolveCwd(kept), created: false, note: null, busy: busyBesides(scope, selfTree) };
   }
 
   const requested = request.worktree === true;
-  const writeCapable = request.permission === 'allow-all' || request.permission === 'ask';
-  const busy = busyBesides(origin, selfTree);
+  const scope = writeCapable ? treeScope(origin) : normalizeTree(origin);
+  const busy = busyBesides(scope, selfTree);
   if (!requested && !(writeCapable && busy)) {
-    return { cwd: origin, origin, worktree: null, created: false, note: null, busy };
+    return { cwd: origin, scope, origin, worktree: null, created: false, note: null, busy };
   }
 
   const made = ensureWorktree(origin, request.label, request.agent);
@@ -672,8 +680,16 @@ function placeTurn(request, { selfTree = null } = {}) {
       origin,
     };
   }
+  const suffix = relative(realPath(made.root), realPath(origin));
+  const cwd = resolve(made.path, suffix);
+  if (isAbsolute(suffix) || suffix === '..' || suffix.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`) ||
+      !isInside(cwd, made.path) || !existsSync(cwd)) {
+    discardUntouchedCheckout({ created: true, worktree: made.path, origin });
+    return { error: `cannot use a worktree: the requested working directory is not present inside ${made.path}`, origin };
+  }
   return {
-    cwd: made.path,
+    cwd,
+    scope: normalizeTree(made.path),
     origin,
     worktree: made.path,
     created: true,
@@ -736,12 +752,12 @@ async function startJob(request) {
   });
   const chain = sessionId && !model ? [] : automaticModelChain(readAgentEntry(REGISTRY, agent), { requested: model });
   try {
-    beginTurn(request, placement.worktree);
+    beginTurn(request, placement.worktree, placement.cwd);
   } catch (err) {
     discardUntouchedCheckout(placement);
     throw err;
   }
-  markTree(resolvedCwd);
+  markTree(placement.scope);
   let job;
   try {
     job = jobs.start({
@@ -754,7 +770,7 @@ async function startJob(request) {
       args,
       meta: { chain },
       onSettled: (settled) => {
-        unmarkTree(resolvedCwd);
+        unmarkTree(placement.scope);
         // hub-acp refuses a denied/rejected run before the agent starts, so a
         // checkout created for it was never touched and should not outlive it.
         if (settled?.state === 'denied' || settled?.state === 'rejected') {
@@ -911,8 +927,9 @@ function queueKeyFor(message) {
     // A labelled follow-up without a cwd runs in the session's own tree -- its
     // worktree when it has one, which is the tree its later turns really use.
     const session = typeof args.label === 'string' ? sessionRegistry.get(args.label) : null;
-    const kept = session?.worktree && typeof session.worktree === 'object' ? session.worktree.path : null;
-    return resolveCwd(args.cwd ?? kept ?? session?.cwd);
+    const kept = session?.worktree && typeof session.worktree === 'object' ? (session.worktree.cwd ?? session.worktree.path) : null;
+    const cwd = resolveCwd(kept ?? args.cwd ?? session?.cwd);
+    return args.permission === 'allow-all' || args.permission === 'ask' ? treeScope(cwd) : normalizeTree(cwd);
   } catch {
     // Let the tool itself report the bad cwd, under the default tree.
     return process.cwd();

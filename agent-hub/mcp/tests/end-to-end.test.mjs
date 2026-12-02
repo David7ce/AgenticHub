@@ -66,10 +66,11 @@ function sandbox() {
   return { dir, registry, consent, log };
 }
 
-function startServer(paths) {
+function startServer(paths, { extraEnv = {} } = {}) {
   const child = spawn(process.execPath, [SERVER], {
     env: {
       ...process.env,
+      ...extraEnv,
       AGENT_HUB_REGISTRY: paths.registry,
       AGENT_HUB_CONSENT: paths.consent,
       AGENT_HUB_LOG: paths.log,
@@ -1245,6 +1246,118 @@ async function collect(server, jobId) {
   }
   return text;
 }
+
+test('a busy Git root places a subdirectory job in an isolated worktree', async (t) => {
+  const server = await session(t);
+  const text = (response) => response.result.content[0].text;
+  const repo = gitRepo(server.paths.dir, 'wt-subdir');
+  const subdir = join(repo, 'NestedCase');
+  mkdirSync(subdir);
+  writeFileSync(join(subdir, 'tracked.txt'), 'fixture\n');
+  assert.equal(spawnSync('git', ['-C', repo, 'add', '.']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repo, 'commit', '-qm', 'nested']).status, 0);
+  const first = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'resumer', prompt: 'SLEEP:6000 first', cwd: repo, permission: 'allow-all', background: true, label: 'scope-first' },
+  });
+  assert.equal(first.result.isError, false, text(first));
+  const firstId = /job_[0-9a-f]+/.exec(text(first))[0];
+  const second = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'resumer', prompt: 'second', cwd: subdir, permission: 'allow-all', background: true, label: 'scope-second' },
+  });
+  assert.equal(second.result.isError, false, text(second));
+  assert.match(text(second), /placed in worktree/);
+  const secondId = /job_[0-9a-f]+/.exec(text(second))[0];
+  const answer = await collect(server, secondId);
+  assert.match(answer, /status: ok/);
+  const record = readStored(server, 'scope-second');
+  assert.ok(record.worktree?.path);
+  assert.equal(record.worktree.cwd, join(record.worktree.path, 'NestedCase'));
+  assert.ok(existsSync(join(record.worktree.cwd, 'tracked.txt')));
+  const followUp = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'resumer', label: 'scope-second', prompt: 'MARK:followup.txt', permission: 'allow-all' },
+  });
+  assert.equal(followUp.result.isError, false, text(followUp));
+  assert.ok(existsSync(join(record.worktree.cwd, 'followup.txt')), 'follow-up keeps the subdirectory');
+  assert.equal(existsSync(join(record.worktree.path, 'followup.txt')), false);
+  await server.request('tools/call', { name: 'job_cancel', arguments: { jobId: firstId } });
+});
+
+test('foreground calls in a Git root and subdirectory are serialized', async (t) => {
+  const server = await session(t);
+  const repo = gitRepo(server.paths.dir, 'scope-foreground');
+  const subdir = join(repo, 'nested');
+  mkdirSync(subdir);
+  const marks = join(server.paths.dir, 'scope-marks.log');
+  const call = (cwd) => server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'fake', prompt: `SLEEP:500 MARK:${marks}`, cwd, permission: 'allow-all' },
+  });
+  const replies = await Promise.all([call(repo), call(subdir)]);
+  assert.ok(replies.every((reply) => reply.result.isError === false));
+  const rows = new Map();
+  for (const line of readFileSync(marks, 'utf8').trim().split('\n')) {
+    const [tag, pid, time] = line.split(' ');
+    const row = rows.get(pid) ?? {};
+    row[tag] = Number(time);
+    rows.set(pid, row);
+  }
+  const intervals = [...rows.values()].sort((a, b) => a.start - b.start);
+  assert.equal(intervals.length, 2);
+  assert.ok(intervals[0].end <= intervals[1].start, 'same checkout must not overlap');
+});
+
+test('a missing subdirectory in a new worktree is rejected without keeping an unused checkout', async (t) => {
+  const server = await session(t);
+  const text = (response) => response.result.content[0].text;
+  const repo = gitRepo(server.paths.dir, 'scope-missing');
+  const subdir = join(repo, 'untracked-directory');
+  mkdirSync(subdir);
+  const first = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'resumer', prompt: 'SLEEP:6000 first', cwd: repo, permission: 'allow-all', background: true },
+  });
+  const firstId = /job_[0-9a-f]+/.exec(text(first))[0];
+  const second = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'resumer', prompt: 'second', cwd: subdir, permission: 'allow-all', background: true },
+  });
+  assert.equal(second.result.isError, true);
+  assert.match(text(second), /working directory is not present/);
+  const listing = spawnSync('git', ['-C', repo, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
+  assert.equal(listing.status, 0);
+  assert.equal((listing.stdout.match(/^worktree /gm) ?? []).length, 1);
+  await server.request('tools/call', { name: 'job_cancel', arguments: { jobId: firstId } });
+});
+
+test('automatic placement does not expand a subdirectory-only grant', async (t) => {
+  const paths = sandbox();
+  const scratch = join(paths.dir, 'isolated-scratch');
+  mkdirSync(scratch);
+  const processServer = startServer(paths, { extraEnv: { TMP: scratch, TEMP: scratch, TMPDIR: scratch } });
+  t.after(() => processServer.stop());
+  await processServer.request('initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'x', version: '0' } });
+  const server = { ...processServer, paths };
+  const text = (response) => response.result.content[0].text;
+  const repo = gitRepo(server.paths.dir, 'scope-grant');
+  const subdir = join(repo, 'nested');
+  mkdirSync(subdir);
+  writeFileSync(join(subdir, 'tracked.txt'), 'fixture\n');
+  assert.equal(spawnSync('git', ['-C', repo, 'add', '.']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repo, 'commit', '-qm', 'nested']).status, 0);
+  const grants = JSON.parse(readFileSync(server.paths.consent, 'utf8'));
+  grants.resumer.limits = { maxPermission: 'allow-all', writeTrees: [subdir] };
+  writeFileSync(server.paths.consent, JSON.stringify(grants));
+  const first = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'fake', prompt: 'SLEEP:6000 first', cwd: repo, permission: 'allow-all', background: true },
+  });
+  const firstId = /job_[0-9a-f]+/.exec(text(first))[0];
+  const second = await server.request('tools/call', {
+    name: 'ask_agent', arguments: { agent: 'resumer', prompt: 'second', cwd: subdir, permission: 'allow-all', background: true, label: 'scope-grant' },
+  });
+  const secondId = /job_[0-9a-f]+/.exec(text(second))[0];
+  const answer = await collect(server, secondId);
+  assert.match(answer, /status: denied/);
+  assert.match(answer, /not under limits\.writeTrees/);
+  assert.equal(readStored(server, 'scope-grant').worktree, null);
+  await server.request('tools/call', { name: 'job_cancel', arguments: { jobId: firstId } });
+});
 
 test('a write-capable job on a busy tree is placed in a worktree and the session keeps it', async (t) => {
   const server = await session(t);
