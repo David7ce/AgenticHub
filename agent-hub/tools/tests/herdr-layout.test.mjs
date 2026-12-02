@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { planLayout } from '../herdr-layout.mjs';
 
 test('the layout makes a workspace, three splits, one start per agent and a live pane', () => {
@@ -20,4 +22,12 @@ test('default starts only OpenCode in one pane', () => {
 test('--no-agents starts nothing', () => {
   const plan = planLayout({ cwd: 'D:/r', label: 'x', agents: false });
   assert.ok(!plan.some((s) => s.id.startsWith('start-')));
+});
+
+test('the CLI entry point runs a dry plan without starting Herdr', () => {
+  const script = fileURLToPath(new URL('../herdr-layout.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [script, '--dry-run'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /herdr workspace create/);
+  assert.match(result.stdout, /herdr agent start opencode/);
 });
