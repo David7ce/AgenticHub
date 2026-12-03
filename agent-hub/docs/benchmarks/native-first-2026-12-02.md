@@ -64,6 +64,20 @@ review, not a head-to-head performance benchmark. No live model call was made.
   `node agent-hub/hub.mjs --help` 67–86 ms, and a no-health router `--explain`
   call 71–95 ms. Each exited 0. These are warm sequential samples, not agent
   startup, a CPU/RAM benchmark, or a before/after comparison.
+- On 2026-12-03, three sequential warm `hub-acp --probe` calls per installed
+  agent, with a new common temporary cwd and no prompt, measured the complete
+  process including initialization, `session/new`, output and shutdown:
+  Claude ACP 0.101.0 1,700–1,803 ms, Codex ACP 2.6.0 3,236–3,322 ms,
+  OpenCode 2.4.3 2,978–3,107 ms. All nine succeeded. Claude and Codex used
+  `ask` in the temporary tree permitted by existing consent; OpenCode used
+  its restricted `deny` profile, so their policies and effective cwds differ.
+  A separate initial download into an ignored, isolated npm cache took 15,970 ms
+  for Claude and 12,486 ms for Codex (the latter used the project cwd). Both
+  versions then matched the direct-cache shortcut. One earlier Claude probe
+  against the project cwd was denied by its write-tree grant before startup.
+  These few serial samples are not a benchmark of model latency, equivalent
+  permissions, cold OS caches, resource use or a standalone binary. `--probe`
+  created agent sessions and audit records but did not send model prompts.
 - A separate five-run Windows sample of `git rev-parse --show-toplevel` took
   43.7–50.6 ms per process. Resolving a checkout root adds that cost to a write
   claim; it prevents separate new hub calls in a root and subdirectory from
