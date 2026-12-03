@@ -119,6 +119,18 @@ the adapter's own bundled Codex was therefore not checked. The CLI status is
 not proof of the adapter's account or of an individual request's billing.
 No login, agent prompt or model call was made in this check.
 
+Later the same day, after installing the pinned adapter into an ignored,
+isolated npm cache for the startup measurement, its `cli login status` reported
+ChatGPT. A separate `cli app-server` process from that exact cached adapter,
+started in the same disposable cwd and queried with `account/read` and
+`refreshToken: false`, returned account type `chatgpt` and plan `plus`. The
+check retained neither identifiers nor credentials. The local Codex registry
+entry supplied no environment overrides, and hub-acp passes the inherited
+environment and session cwd to the adapter. This is stronger evidence about
+the bundled CLI in that test environment, but the account query used a separate
+process; it is not the adapter's own app-server, an individual model request,
+or proof of its eventual billing. No authentication or model prompt was sent.
+
 The [Codex app-server account interface](https://developers.openai.com/codex/app-server/)
 documents `account/read` with `refreshToken: false` to inspect its auth mode;
 this would have to be checked in the actual adapter's context, not a separate
