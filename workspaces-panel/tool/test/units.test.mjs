@@ -176,6 +176,16 @@ test('stars: invalid GitHub counts preserve the previous value while zero is val
   assert.equal(result.failed, 1);
 });
 
+test('stars: a 404 preserves a known count and caches unknown repositories as unavailable', async () => {
+  const rows = [{ webUrl: 'https://github.com/a/known' }, { webUrl: 'https://github.com/a/unknown' }];
+  const old = { stars: 17, at: '2020-01-01T00:00:00Z' };
+  const result = await fetchStars({ rows, entries: { 'a/known': old },
+    request: async () => ({ status: 404 }) });
+  assert.deepEqual(result.entries['a/known'], old);
+  assert.equal(result.entries['a/unknown'].stars, null);
+  assert.equal(result.failed, 2);
+});
+
 test('client: formatStars, escaping and VS Code links', () => {
   const c = loadClient();
   assert.deepEqual([0, 999, 1000, 1500, 22761, 120000, null].map(c.formatStars), ['0', '999', '1k', '1.5k', '22.8k', '120k', null]);

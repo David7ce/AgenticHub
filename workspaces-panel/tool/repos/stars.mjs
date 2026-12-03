@@ -56,7 +56,7 @@ export function applyStars(rows, entries) {
 
 const isFresh = (entry, ttlDays) => Boolean(entry?.at) && Date.now() - Date.parse(entry.at) < ttlDays * DAY_MS;
 
-/** Fetch missing or stale counts. A 404 is cached as null so it is not retried every run. */
+/** Fetch missing or stale counts. A 404 is cached as null when no count is known. */
 export async function fetchStars({ rows, entries: cached, token = null, refresh = false, ttlDays = 7, jobs = 4, log = () => {}, request = fetch }) {
   const entries = { ...cached };
   const keys = [...new Set(rows.map((row) => repoKeyFromWebUrl(row.webUrl)).filter(Boolean))];
@@ -75,7 +75,11 @@ export async function fetchStars({ rows, entries: cached, token = null, refresh 
     try {
       const response = await request(`${API}/${key}`, { headers });
       if (response.status === 404) {
-        entries[key] = { stars: null, at: new Date().toISOString() };
+        // A 404 may mean lost access, not deletion. Keep a known count and its
+        // original timestamp so a transient failure cannot make it look fresh.
+        if (typeof entries[key]?.stars !== 'number') {
+          entries[key] = { stars: null, at: new Date().toISOString() };
+        }
         failed += 1;
         return;
       }
