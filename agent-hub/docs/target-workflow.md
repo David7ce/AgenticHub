@@ -1,7 +1,8 @@
 # Target workflow and next-agent plan
 
-Updated: 2026-11-15. Status: owner requirements agreed; implementation choice pending
-validation. Read this before proposing further architecture or provider changes.
+Updated: 2026-12-03. Status: historical workflow and acceptance checks; the
+owner's native-first requirements and current roadmap take precedence. Read this
+before proposing further architecture or provider changes.
 
 ## Goal
 
@@ -69,7 +70,6 @@ These are candidates, not a migration commitment or a performance ranking.
 | Candidate  | Role to evaluate                                                     | Main open question                                                                                  |
 |------------|----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
 | OpenCode   | First trial: central CLI, model selection and native subagents       | Do the owner's subscription integrations, model switches and worker lifecycle meet the tests below? |
-| T3 Code    | Alternative shared control plane, headless or with its own interface | Does its coordination/recovery justify another server and external-client authentication?           |
 | Pi         | Minimal, extensible CLI alternative                                  | Do required extensions add more maintenance than they remove?                                       |
 | AgenticHub | Current ACP/MCP backend; retain as baseline or for verified gaps     | Which consent, audit, routing or usage controls are actually missing upstream?                      |
 | Agent Deck | Terminal-session management alternative                              | Is session management enough, given WSL on Windows and assistant-bridge cancellation limits?        |
@@ -101,10 +101,10 @@ Windows result. Recheck released versions before configuring anything.
    fixture results from live-provider evidence. Do not spend provider allowance
    or modify authentication merely because this plan exists; obtain task-specific
    authorization when it has not already been given.
-5. If an essential check fails, test the smallest alternative that addresses it:
-   T3 for runtime coordination, Pi for an extensible CLI, or the existing hub for
-   specific controls. Use one orchestration backend per trial to avoid recursive
-   delegation and competing ownership.
+5. If an essential check fails, evaluate only the smallest alternative that
+   addresses it, including the existing hub for specific controls. The owner has
+   excluded T3 Code and Gemini CLI from this review. Use one orchestration
+   backend per trial to avoid recursive delegation and competing ownership.
 6. Recommend one primary setup based on evidence. Explain any native skills/tools
    lost in translation and any extra processes required. Migrate only within the
    authorized scope; preserve existing grants, audit records and dirty worktrees.
@@ -134,7 +134,5 @@ These are references to recheck, not copied third-party manuals or guarantees.
   [compaction](https://opencode.ai/docs/compaction/) and
   [releases](https://github.com/anomalyco/opencode/releases).
 - [OpenCode Claude Agent integration design](https://github.com/anomalyco/opencode/blob/dev/specs/v2/claude-agent-provider.md).
-- [T3 external agents](https://github.com/pingdotgg/t3code/blob/main/docs/user/outside-agents.md)
-  and [orchestration](https://github.com/pingdotgg/t3code/blob/main/docs/orchestration-v2/orchestrator-mcp-server.md).
 - [Pi](https://github.com/earendil-works/pi/tree/main/packages/coding-agent).
 - [Agent Deck assistant bridge](https://github.com/asheshgoplani/agent-deck/blob/main/docs/assistants/README.md).
