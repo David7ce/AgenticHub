@@ -57,7 +57,7 @@ export function applyStars(rows, entries) {
 const isFresh = (entry, ttlDays) => Boolean(entry?.at) && Date.now() - Date.parse(entry.at) < ttlDays * DAY_MS;
 
 /** Fetch missing or stale counts. A 404 is cached as null so it is not retried every run. */
-export async function fetchStars({ rows, entries: cached, token = null, refresh = false, ttlDays = 7, jobs = 4, log = () => {} }) {
+export async function fetchStars({ rows, entries: cached, token = null, refresh = false, ttlDays = 7, jobs = 4, log = () => {}, request = fetch }) {
   const entries = { ...cached };
   const keys = [...new Set(rows.map((row) => repoKeyFromWebUrl(row.webUrl)).filter(Boolean))];
   const pending = keys.filter((key) => refresh || !isFresh(entries[key], ttlDays));
@@ -73,7 +73,7 @@ export async function fetchStars({ rows, entries: cached, token = null, refresh 
   let rateLimited = false;
   await mapPool(pending, jobs, async (key) => {
     try {
-      const response = await fetch(`${API}/${key}`, { headers });
+      const response = await request(`${API}/${key}`, { headers });
       if (response.status === 404) {
         entries[key] = { stars: null, at: new Date().toISOString() };
         failed += 1;
@@ -85,7 +85,10 @@ export async function fetchStars({ rows, entries: cached, token = null, refresh 
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      entries[key] = { stars: Number(data.stargazers_count) || 0, at: new Date().toISOString() };
+      if (!Number.isSafeInteger(data.stargazers_count) || data.stargazers_count < 0) {
+        throw new Error('invalid star count');
+      }
+      entries[key] = { stars: data.stargazers_count, at: new Date().toISOString() };
       fetched += 1;
     } catch (error) {
       failed += 1;

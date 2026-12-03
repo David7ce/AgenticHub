@@ -60,7 +60,7 @@ test('each subscription carries its quota reading and its tokens per project', (
     subscription: { goModels: [], goManual: null },
   };
   const { usage } = summarizeHome({ usageRows: rows, limits, now });
-  assert.deepEqual(usage.map((i) => [i.agent, i.plan, i.period]), [['codex', 'plus', 'week'], ['claude', 'pro', 'week'], ['opencode', 'go', 'month'], ['zen', null, 'week']]);
+  assert.deepEqual(usage.map((i) => [i.agent, i.plan, i.period]), [['codex', 'plus', 'week'], ['claude', 'pro', 'week'], ['opencode', 'go', 'week'], ['zen', null, 'week']]);
   const [codex, claude, go] = usage;
   assert.equal(codex.window.pct, 0.29);
   assert.equal(claude.window, null);

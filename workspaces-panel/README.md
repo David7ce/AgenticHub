@@ -125,6 +125,9 @@ With `--write`, it also stores a **limits reading** (`ledger.limits`):
 - Codex detects the plan and reads the available account windows through `hubctl usage --json`.
 - OpenCode Go accepts manually copied shared 5 h, weekly and monthly readings from
   the signed-in Console; the panel doesn't access the account or use API keys.
+  The quota bars compare weekly windows across subscriptions. Without a current
+  Go weekly reading, the bar shows no percentage rather than treating local
+  calendar-week activity as the provider's quota.
   The public model catalog is used independently
   to show USD allowances and input-only/output-only token equivalents at base rates.
   Go models show reference allowances on their toggles and estimated USD at base

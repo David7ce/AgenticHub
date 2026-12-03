@@ -13,9 +13,9 @@ export const PLANS = {
 const RANGE_AGENTS = ['claude', 'opencode', 'codex', 'zen', 'other'];
 const RANGE_FIELDS = ['input_tokens', 'cache_write_tokens', 'cache_read_tokens', 'output_tokens', 'reasoning_tokens', 'unknown_tokens'];
 
-/** Account windows differ by subscription; never label Go's monthly allowance as weekly. */
+/** Compare the same weekly period across subscriptions. */
 export function quotaPeriod(agent) {
-  return agent === 'opencode' ? 'month' : 'week';
+  return 'week';
 }
 
 /** Share of a quota period already gone (0..1), from its next reset: the pace mark on the
@@ -50,6 +50,8 @@ export function quotaEstimate(view, agent, period, plan) {
     return Number.isFinite(r?.recordPct) ? { pct: r.recordPct, kind: 'record' } : null;
   }
   if (agent !== 'opencode') return null;
+  // Local calendar-week estimates do not establish the provider's quota window.
+  if (period === 'week') return null;
   const share = goShare(view?.goLocal, view?.goModels, plan || 'go');
   return share ? { pct: share[period], kind: 'go' } : null;
 }

@@ -28,7 +28,7 @@ test('quota display uses the subscription-specific period', () => {
   const c = load();
   assert.equal(c.quotaPeriod('claude'), 'week');
   assert.equal(c.quotaPeriod('codex'), 'week');
-  assert.equal(c.quotaPeriod('opencode'), 'month');
+  assert.equal(c.quotaPeriod('opencode'), 'week');
 });
 
 test('the pace mark is the share of the quota period already gone', () => {
@@ -231,6 +231,7 @@ test('only account readings count as a window; estimates come from the record, t
   assert.equal(rules.quotaEstimate({ room }, 'codex', 'week'), null);
   const view = { goLocal: { m: { weekUsd: 0, recentUsd: 2 } }, goModels: [{ id: 'm', monthly: { go: 10 } }] };
   assert.deepEqual(rules.quotaEstimate(view, 'opencode', 'month', 'go'), { pct: .2, kind: 'go' });
+  assert.equal(rules.quotaEstimate(view, 'opencode', 'week', 'go'), null);
   assert.equal(rules.quotaEstimate(null, 'opencode', 'month', null), null);
 });
 

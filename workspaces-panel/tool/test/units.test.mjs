@@ -17,7 +17,7 @@ import { mapPool } from '../core/pool.mjs';
 import { resolveRemote, sanitizeRemote } from '../repos/remote.mjs';
 import { filterExcludedRepos } from '../repos/scan.mjs';
 import { folderLabels } from '../core/labels.mjs';
-import { applyStars, repoKeyFromWebUrl } from '../repos/stars.mjs';
+import { applyStars, fetchStars, repoKeyFromWebUrl } from '../repos/stars.mjs';
 import { CLIENT_SCRIPTS, renderPage } from '../pages/build.mjs';
 
 const clientFile = (name) => readFileSync(new URL(`../pages/repos/${name}`, import.meta.url), 'utf8');
@@ -162,6 +162,18 @@ test('stars: GitHub keys only, null when there is no data', () => {
   const rows = [{ webUrl: 'https://github.com/a/b' }, { webUrl: 'https://gitlab.com/a/b' }, { webUrl: null }];
   applyStars(rows, { 'a/b': { stars: 12, at: '2026-11-19T00:00:00Z' } });
   assert.deepEqual(rows.map((r) => r.stars), [12, null, null]);
+});
+
+test('stars: invalid GitHub counts preserve the previous value while zero is valid', async () => {
+  const rows = [{ webUrl: 'https://github.com/a/old' }, { webUrl: 'https://github.com/a/empty' }];
+  const old = { stars: 17, at: '2020-01-01T00:00:00Z' };
+  const request = async (url) => ({ ok: true, status: 200,
+    json: async () => url.endsWith('/old') ? {} : { stargazers_count: 0 } });
+  const result = await fetchStars({ rows, entries: { 'a/old': old }, request });
+  assert.deepEqual(result.entries['a/old'], old);
+  assert.equal(result.entries['a/empty'].stars, 0);
+  assert.equal(result.fetched, 1);
+  assert.equal(result.failed, 1);
 });
 
 test('client: formatStars, escaping and VS Code links', () => {
