@@ -55,6 +55,9 @@ about the limitation. Do not widen a grant to clear the diagnostic.
   stop, cancels its agent and is audited as `cancelled`, with `cancelAck` as for a timeout.
 - A run still going has no audit line yet; it is `results/inflight/<pid>.json` and
   shows in `hubctl status`. Never write to a tree that line names.
+- `hubctl clean` retains inflight records after a wrapper dies: a dead PID alone
+  does not establish that a daemon-backed run has stopped. Inspect the agent,
+  tree and audit before deciding whether an orphaned record can be removed.
 - The daily dollar cap counts the audit log's reported cost plus, for Codex (which
   reports none), the estimated cost of the sessions the hub started.
 
