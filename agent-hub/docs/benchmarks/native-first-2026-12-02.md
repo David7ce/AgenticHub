@@ -131,6 +131,16 @@ the bundled CLI in that test environment, but the account query used a separate
 process; it is not the adapter's own app-server, an individual model request,
 or proof of its eventual billing. No authentication or model prompt was sent.
 
+A subsequent consent-checked Codex ACP `--probe` in the same disposable cwd
+observed the adapter's own experimental `_auth/status_update`: `kind=account`,
+`plan=plus`. The observation used a temporary instrumented copy of hub-acp;
+the callback retained only allowlisted kind and plan, discarding the account
+object and its identifying fields. The copy was removed afterward, while the
+normal probe audit and native session were retained. No prompt or login was
+sent. This reports the adapter's agent-owned auth state for that probe; it does
+not establish account identity or the funding of a later model request, and
+provider routing or authentication may change between processes.
+
 The [Codex app-server account interface](https://developers.openai.com/codex/app-server/)
 documents `account/read` with `refreshToken: false` to inspect its auth mode;
 this would have to be checked in the actual adapter's context, not a separate
