@@ -78,7 +78,15 @@ review, not a head-to-head performance benchmark. No live model call was made.
 The Herdr layout now starts one OpenCode pane by default. `--all` retains the
 previous three-agent layout and live view; `--no-agents` creates a plain shell.
 The explicit full layout can still be combined with `--no-agents`. No agent is
-started during `--dry-run`. Actual interactive restore was not tested.
+started during `--dry-run`.
+
+On 2026-12-03, the owner relayed a report from a controller running inside
+Herdr: a synthetic echo process remained alive while an observer disconnected
+and reconnected, and the visible exchange during the disconnect was recovered.
+The report says direct attach was unavailable on Windows. The commands and raw
+output were not provided here, so this is not independently reproduced evidence.
+It does not establish recovery of a real agent, its native conversation, or a
+server restart. The test tab was reportedly closed without touching existing tabs.
 
 Quota retries to other models and agents require an explicit per-agent registry
 opt-in, because a configured fallback does not prove a matching funding source.
