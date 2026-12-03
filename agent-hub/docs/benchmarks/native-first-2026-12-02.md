@@ -201,3 +201,8 @@ case-sensitive Git worktrees and confirmed that a record for one does not block
 the other. The tests also cover orphaned records, nested project paths, malformed
 records and unknown other-platform records. This does not establish mutual
 exclusion across Windows and WSL or cover unmanaged processes.
+
+The complete `npm run check` pipeline also passed on Ubuntu WSL with the same
+temporary Node 24.11.1: documentation links, all offline tests, and benchmark
+dry-run. The archive checksum was verified against Node's published
+`SHASUMS256.txt`; no runtime was installed into the WSL distribution.
