@@ -193,3 +193,11 @@ lock and acquired it. The hub now keeps possibly stale locks and rejects the
 request, including an override, pending inspection. This preserves the existing
 lock filename and avoids automatic reclamation; it does not fix name collisions
 or protect against an already-running older implementation that reaps locks.
+
+On 2026-12-03, the inflight worktree-cleanup protections passed 30 focused
+offline tests on Ubuntu WSL with temporary Node 24.11.1 (official archive,
+SHA-256 checked against the published checksum). The fixture created distinct
+case-sensitive Git worktrees and confirmed that a record for one does not block
+the other. The tests also cover orphaned records, nested project paths, malformed
+records and unknown other-platform records. This does not establish mutual
+exclusion across Windows and WSL or cover unmanaged processes.

@@ -145,3 +145,15 @@ test('legacy restricted and cross-platform inflight records fail closed', () => 
   writeFileSync(file, JSON.stringify({ platform: process.platform === 'win32' ? 'linux' : 'win32', cwd: '/other' }));
   assert.equal(readInflightWorktrees(dir).unknown, true);
 });
+
+test('Linux inflight protection distinguishes case-sensitive worktree paths', { skip: process.platform !== 'linux' }, () => {
+  const { repo, path } = repoWithAgentWorktree();
+  const other = join(repo, '.git', 'agent-worktrees', 'RUN1-CODEX');
+  const added = git(repo, 'worktree', 'add', '-q', '--detach', other);
+  assert.equal(added.status, 0, added.stderr);
+  const dir = mkdtempSync(join(tmpdir(), 'wt-case-inflight-'));
+  writeFileSync(join(dir, 'run.json'), JSON.stringify({ platform: 'linux', cwd: path }));
+  const rows = agentWorktrees([repo], { locks: [], sessions: { paths: [], unknown: false }, inflight: readInflightWorktrees(dir) });
+  assert.equal(rows.find((row) => row.path === path)?.inflight, true);
+  assert.equal(rows.find((row) => row.path === other)?.inflight, false);
+});
