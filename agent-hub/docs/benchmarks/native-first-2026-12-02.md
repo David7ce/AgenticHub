@@ -206,3 +206,44 @@ The complete `npm run check` pipeline also passed on Ubuntu WSL with the same
 temporary Node 24.11.1: documentation links, all offline tests, and benchmark
 dry-run. The archive checksum was verified against Node's published
 `SHASUMS256.txt`; no runtime was installed into the WSL distribution.
+
+## Operating recommendation (2026-12-03)
+
+Use OpenCode as the daily interface. Keep Claude Code and Codex available as
+native Windows harnesses for tasks that need their own tools, session behavior,
+or permissions. Use AgenticHub from OpenCode when a task actually needs a
+different native harness, cross-harness delegation, its audit/consent gate,
+task queue, or retained worktree ownership. Do not send routine single-agent
+tasks through the hub by default.
+
+This matches the limited evidence so far: the native OpenCode test resumed a
+simple conversation across providers; AgenticHub successfully delegated to
+separate native harnesses and adds auditable consent, queue and tree claims.
+Those are distinct capabilities, so using Claude or Codex models inside
+OpenCode does not replace their full native harness. Conversely, opening three
+separate chat surfaces for every task adds context switching and manual handoff
+without a demonstrated quality advantage. Keeping the hub attached only when
+its controls or cross-harness routing add value avoids paying its process,
+transcript and startup overhead on ordinary turns. The available timings are
+not directly comparable end-to-end, so this is a workflow choice, not a speed
+claim.
+
+OpenCode's current provider docs describe connecting ChatGPT OAuth and choosing
+models from that provider; its subagents have configurable permissions, but a
+child uses its own policy rather than inheriting a strict subset automatically
+([providers](https://opencode.ai/docs/providers/),
+[agents](https://opencode.ai/docs/agents/),
+[permissions](https://opencode.ai/docs/permissions/)). OpenAI documents Codex as
+an open harness with its own sandbox and approval model
+([Codex harness](https://developers.openai.com/blog/codex-as-a-platform));
+Claude Code likewise remains a distinct local harness with its own tools,
+settings and permission modes ([overview](https://code.claude.com/docs/en/overview),
+[how it works](https://code.claude.com/docs/en/how-claude-code-works)). The
+integration boundary matters: a provider/model inside OpenCode is not the
+same runtime as the native Claude Code or Codex harness.
+
+AgenticHub remains justified by specific gaps, but its consent gate and Git
+locks are coordination controls, not OS isolation. Full-harness permission
+enforcement, per-request billing attribution, real-agent recovery and
+cross-platform-independent crash recovery remain unproven. Keep the hub
+fail-closed for restricted ACP adapters and do not claim those guarantees.
