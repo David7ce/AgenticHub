@@ -13,7 +13,7 @@ const hub = resolve(here, '../hub-acp.mjs');
 const fixture = resolve(here, '../../mcp/tests/fixtures/fake-acp-agent.mjs');
 
 function run(mode, extra = [], previousMode = undefined, requestMode = true, defaultMode = undefined, options = {}) {
-  const { permission = 'allow-all', permissionModes } = options;
+  const { permission = 'allow-all', permissionModes, caps = 'resume', resumeError = false } = options;
   const dir = mkdtempSync(join(tmpdir(), 'hub-mode-'));
   const cwd = join(dir, 'tree');
   const registry = join(dir, 'registry.json');
@@ -35,9 +35,18 @@ function run(mode, extra = [], previousMode = undefined, requestMode = true, def
     ...(requestMode ? ['--config', 'mode=plan'] : []), ...extra,
   ], { encoding: 'utf8', env: { ...process.env, FAKE_MODE: mode, FAKE_PROMPT_MARKER: marker,
     AGENT_HUB_CONSENT: consent, AGENT_HUB_LOG: log, AGENT_HUB_LOCKS: join(dir, 'locks'),
-    FAKE_ACP_CAPS: 'resume', HUB_CANCEL_WAIT_MS: '500' } });
+    FAKE_ACP_CAPS: caps, FAKE_RESUME_ERROR: resumeError ? '1' : '', HUB_CANCEL_WAIT_MS: '500' } });
   return { result, marker: existsSync(marker), record: JSON.parse(readFileSync(log, 'utf8').trim().split('\n').at(-1)) };
 }
+
+test('continue reports a resume failure without starting a turn or silently loading', () => {
+  const runResult = run('ok', ['--continue', 'fake-session-1'], undefined, false, undefined,
+    { caps: 'both', resumeError: true });
+  assert.equal(runResult.result.status, 1);
+  assert.equal(runResult.marker, false);
+  assert.equal(runResult.record.sessionMode, 'resume');
+  assert.match(runResult.record.error, /synthetic resume failure/);
+});
 
 test('resume restores the last requested mode, while explicit mode wins', () => {
   const resumed = run('ok', ['--resume', 'fake-session-1'], 'read-only', false);

@@ -81,9 +81,11 @@ rl.on('line', (line) => {
         id,
         result: {
           protocolVersion: 1,
-          // FAKE_ACP_CAPS=resume|load makes this agent able to continue a session.
+          // FAKE_ACP_CAPS=resume|load|both advertises continuation support.
           agentCapabilities:
-            process.env.FAKE_ACP_CAPS === 'resume'
+            process.env.FAKE_ACP_CAPS === 'both'
+              ? { loadSession: true, sessionCapabilities: { resume: {} } }
+              : process.env.FAKE_ACP_CAPS === 'resume'
               ? { sessionCapabilities: { resume: {} } }
               : process.env.FAKE_ACP_CAPS === 'load'
                 ? { loadSession: true }
@@ -107,6 +109,10 @@ rl.on('line', (line) => {
 
     case 'session/resume':
     case 'session/load':
+      if (method === 'session/resume' && process.env.FAKE_RESUME_ERROR) {
+        send({ jsonrpc: '2.0', id, error: { code: -32603, message: 'synthetic resume failure' } });
+        break;
+      }
       if (process.env.FAKE_RESUME_MESSAGE) {
         send({ jsonrpc: '2.0', method: 'session/update', params: {
           sessionId: params.sessionId,

@@ -23,7 +23,8 @@ review, not a head-to-head performance benchmark. No live model call was made.
   less than 0.5 MiB rounded heap increase. This was one sequential, warm-cache
   sample and is not a general benchmark. Existing and new readers were compared
   with synthetic Unicode, chunk boundaries and redaction cases.
-- Native session continuation already prefers resume and falls back to load.
+- Native session continuation prefers resume when advertised, otherwise load
+  when advertised. A resume failure is reported; it does not silently retry load.
   `results/sessions.json` records session metadata. The hub also stores redacted,
   per-record bounded prompt and response text and tool events in JSONL for
   `session_log` and cross-session handoff. This duplicates some native history;
