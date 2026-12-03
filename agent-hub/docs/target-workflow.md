@@ -4,6 +4,15 @@ Updated: 2026-12-03. Status: historical workflow and acceptance checks; the
 owner's native-first requirements and current roadmap take precedence. Read this
 before proposing further architecture or provider changes.
 
+## Current host decision (2026-12-03)
+
+- Windows is the sole host for interactive agent harnesses for now.
+- WSL remains a Linux compatibility and test environment; do not dispatch a
+  second writer against a checkout already used by a Windows harness.
+- Keep Linux-native support, but defer shared Windows/WSL lock identity and
+  cross-host coordination until the owner actually runs harnesses on both
+  sides against the same checkout. Their current lock files are separate.
+
 ## Goal
 
 One centralized CLI/TUI, similar to OpenCode but not necessarily OpenCode, where
