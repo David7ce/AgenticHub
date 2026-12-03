@@ -12,10 +12,11 @@ import { agentWorktrees, removeIdleWorktree, repoRoots } from "./worktree.mjs";
 
 export function planClean({ worktrees = [], inflight = [] } = {}) {
   return {
-    worktrees: worktrees.filter((w) => !w.dirty && !w.locked && !w.referenced).map((w) => w.path),
+    worktrees: worktrees.filter((w) => !w.dirty && !w.locked && !w.referenced && !w.inflight).map((w) => w.path),
     keptDirty: worktrees.filter((w) => w.dirty).map((w) => w.path),
     keptLocked: worktrees.filter((w) => w.locked).map((w) => w.path),
     keptSessions: worktrees.filter((w) => w.referenced).map((w) => w.path),
+    keptInflightTrees: worktrees.filter((w) => w.inflight).map((w) => w.path),
     inflight: [],
     keptInflight: inflight.filter((run) => run.alive === false && run.file).map((run) => run.file),
   };
@@ -47,8 +48,9 @@ export async function runClean(argv) {
   for (const path of plan.keptDirty) process.stdout.write(`  kept (changes) ${path}\n`);
   for (const path of plan.keptLocked) process.stdout.write(`  kept (tree lock) ${path}\n`);
   for (const path of plan.keptSessions) process.stdout.write(`  kept (session reference or unreadable registry) ${path}\n`);
+  for (const path of plan.keptInflightTrees) process.stdout.write(`  kept (inflight record present or unreadable) ${path}\n`);
   process.stdout.write(`inflight   keeping ${plan.keptInflight.length} with dead wrapper; inspect before removal\n`);
   for (const file of plan.keptInflight) process.stdout.write(`  kept (unconfirmed agent) ${file}\n`);
   for (const path of done.failed) process.stdout.write(`  failed ${path}\n`);
-  if (nothing && !plan.keptDirty.length && !plan.keptLocked.length && !plan.keptSessions.length && !plan.keptInflight.length) process.stdout.write("\nnothing to clean\n");
+  if (nothing && !plan.keptDirty.length && !plan.keptLocked.length && !plan.keptSessions.length && !plan.keptInflightTrees.length && !plan.keptInflight.length) process.stdout.write("\nnothing to clean\n");
 }

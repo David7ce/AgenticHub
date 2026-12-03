@@ -6,14 +6,14 @@
  * repository named with `--repo PATH` (repeatable): fan-out worktrees live inside the repo they
  * were made from (`<repo>/.git/agent-worktrees/`), e.g. CharStudio.
  */
-import { readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { removeWorktree, repoInfo, worktreeHasChanges } from "../../acp/worktree.mjs";
 import { acquireTreeLock, releaseTreeLock } from "../../acp/tree-lock.mjs";
 import { normalizeTree } from "../../acp/consent.mjs";
 import { readLocks } from "../live.mjs";
-import { LOCKS_DIR, RESULTS_DIR, ROOT } from "../common.mjs";
+import { INFLIGHT_DIR, LOCKS_DIR, RESULTS_DIR, ROOT } from "../common.mjs";
 import { countWorktrees } from "./status.mjs";
 
 /** The repositories to look in: the hub's own, plus every `--repo PATH`. */
@@ -46,7 +46,27 @@ function referencedBySession(sessions, tree) {
   return sessions.unknown || sessions.paths.some((path) => path === tree || path.startsWith(`${tree}/`));
 }
 
-export function agentWorktrees(roots, { locks = readLocks(LOCKS_DIR), sessions = readSessionWorktrees() } = {}) {
+/** Treat unreadable or cross-platform records as unknown, never as proof of safety. */
+export function readInflightWorktrees(dir = INFLIGHT_DIR) {
+  let names;
+  try { names = readdirSync(dir).filter((name) => name.endsWith('.json')); }
+  catch (error) { return { paths: [], unknown: error.code !== 'ENOENT' }; }
+  const paths = [];
+  for (const name of names) {
+    let record;
+    try { record = JSON.parse(readFileSync(join(dir, name), 'utf8')); }
+    catch { return { paths: [], unknown: true }; }
+    const cwd = record?.projectCwd ?? record?.cwd;
+    if (record?.platform !== process.platform || typeof cwd !== 'string' || !isAbsolute(cwd)
+      || (!record.projectCwd && /(?:^|[\\/])agenthub-readonly(?:[\\/]|$)/i.test(cwd))) {
+      return { paths: [], unknown: true };
+    }
+    paths.push(normalizeTree(cwd));
+  }
+  return { paths, unknown: false };
+}
+
+export function agentWorktrees(roots, { locks = readLocks(LOCKS_DIR), sessions = readSessionWorktrees(), inflight = readInflightWorktrees() } = {}) {
   const rows = [];
   const unknownLock = locks.some((lock) => lock.malformed || typeof lock.cwd !== "string");
   const lockedTrees = new Set(locks.filter((lock) => typeof lock.cwd === "string").map((lock) => normalizeTree(lock.cwd)));
@@ -62,7 +82,7 @@ export function agentWorktrees(roots, { locks = readLocks(LOCKS_DIR), sessions =
       let ageDays = null;
       try { ageDays = (Date.now() - statSync(entry.path).mtimeMs) / 86_400_000; } catch { /* gone */ }
       const tree = normalizeTree(entry.path);
-      rows.push({ repo: info.root, path: entry.path, dirty: worktreeHasChanges(entry.path), locked: unknownLock || lockedTrees.has(tree), referenced: referencedBySession(sessions, tree), referenceUnknown: sessions.unknown, ageDays });
+      rows.push({ repo: info.root, path: entry.path, dirty: worktreeHasChanges(entry.path), locked: unknownLock || lockedTrees.has(tree), referenced: referencedBySession(sessions, tree), referenceUnknown: sessions.unknown, inflight: referencedBySession(inflight, tree), inflightUnknown: inflight.unknown, ageDays });
     }
   }
   return rows;
@@ -72,20 +92,21 @@ export function planPrune(rows, { force = false } = {}) {
   const remove = [];
   const keep = [];
   for (const row of rows) {
-    if (row.locked || row.referenced || (row.dirty && !force)) keep.push(row);
+    if (row.locked || row.referenced || row.inflight || (row.dirty && !force)) keep.push(row);
     else remove.push(row);
   }
   return { remove, keep };
 }
 
 /** Hold the shared tree lock and recheck work before removing a checkout. */
-export function removeIdleWorktree(repo, path, { force = false, locksDir = LOCKS_DIR, sessionsFile } = {}) {
+export function removeIdleWorktree(repo, path, { force = false, locksDir = LOCKS_DIR, sessionsFile, inflightDir } = {}) {
   const tree = normalizeTree(path);
   const claim = acquireTreeLock(locksDir, tree, { agent: 'hubctl-clean' });
   if (!claim.ok) return false;
   try {
     const sessions = readSessionWorktrees(sessionsFile);
     if (referencedBySession(sessions, tree)) return false;
+    if (referencedBySession(readInflightWorktrees(inflightDir), tree)) return false;
     if (!force && worktreeHasChanges(path)) return false;
     return removeWorktree(repo, path);
   } finally {
@@ -125,7 +146,7 @@ export async function runWorktree(argv) {
       return;
     }
     process.stdout.write(`removed ${removed.length} worktree(s), kept ${keep.length}\n`);
-    for (const row of keep) process.stdout.write(`  kept   ${row.path} (${row.locked ? 'tree lock present or unreadable' : row.referenceUnknown ? 'session registry unreadable' : row.referenced ? 'referenced by session' : 'has changes'})\n`);
+    for (const row of keep) process.stdout.write(`  kept   ${row.path} (${row.locked ? 'tree lock present or unreadable' : row.referenceUnknown ? 'session registry unreadable' : row.referenced ? 'referenced by session' : row.inflight ? 'inflight record present or unreadable' : 'has changes'})\n`);
     for (const path of failed) process.stdout.write(`  failed ${path}\n`);
     return;
   }
@@ -141,8 +162,8 @@ export async function runWorktree(argv) {
   process.stdout.write(`agent worktrees · ${rows.length}\n\n`);
   for (const row of rows) {
     process.stdout.write(
-      `${(row.locked ? "locked" : row.referenced ? "session" : row.dirty ? "dirty" : "clean").padEnd(7)}${ageLabel(row.ageDays).padEnd(5)}${row.path}\n`,
+      `${(row.locked ? "locked" : row.referenced ? "session" : row.inflight ? "running" : row.dirty ? "dirty" : "clean").padEnd(7)}${ageLabel(row.ageDays).padEnd(5)}${row.path}\n`,
     );
   }
-  process.stdout.write("\n--prune removes unreferenced, unlocked worktrees without edits or unreferenced commits; --force also removes changed ones, never locked or session-referenced ones. --repo PATH looks in another repository too.\n");
+  process.stdout.write("\n--prune removes unreferenced, unlocked worktrees without edits or unreferenced commits; --force also removes changed ones, never locked, inflight or session-referenced ones. --repo PATH looks in another repository too.\n");
 }

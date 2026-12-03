@@ -9,7 +9,7 @@ import { planClean } from '../commands/clean.mjs';
 
 test('clean never plans a worktree that has changes', () => {
   const plan = planClean({
-    worktrees: [{ path: 'a', dirty: false }, { path: 'b', dirty: true }, { path: 'c', dirty: false, locked: true }, { path: 'd', dirty: false, referenced: true }],
+    worktrees: [{ path: 'a', dirty: false }, { path: 'b', dirty: true }, { path: 'c', dirty: false, locked: true }, { path: 'd', dirty: false, referenced: true }, { path: 'e', dirty: false, inflight: true }],
     inflight: [
       { alive: false, file: '/i/dead.json' },
       { alive: null, file: '/i/unknown.json' },
@@ -20,6 +20,7 @@ test('clean never plans a worktree that has changes', () => {
   assert.deepEqual(plan.keptDirty, ['b']);
   assert.deepEqual(plan.keptLocked, ['c']);
   assert.deepEqual(plan.keptSessions, ['d']);
+  assert.deepEqual(plan.keptInflightTrees, ['e']);
   // A dead wrapper does not establish that its agent or daemon has stopped.
   assert.deepEqual(plan.inflight, []);
   assert.deepEqual(plan.keptInflight, ['/i/dead.json']);

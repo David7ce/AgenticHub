@@ -42,7 +42,7 @@ export function inflightPath() {
   return join(INFLIGHT_DIR, `${process.pid}.json`);
 }
 
-export function writeInflight({ agent, cwd, started, sessionId, state, prompt, model }) {
+export function writeInflight({ agent, cwd, projectCwd = cwd, started, sessionId, state, prompt, model }) {
   try {
     mkdirSync(INFLIGHT_DIR, { recursive: true });
     const tools = [...state.tools.values()];
@@ -52,6 +52,7 @@ export function writeInflight({ agent, cwd, started, sessionId, state, prompt, m
       platform: process.platform,
       agent: agent.name,
       cwd,
+      projectCwd,
       started,
       updated: new Date().toISOString(),
       sessionId: sessionId ?? null,

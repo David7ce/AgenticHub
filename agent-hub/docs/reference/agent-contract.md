@@ -58,6 +58,10 @@ about the limitation. Do not widen a grant to clear the diagnostic.
 - `hubctl clean` retains inflight records after a wrapper dies: a dead PID alone
   does not establish that a daemon-backed run has stopped. Inspect the agent,
   tree and audit before deciding whether an orphaned record can be removed.
+- Worktree cleanup also retains trees referenced by inflight records, including
+  dead wrappers. Unreadable records, other-platform records and old restricted
+  records without a project path block cleanup until inspected. The records are
+  re-read under the tree lock; this cannot prevent unmanaged or cross-host races.
 - The daily dollar cap counts the audit log's reported cost plus, for Codex (which
   reports none), the estimated cost of the sessions the hub started.
 

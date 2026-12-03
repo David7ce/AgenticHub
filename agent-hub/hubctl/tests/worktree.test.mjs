@@ -42,7 +42,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { agentWorktrees, removeIdleWorktree, repoRoots } from '../commands/worktree.mjs';
+import { agentWorktrees, readInflightWorktrees, removeIdleWorktree, repoRoots } from '../commands/worktree.mjs';
 import { acquireTreeLock, releaseTreeLock } from '../../acp/tree-lock.mjs';
 import { existsSync } from 'node:fs';
 
@@ -113,4 +113,35 @@ test('a session reference protects its worktree and an unreadable registry fails
   assert.equal(existsSync(path), true);
   writeFileSync(sessionsFile, JSON.stringify({ task: { state: 'closed', cwd: repo, worktree: { path } } }));
   assert.equal(removeIdleWorktree(repo, path, { locksDir: locks, sessionsFile }), true);
+});
+
+test('inflight records protect their worktree, including at the final removal check', () => {
+  const { repo, path } = repoWithAgentWorktree();
+  const dir = mkdtempSync(join(tmpdir(), 'wt-inflight-'));
+  const locksDir = join(dir, 'locks');
+  const inflightDir = join(dir, 'inflight');
+  const sessionsFile = join(dir, 'sessions.json');
+  mkdirSync(inflightDir);
+  writeFileSync(sessionsFile, '{}');
+  const sessions = { paths: [], unknown: false };
+  const record = join(inflightDir, 'run.json');
+  // The recorded session cwd can be a scratch directory; projectCwd is the tree actually used.
+  writeFileSync(record, JSON.stringify({ platform: process.platform, cwd: join(dir, 'scratch'), projectCwd: join(path, 'nested') }));
+  const rows = agentWorktrees([repo], { locks: [], sessions, inflight: readInflightWorktrees(inflightDir) });
+  assert.equal(rows[0].inflight, true);
+  assert.equal(planPrune(rows, { force: true }).remove.length, 0);
+  assert.equal(removeIdleWorktree(repo, path, { force: true, locksDir, sessionsFile, inflightDir }), false);
+  assert.equal(existsSync(path), true);
+  writeFileSync(record, '{broken');
+  assert.equal(removeIdleWorktree(repo, path, { force: true, locksDir, sessionsFile, inflightDir }), false);
+  assert.equal(existsSync(path), true);
+});
+
+test('legacy restricted and cross-platform inflight records fail closed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wt-old-inflight-'));
+  const file = join(dir, 'run.json');
+  writeFileSync(file, JSON.stringify({ platform: process.platform, cwd: join(tmpdir(), 'agenthub-readonly', 'legacy') }));
+  assert.equal(readInflightWorktrees(dir).unknown, true);
+  writeFileSync(file, JSON.stringify({ platform: process.platform === 'win32' ? 'linux' : 'win32', cwd: '/other' }));
+  assert.equal(readInflightWorktrees(dir).unknown, true);
 });

@@ -156,8 +156,10 @@ test('writeInflight records the last 600 chars of text, redacted, and a null pen
   const { writeInflight, clearInflight } = await import('../run-record.mjs');
   t.after(() => clearInflight());
   const text = 'x'.repeat(700) + ' key ' + 'sk-ant-' + 'api03-abcdefghijklmnopqrstuvwxyz0123456789';
-  writeInflight({ agent: { name: 'claude' }, cwd: '/w', started: NOW, state: { tools: new Map(), text } });
+  writeInflight({ agent: { name: 'claude' }, cwd: '/scratch', projectCwd: '/w', started: NOW, state: { tools: new Map(), text } });
   const body = JSON.parse(readFileSync(join(dir, `${process.pid}.json`), 'utf8'));
+  assert.equal(body.cwd, '/scratch');
+  assert.equal(body.projectCwd, '/w');
   assert.ok(body.recentText.length <= 600);
   assert.doesNotMatch(body.recentText, /sk-ant-api03/);
   assert.equal(body.pendingPermission, null);

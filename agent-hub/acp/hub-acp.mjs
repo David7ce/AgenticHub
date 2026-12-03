@@ -400,7 +400,7 @@ async function main() {
           resumeTurnTimer();
         }
         if (!opts.probe) {
-          writeInflight({ agent, cwd: sessionCwd, started, sessionId, state, prompt, model: appliedModel });
+          writeInflight({ agent, cwd: sessionCwd, projectCwd: nativeCwd, started, sessionId, state, prompt, model: appliedModel });
         }
         if (process.connected) {
           try {
@@ -417,7 +417,7 @@ async function main() {
       heldRequests.set(requestId, { finish, info });
       refreshPending();
       if (!opts.probe) {
-        writeInflight({ agent, cwd: sessionCwd, started, sessionId, state, prompt, model: appliedModel });
+        writeInflight({ agent, cwd: sessionCwd, projectCwd: nativeCwd, started, sessionId, state, prompt, model: appliedModel });
       }
       if (!process.connected) {
         process.stderr.write('[acp] permission "ask" has no caller to answer it; rejecting\n');
@@ -526,7 +526,7 @@ async function main() {
       const now = Date.now();
       if (!opts.probe && (modeUpdate || now - lastInflightAt >= 1000)) {
         lastInflightAt = now;
-        writeInflight({ agent, cwd: sessionCwd, started, sessionId, state, prompt, model: appliedModel });
+        writeInflight({ agent, cwd: sessionCwd, projectCwd: nativeCwd, started, sessionId, state, prompt, model: appliedModel });
       }
 
       // Cost is reported per turn by agents that support usage_update.
@@ -644,7 +644,7 @@ async function main() {
 
   try {
     client.start();
-    writeInflight({ agent, cwd: sessionCwd, started, sessionId, state, prompt, model: appliedModel });
+    writeInflight({ agent, cwd: sessionCwd, projectCwd: nativeCwd, started, sessionId, state, prompt, model: appliedModel });
     const init = await client.initialize();
     if (opts.verbose) {
       process.stderr.write(
@@ -750,7 +750,7 @@ async function main() {
     // Refresh now that the model is known: a running turn should say which
     // model is working, not only after it makes its first tool call.
     if (!opts.probe) {
-      writeInflight({ agent, cwd: sessionCwd, started, sessionId, state, prompt, model: appliedModel });
+      writeInflight({ agent, cwd: sessionCwd, projectCwd: nativeCwd, started, sessionId, state, prompt, model: appliedModel });
     }
     if (opts.verbose && client.configOptions.length) {
       for (const option of client.configOptions) {
