@@ -6,7 +6,7 @@
 // text record per chunk, are redacted once after merging on read. Redact before
 // truncating so a credential crossing the limit cannot leave a partial value.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { redact } from './redact.mjs';
 
@@ -85,4 +85,62 @@ export function readTranscript(dir, acpSessionId, { before, limit = 50, textOnly
   const records = [];
   for (let i = end - 1; i >= start; i--) records.push({ index: i, ...merged[i] });
   return { records, total };
+}
+
+/** Read only the newest turns for handoff, without loading older history. */
+export function readTranscriptTurns(dir, acpSessionId, turns) {
+  const file = transcriptPath(dir, acpSessionId);
+  let fd;
+  try { fd = openSync(file, 'r'); } catch (error) {
+    if (error.code === 'ENOENT') return { text: '', turns: 0 };
+    throw error;
+  }
+  const records = [];
+  let prompts = 0;
+  const addLine = (line) => {
+    if (!line.length) return;
+    let record;
+    try { record = JSON.parse(line.toString('utf8')); } catch { return; }
+    records.push(record);
+    if (record?.kind === 'prompt') prompts += 1;
+  };
+  try {
+    let position = fstatSync(fd).size;
+    let pending = [];
+    let pendingBytes = 0;
+    while (position > 0 && prompts < turns) {
+      const length = Math.min(64 * 1024, position);
+      position -= length;
+      const chunk = Buffer.allocUnsafe(length);
+      if (readSync(fd, chunk, 0, length, position) !== length) throw new Error('transcript changed during handoff');
+      let end = chunk.length;
+      for (let i = chunk.length - 1; i >= 0; i--) {
+        if (chunk[i] !== 10) continue;
+        const segment = chunk.subarray(i + 1, end);
+        addLine(pending.length ? Buffer.concat([segment, ...pending.reverse()], segment.length + pendingBytes) : segment);
+        pending = [];
+        pendingBytes = 0;
+        end = i;
+        if (prompts >= turns) break;
+      }
+      if (end > 0) {
+        pending.push(chunk.subarray(0, end));
+        pendingBytes += end;
+      }
+    }
+    if (position === 0 && prompts < turns && pending.length) addLine(Buffer.concat(pending.reverse(), pendingBytes));
+  } finally {
+    closeSync(fd);
+  }
+  if (!prompts) return { text: '', turns: 0 };
+  const groups = [];
+  let lastWasText = false;
+  for (const record of records.reverse()) {
+    if (record?.kind === 'text' && typeof record.text === 'string') {
+      if (lastWasText) groups[groups.length - 1] += record.text;
+      else groups.push(record.text);
+      lastWasText = true;
+    } else lastWasText = false;
+  }
+  return { text: groups.map((group) => redact(group)).filter((text) => text.trim()).join('\n\n'), turns: prompts };
 }

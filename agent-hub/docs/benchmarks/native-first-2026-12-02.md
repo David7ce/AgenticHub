@@ -17,6 +17,12 @@ review, not a head-to-head performance benchmark. No live model call was made.
   add dependencies and increase fixture startup time. It is not evidence about
   later versions. The [prior orchestration comparison](comparativa-orquestacion-2026-11-16.md)
   was small and did not establish a general winner.
+- On 2026-12-03, a synthetic 7.32 MB transcript with 120,000 records was read
+  on Windows: the previous whole-history read took 227.4 ms and increased the
+  measured heap by about 40 MiB; reading the newest three turns took 1.0 ms and
+  less than 0.5 MiB rounded heap increase. This was one sequential, warm-cache
+  sample and is not a general benchmark. Existing and new readers were compared
+  with synthetic Unicode, chunk boundaries and redaction cases.
 - Native session continuation already prefers resume and falls back to load.
   `results/sessions.json` records session metadata. The hub also stores redacted,
   per-record bounded prompt and response text and tool events in JSONL for

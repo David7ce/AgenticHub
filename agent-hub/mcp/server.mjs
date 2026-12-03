@@ -22,7 +22,7 @@ import { createInterface } from 'node:readline';
 import { handleMessage, SERVER_INFO, ToolError } from './core.mjs';
 import { createJobRegistry } from './jobs.mjs';
 import { createSessionRegistry, foreignOwner } from './sessions.mjs';
-import { readTranscript, transcriptPath } from '../acp/transcript.mjs';
+import { readTranscript, readTranscriptTurns, transcriptPath } from '../acp/transcript.mjs';
 import { ensureWorktree, removeWorktree, repoInfo, worktreeHasChanges } from '../acp/worktree.mjs';
 import { treeScope } from '../acp/tree-lock.mjs';
 import { TRANSCRIPTS_DIR } from '../acp/hub-env.mjs';
@@ -253,36 +253,13 @@ async function sessionLog(label, { before, limit, textOnly }) {
   return readTranscript(TRANSCRIPTS_DIR, session.acpSessionId, { before, limit, textOnly });
 }
 
-// `from` hands another session's result over. One read with a limit high enough
-// that a long turn cannot page the prompt that starts it out; the newest
-// `turns` turns are joined oldest first, and the caller gets the whole
-// transcript's path for anything the prompt budget could not carry. The
-// returned `turns` is how many were really carried, which is what the heading
-// must say: a transcript with one turn cannot honour a request for three.
-const HANDOFF_RECORD_LIMIT = 1_000_000;
-
 async function handoffSource(label, turns) {
   const session = sessionIO(() => sessionRegistry.get(label));
   if (!session) return null;
   if (!session.acpSessionId) return { noTranscript: true };
-  const { records } = readTranscript(TRANSCRIPTS_DIR, session.acpSessionId, { limit: HANDOFF_RECORD_LIMIT });
-  // Records are newest first. A turn starts at a prompt record and runs to the
-  // newest record, so the Nth-newest prompt is the oldest edge of N turns; if
-  // fewer turns exist than asked for, the oldest prompt is used.
-  const promptPositions = [];
-  records.forEach((record, position) => {
-    if (record.kind === 'prompt') promptPositions.push(position);
-  });
-  if (!promptPositions.length) return { noTranscript: true };
-  const carried = Math.min(turns, promptPositions.length);
-  const edge = promptPositions[carried - 1];
-  const text = records
-    .slice(0, edge + 1)
-    .filter((record) => record.kind === 'text' && typeof record.text === 'string' && record.text.trim())
-    .map((record) => record.text)
-    .reverse()
-    .join('\n\n');
-  return { agent: session.agent, text, path: transcriptPath(TRANSCRIPTS_DIR, session.acpSessionId), turns: carried };
+  const selected = readTranscriptTurns(TRANSCRIPTS_DIR, session.acpSessionId, turns);
+  if (!selected.turns) return { noTranscript: true };
+  return { agent: session.agent, text: selected.text, path: transcriptPath(TRANSCRIPTS_DIR, session.acpSessionId), turns: selected.turns };
 }
 
 async function sessionClose(label) {

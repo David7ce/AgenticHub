@@ -168,6 +168,9 @@ own `label`/`sessionId`. The carried text is trimmed from its oldest side so the
 whole prompt stays within the 4000-character cap, and the heading says how many
 turns were really carried. A source with no finished turn is an error, not an
 empty handover.
+The handoff reads backward to the requested turns instead of parsing older
+history. It still uses the hub transcript; it does not replace native session
+storage or erase any existing records.
 
 The carried text is another agent's output, already redacted when that turn
 stopped, but the handover still sends it to this agent's provider. Hand over only

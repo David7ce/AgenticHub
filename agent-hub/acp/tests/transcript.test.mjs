@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  appendTranscript, eventRecord, readTranscript, toRecord, transcriptPath,
+  appendTranscript, eventRecord, readTranscript, readTranscriptTurns, toRecord, transcriptPath,
 } from '../transcript.mjs';
 
 const NOW = '2026-01-01T00:00:00.000Z';
@@ -101,6 +101,42 @@ test('readTranscript pages newest first', (t) => {
   const page = readTranscript(dir, 'p', { before: 70, limit: 50 });
   assert.equal(page.records[0].index, 69);
   assert.equal(page.records.at(-1).index, 20);
+});
+
+test('recent handoff turns match the existing transcript reader across chunk boundaries', (t) => {
+  const dir = tmp(t);
+  const id = 'recent';
+  for (let i = 0; i < 80; i++) {
+    appendTranscript(dir, id, { kind: 'prompt', text: `task ${i}` });
+    appendTranscript(dir, id, { kind: 'text', text: `result ${i}` });
+    appendTranscript(dir, id, { kind: 'stop', status: 'ok' });
+  }
+  const key = 's' + 'k-' + 'Q'.repeat(40);
+  appendTranscript(dir, id, { kind: 'prompt', text: 'latest' });
+  appendTranscript(dir, id, { kind: 'text', text: '🌴'.repeat(20000) + key.slice(0, 15) });
+  appendTranscript(dir, id, { kind: 'text', text: key.slice(15) + ' done' });
+  appendFileSync(transcriptPath(dir, id), '{invalid json}\n');
+  appendTranscript(dir, id, { kind: 'tool', title: 'read' });
+  appendTranscript(dir, id, { kind: 'text', text: 'final' });
+  const all = readTranscript(dir, id, { limit: 1_000_000 }).records;
+  for (const turns of [1, 2, 3, 100]) {
+    const positions = all.flatMap((record, index) => record.kind === 'prompt' ? [index] : []);
+    const carried = Math.min(turns, positions.length);
+    const expected = all.slice(0, positions[carried - 1] + 1)
+      .filter((record) => record.kind === 'text' && typeof record.text === 'string' && record.text.trim())
+      .map((record) => record.text).reverse().join('\n\n');
+    const actual = readTranscriptTurns(dir, id, turns);
+    assert.equal(actual.turns, carried);
+    assert.equal(actual.text, expected);
+    assert.doesNotMatch(actual.text, /Q{10}/);
+  }
+  assert.deepEqual(readTranscriptTurns(dir, 'missing', 1), { text: '', turns: 0 });
+});
+
+test('recent handoff accepts a final line without a newline', (t) => {
+  const dir = tmp(t);
+  writeFileSync(transcriptPath(dir, 'tail'), '{"kind":"prompt","text":"q"}\n{"kind":"text","text":"🌴 answer"}');
+  assert.deepEqual(readTranscriptTurns(dir, 'tail', 3), { text: '🌴 answer', turns: 1 });
 });
 
 test('textOnly keeps text and prompt records', (t) => {
