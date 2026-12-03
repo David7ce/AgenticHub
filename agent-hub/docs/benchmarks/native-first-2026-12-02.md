@@ -89,6 +89,23 @@ The router explanation now shows the registry's requested default model instead
 of a potentially different catalog recommendation; absent a configured default,
 it reports an unknown model. The adapter's eventual selection can still differ.
 
+On 2026-12-03, the installed `codex-cli 0.173.0` reported a ChatGPT login via
+`codex login status`. The registry still pins Codex ACP 2.6.0, but its package
+was not found by `directCommand` in this execution environment's npm cache;
+the adapter's own bundled Codex was therefore not checked. The CLI status is
+not proof of the adapter's account or of an individual request's billing.
+No login, agent prompt or model call was made in this check.
+
+The [Codex app-server account interface](https://developers.openai.com/codex/app-server/)
+documents `account/read` with `refreshToken: false` to inspect its auth mode;
+this would have to be checked in the actual adapter's context, not a separate
+CLI process. Upstream documents that the adapter normally uses a bundled Codex
+unless `CODEX_PATH` is set in its [versioned development guide](https://github.com/agentclientprotocol/codex-acp/blob/v2.6.0/readme-dev.md).
+An [upstream issue](https://github.com/openai/codex/issues/48465) reports that
+API-key login can replace the shared ChatGPT login. This is a reported risk,
+not a verified behavior of the installed adapter: do not test it against the
+owner's credentials or change authentication to perform attribution.
+
 ## Remaining verification
 
 Compare startup, process count, CPU, RAM, context and quality on the same task;
