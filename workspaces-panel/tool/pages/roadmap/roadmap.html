@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{PAGE_TITLE}}</title>
+<!--SHARED_CSS-->
+</head>
+<body>
+<main class="wrap">
+  <!--SHELL-->
+
+  <section class="card rm-hero" aria-labelledby="rmTitle">
+    <div class="rm-hero-text">
+      <p class="rm-kicker" data-k="kicker">Markdown como fuente única</p>
+      <h2 id="rmTitle">Roadmap</h2>
+      <p class="note"><span data-k="updatedLabel">Actualizado</span> <strong><!--RM_UPDATED--></strong>
+        · <span data-k="builtLabel">Vista generada</span> <strong><!--RM_BUILT--></strong></p>
+      <p class="note" data-k="sourceNote">Edita working/ROADMAP.md: agentes y dueño leen y escriben ese Markdown. Esta página se regenera con refresh y no se edita.</p>
+      <p class="note rm-command"><code>node workspaces-panel/tool/cli.mjs refresh</code> <span data-k="refreshHint">regenera esta vista; el Markdown no cambia.</span></p>
+    </div>
+    <div class="rm-actions"><!--RM_ACTIONS--></div>
+  </section>
+
+  <!--RM_STATS-->
+
+  <div class="card rm-controls" role="search">
+    <label class="rm-search">
+      <span class="sr-only" data-k="searchLabel">Buscar en el roadmap</span>
+      <input id="rmSearch" type="search" autocomplete="off" spellcheck="false" data-k-placeholder="searchPlaceholder">
+    </label>
+    <div class="rm-priorities" role="group" aria-label="Prioridad" id="rmPriorities"><!--RM_PRIORITIES--></div>
+    <label class="rm-owner"><input id="rmOwner" type="checkbox"> <span data-k="onlyOwner">Solo dueño</span></label>
+    <button type="button" id="rmClear" class="filter-clear" data-k="clear">Limpiar</button>
+    <span id="rmShowing" class="rm-showing" role="status" aria-live="polite"></span>
+  </div>
+
+  <!--RM_NAV-->
+
+  <details class="card rm-intro">
+    <summary data-k="legend">Leyenda y raíces</summary>
+    <!--RM_INTRO-->
+  </details>
+
+  <div id="rmGroups"><!--RM_GROUPS--></div>
+  <p id="rmEmpty" class="empty" data-k="noResults" hidden>Ningún proyecto coincide con el filtro.</p>
+</main>
+<!--PAGE_DATA-->
+<!--SHARED_JS-->
+</body>
+</html>

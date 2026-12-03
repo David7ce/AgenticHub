@@ -1,8 +1,9 @@
 // notes.mjs — read the three working notes as Markdown, their only form.
 //
-// The panel links to the `.md` files instead of rendering them: agents edit and
-// review the Markdown, and a generated view only adds a second copy to keep in
-// sync. This module exists so Inicio can still summarise the roadmap.
+// The panel renders the roadmap for reading (dist/roadmap.html), but the
+// `.md` files stay the source: agents edit and review them, and the generated
+// page is rebuilt from ROADMAP.md on every refresh. This module reads the notes
+// so Inicio can summarise them and the Roadmap page can render them.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

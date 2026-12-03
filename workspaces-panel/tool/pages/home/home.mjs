@@ -7,12 +7,12 @@
 
 import { join } from 'node:path';
 
-import { parseRoadmap } from '../../../../agent-hub/notes.mjs';
 import { buildCostsView } from '../../usage/view.mjs';
 import { repoIdentity } from '../../core/identity.mjs';
 import { PROJECTS_DIR } from '../../core/paths.mjs';
 import { billingOf, quotaEstimate, quotaPeriod, quotaWindow, workTokens } from '../../usage/rules.mjs';
 import { WORKING_DIR } from '../notes.mjs';
+import { parseRoadmapPage } from '../roadmap/roadmap.mjs';
 import { FILTER_ASSETS, readPageAsset, renderDocument } from '../shared/document.mjs';
 
 export const INDEX_ROOT_HTML = join(PROJECTS_DIR, 'index.html');
@@ -77,11 +77,15 @@ export function summarizeHome({ rows = [], usageRows = [], limits = null, view =
   const usage = subscriptions(usageRows, limits, now, view);
 
   const roadmapText = notes.find((n) => n.id === 'roadmap')?.markdown ?? '';
-  const projects = parseRoadmap(roadmapText);
+  const model = parseRoadmapPage(roadmapText);
+  const ordered = model.groups.flatMap((group) => group.projects);
   const roadmap = {
-    open: projects.length,
-    owner: projects.reduce((sum, project) => sum + project.ownerSteps, 0),
-    projects: projects.map((p) => ({ name: p.name, priority: p.priority, owner: p.ownerSteps > 0 })),
+    open: model.stats.projects,
+    owner: model.stats.owner,
+    blocked: model.stats.blocked,
+    projects: ordered.map((project) => ({
+      name: project.name, priority: project.priority, owner: project.owner, slug: project.id,
+    })),
   };
 
   return { repos, repoRows, usage, roadmap, catalog, generatedAt, generatedAtIso };

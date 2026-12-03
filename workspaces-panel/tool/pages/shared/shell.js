@@ -4,16 +4,18 @@
 
 const SHELL_COPY = {
   es: {
-    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabNotes: 'Roadmap', skip: 'Saltar al contenido',
-    tabNotesTitle: 'Abre ROADMAP.md (Markdown) en otra pestaña',
+    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', skip: 'Saltar al contenido',
+    tabRoadmapTitle: 'Abre la vista del roadmap generada desde ROADMAP.md',
     toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Panel · Inicio', pageRepos: 'Workspaces Panel · Repositorios', pageIa: 'Workspaces Panel · Uso de IA',
+    pageRoadmap: 'Workspaces Panel · Roadmap',
   },
   en: {
-    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabNotes: 'Roadmap', skip: 'Skip to content',
-    tabNotesTitle: 'Opens ROADMAP.md (Markdown) in a new tab',
+    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', skip: 'Skip to content',
+    tabRoadmapTitle: 'Opens the roadmap view generated from ROADMAP.md',
     toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Panel · Home', pageRepos: 'Workspaces Panel · Repositories', pageIa: 'Workspaces Panel · AI Usage',
+    pageRoadmap: 'Workspaces Panel · Roadmap',
   },
 };
 
@@ -62,7 +64,7 @@ function initTabFocus(links, location = globalThis.location, history = globalThi
   }
 }
 
-/** Put the filter (`f=…`) on the links to the other panel pages; notes stay plain files. */
+/** Put the filter (`f=…`) on the links to the other panel pages; raw note files stay plain. */
 function setFilterLinks(fragment) {
   for (const link of document.querySelectorAll('.tabs a, #brandHome, a.tile, a.more')) {
     const href = link.getAttribute('href');
@@ -75,7 +77,8 @@ function setFilterLinks(fragment) {
 /**
  * Wire the header. `stamp()` returns the line under the title and is optional
  * (Inicio ships it already rendered); `onLang(lang)` re-renders the page after a
- * language change. The Roadmap tab is a plain link to the Markdown file.
+ * language change. Roadmap is a generated page; its Markdown source stays the
+ * file agents and the owner edit.
  */
 function initShell({ tab, stamp, onLang }) {
   const root = document.documentElement;
@@ -93,14 +96,14 @@ function initShell({ tab, stamp, onLang }) {
     const copy = SHELL_COPY[lang];
     // A page without the selector has Spanish content: the document stays Spanish.
     root.lang = langEl ? lang : 'es';
-    document.title = tab === 'ia' ? copy.pageIa : tab === 'home' ? copy.pageHome : copy.pageRepos;
+    document.title = tab === 'ia' ? copy.pageIa : tab === 'home' ? copy.pageHome : tab === 'roadmap' ? copy.pageRoadmap : copy.pageRepos;
     byId('brandText').textContent = copy.title;
     byId('brandHome').setAttribute('aria-label', copy.homeLabel);
     byId('skipLink').textContent = copy.skip;
     byId('tabRepos').textContent = copy.tabRepos;
     byId('tabIa').textContent = copy.tabIa;
-    byId('tabNotes').textContent = copy.tabNotes;
-    byId('tabNotes').title = copy.tabNotesTitle;
+    byId('tabRoadmap').textContent = copy.tabRoadmap;
+    byId('tabRoadmap').title = copy.tabRoadmapTitle;
     // Icon only: the action is in the tooltip and the accessible name.
     const dark = effectiveTheme() === 'dark';
     themeBtn.textContent = dark ? copy.iconLight : copy.iconDark;
@@ -128,6 +131,6 @@ function initShell({ tab, stamp, onLang }) {
   // Pages without filters (Inicio) still pass them on.
   const filter = (globalThis.location?.hash ?? '').slice(1).split('&').find((part) => part.startsWith('f='));
   if (filter) setFilterLinks(filter);
-  initTabFocus(['tabRepos', 'tabIa'].map(byId));
+  initTabFocus(['tabRepos', 'tabIa', 'tabRoadmap'].map(byId));
   return { paint };
 }

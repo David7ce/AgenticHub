@@ -38,8 +38,10 @@ test('summary_counts_repos', () => {
 
 test('summary_roadmap_counts_projects_and_owner_items', () => {
   const s = summarizeHome({ notes: [note('roadmap', ROADMAP)] });
-  assert.deepEqual(s.roadmap, { open: 3, owner: 2, projects: [
-    { name: 'Music App', priority: null, owner: true }, { name: 'RSS Reader', priority: null, owner: true }, { name: 'Fitness App', priority: null, owner: false }] });
+  assert.deepEqual(s.roadmap, { open: 3, owner: 2, blocked: 0, projects: [
+    { name: 'Music App', priority: null, owner: true, slug: 'music-app' },
+    { name: 'RSS Reader', priority: null, owner: true, slug: 'rss-reader' },
+    { name: 'Fitness App', priority: null, owner: false, slug: 'fitness-app' }] });
 });
 
 test('each subscription carries its quota reading and its tokens per project', () => {
@@ -72,7 +74,7 @@ test('each subscription carries its quota reading and its tokens per project', (
 test('empty_ledger_and_null_limits_do_not_throw', () => {
   const s = summarizeHome({});
   assert.deepEqual(s.repos, { total: 0, dirty: 0, ahead: 0, noRemote: 0 });
-  assert.deepEqual(s.roadmap, { open: 0, owner: 0, projects: [] });
+  assert.deepEqual(s.roadmap, { open: 0, owner: 0, blocked: 0, projects: [] });
   assert.deepEqual(s.usage, []);
   const html = renderHomePage(s);
   assert.ok(!html.includes('NaN') && !html.includes('undefined'));
@@ -88,14 +90,15 @@ test('repo_rows_carry_identity_and_leave_out_reference_clones', () => {
 
 test('missing_roadmap_note_counts_zero', () => {
   const s = summarizeHome({ notes: [note('roadmap', '_No se encontró `ROADMAP.md`._')] });
-  assert.deepEqual(s.roadmap, { open: 0, owner: 0, projects: [] });
+  assert.deepEqual(s.roadmap, { open: 0, owner: 0, blocked: 0, projects: [] });
 });
 
-test('home_links_the_markdown_notes_instead_of_a_rendered_page', () => {
+test('home_links_the_roadmap_page_and_keeps_the_markdown_notes_one_click_away', () => {
   const html = renderHomePage(summarizeHome({}));
   for (const file of ['ROADMAP.md', 'HANDOFF.md', 'JOURNAL.md']) {
     assert.ok(html.includes(`href="working/${file}"`), file);
   }
+  assert.ok(html.includes('href="dist/roadmap.html"'), 'the rendered Roadmap page');
   assert.ok(!html.includes('notes.html'));
   assert.match(html, /id="notesEditor" href="vscode:\/\/file\/[^"]+"/, 'VS Code shortcut to the notes folder');
 });
@@ -126,7 +129,7 @@ test('home has one place for AI usage: no weekly section', () => {
 
 test('home_links_cards_to_pages_through_dist', () => {
   const html = renderHomePage(summarizeHome({}));
-  for (const href of ['dist/index.html', 'dist/ai-usage.html', 'working/ROADMAP.md']) {
+  for (const href of ['dist/index.html', 'dist/ai-usage.html', 'dist/roadmap.html', 'working/ROADMAP.md']) {
     assert.ok(html.includes(`href="${href}"`), href);
   }
   assert.match(html, /<a id="brandHome" class="brand" href="index\.html" aria-current="page"/);

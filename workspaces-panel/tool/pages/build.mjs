@@ -1,7 +1,8 @@
-// build.mjs — inventory data and publication of the three offline pages.
+// build.mjs — inventory data and publication of the offline pages.
 //
 // Data is embedded; ordered classic scripts and styles are linked local assets.
-// The working notes stay Markdown: this build only reads them to summarise Inicio.
+// The working notes stay Markdown: this build reads them to summarise Inicio and
+// to render the read-only Roadmap page from ROADMAP.md.
 
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,19 +17,22 @@ import { visibleRows } from '../usage/rules.mjs';
 import { OWNER_ICONS, PROJECT_ICONS } from './repos/icons.mjs';
 import { INDEX_ROOT_HTML, renderHomePage, summarizeHome } from './home/home.mjs';
 import { readNotes } from './notes.mjs';
+import { renderRoadmapPage } from './roadmap/roadmap.mjs';
 import { FILTER_ASSETS, readPageAsset, renderDocument, writeSharedAssets } from './shared/document.mjs';
 
 export { SHARED_ASSETS, writeSharedAssets } from './shared/document.mjs';
 export { INDEX_ROOT_HTML } from './home/home.mjs';
+export { renderRoadmapPage } from './roadmap/roadmap.mjs';
 
 // Classic scripts load in this order, sharing the page data and helpers.
 export const CLIENT_SCRIPTS = ['i18n.js', 'common.js', 'repos.js', 'main.js'];
 export const REPOS_JSON = join(DIST_DIR, 'repos.json');
 export const INDEX_HTML = join(DIST_DIR, 'index.html');
 export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
+export const ROADMAP_HTML = join(DIST_DIR, 'roadmap.html');
 
 /** The only pages `dist/` may hold; anything else `.html` there is retired. */
-const PAGE_HTML = new Set(['index.html', 'ai-usage.html']);
+const PAGE_HTML = new Set(['index.html', 'ai-usage.html', 'roadmap.html']);
 
 /**
  * @param rows  repos.json rows
@@ -62,7 +66,7 @@ export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows =
   });
 }
 
-/** Write the offline inventory, token report and the Inicio page after rendering all outputs. */
+/** Write the offline inventory, token report, roadmap and the Inicio page after rendering all outputs. */
 export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
   const identify = makeIdentify(rows, meta.root, USERS, PROJECTS);
@@ -84,6 +88,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
     // `2026-11-24 14:24 UTC` -> ISO, so the page can tell when it is stale.
     generatedAtIso: String(meta.generatedAt ?? '').replace(' UTC', ':00Z').replace(' ', 'T'),
   }));
+  const roadmapHtml = renderRoadmapPage({ notes, rows, root: meta.root, generatedAt: meta.generatedAt });
   mkdirSync(DIST_DIR, { recursive: true });
   writeSharedAssets(DIST_DIR);
   // Don't overwrite a newer reading produced by an active Claude status line.
@@ -105,6 +110,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null) {
   writeFileSync(REPOS_JSON, `${JSON.stringify(rows, null, 2)}\n`);
   writeFileSync(INDEX_HTML, html);
   writeFileSync(COSTS_HTML, costsHtml);
+  writeFileSync(ROADMAP_HTML, roadmapHtml);
   writeFileSync(INDEX_ROOT_HTML, homeHtml);
   // A page retired from the build must not survive in an older dist/ clone.
   for (const entry of readdirSync(DIST_DIR, { withFileTypes: true })) {

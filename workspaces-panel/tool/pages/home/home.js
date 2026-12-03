@@ -4,7 +4,7 @@
 const HOME_COPY = {
   es: {
     repos: 'Repositorios', dirty: 'con cambios sin commit', ahead: 'con commits por subir', noRemote: 'sin remoto',
-    clean: 'Nada pendiente', ia: 'Uso de IA', roadmap: 'Roadmap', handoff: 'Handoff', journal: 'Journal', owner: 'espera al dueño', noRoadmap: 'Sin proyectos abiertos',
+    clean: 'Nada pendiente', ia: 'Uso de IA', roadmap: 'Roadmap', handoff: 'Handoff', journal: 'Journal', markdown: 'Markdown', owner: 'espera al dueño', blocked: 'bloqueado(s)', noRoadmap: 'Sin proyectos abiertos',
     refresh: 'Actualizar:', copy: 'Copiar', copied: 'Copiado', copyFailed: 'No se pudo copiar',
     refreshNote: 'desde AgenticHub; la tarea Workspaces-Refresh lo hace cada hora.',
     iaNote: 'Barra: cuota de toda la cuenta, sin filtrar. Marca vertical: parte del periodo ya pasada. Rayado: estimación. Los tokens siguen los filtros.',
@@ -16,7 +16,7 @@ const HOME_COPY = {
   },
   en: {
     repos: 'Repositories', dirty: 'with uncommitted changes', ahead: 'with commits to push', noRemote: 'without a remote',
-    clean: 'Nothing pending', ia: 'AI Usage', roadmap: 'Roadmap', handoff: 'Handoff', journal: 'Journal', owner: 'waits on the owner', noRoadmap: 'No open projects',
+    clean: 'Nothing pending', ia: 'AI Usage', roadmap: 'Roadmap', handoff: 'Handoff', journal: 'Journal', markdown: 'Markdown', owner: 'waits on the owner', blocked: 'blocked', noRoadmap: 'No open projects',
     refresh: 'Update:', copy: 'Copy', copied: 'Copied', copyFailed: 'Could not copy',
     refreshNote: 'from AgenticHub; the Workspaces-Refresh task does it every hour.',
     iaNote: 'Bar: quota of the whole account, unfiltered. Vertical mark: share of the period already gone. Striped: an estimate. Tokens follow the filters.',
@@ -102,11 +102,24 @@ const HOME_COPY = {
     const values = { reposTotal: paintRepos(t), roadmapOpen: HOME.roadmap.open };
     document.querySelectorAll('[data-v]').forEach((el) => { el.textContent = formatNumber(values[el.dataset.v], shellLang()); });
     $('meters').replaceChildren(...(HOME.usage.length ? HOME.usage.map((item) => meter(item, t)) : [make('li', '', t.noData)]));
-    $('roadmapFacts').replaceChildren(...(HOME.roadmap.projects.length ? HOME.roadmap.projects.map((p) => {
+    const roadmapFacts = HOME.roadmap.projects.map((p) => {
       const li = make('li', '');
-      li.append(make('b', '', p.priority ?? ''), ` ${p.name}${p.owner ? ` · ${t.owner}` : ''}`);
+      const link = make('a', '');
+      link.href = `dist/roadmap.html#${p.slug}`;
+      if (p.priority) link.append(make('b', '', p.priority), ' ');
+      link.append(`${p.name}${p.owner ? ` · ${t.owner}` : ''}`);
+      li.append(link);
       return li;
-    }) : [make('li', '', t.noRoadmap)]));
+    });
+    if (HOME.roadmap.blocked) {
+      const li = make('li', '');
+      const link = make('a', '');
+      link.href = 'dist/roadmap.html';
+      link.append(make('b', '', String(HOME.roadmap.blocked)), ` ${t.blocked}`);
+      li.append(link);
+      roadmapFacts.push(li);
+    }
+    $('roadmapFacts').replaceChildren(...(roadmapFacts.length ? roadmapFacts : [make('li', '', t.noRoadmap)]));
   }
 
   initShell({

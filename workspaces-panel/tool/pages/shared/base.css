@@ -1,6 +1,6 @@
 /* base.css — the frame every Workspaces page shares: reset, body, wrap, cards,
    headings, the muted line and the table wrapper. Page sheets only add what is
-   theirs, so the same class name means the same thing on all three pages. */
+   theirs, so the same class name means the same thing on every page. */
 [hidden] { display: none !important; }
 * { box-sizing: border-box; }
 

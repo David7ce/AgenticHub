@@ -12,6 +12,7 @@ import vm from 'node:vm';
 import { renderPage } from '../pages/build.mjs';
 import { renderCostsPage } from '../pages/build.mjs';
 import { renderHomePage, summarizeHome } from '../pages/home/home.mjs';
+import { renderRoadmapPage } from '../pages/roadmap/roadmap.mjs';
 import { SHARED_ASSETS, readShared, sharedAssets, sharedTags, writeSharedAssets } from '../pages/shared/document.mjs';
 
 const shellSource = readFileSync(new URL('../pages/shared/shell.js', import.meta.url), 'utf8');
@@ -48,7 +49,7 @@ test('renderPage: shared shell with the Repos tab current', () => {
   for (const p of placeholders) assert.ok(!html.includes(p), `${p} replaced`);
   assert.match(html, /<a id="tabRepos" href="index\.html" aria-current="page">/);
   assert.match(html, /<a id="tabIa" href="ai-usage\.html">/);
-  assert.match(html, /<a id="tabNotes" href="\.\.\/working\/ROADMAP\.md"[^>]*>/);
+  assert.match(html, /<a id="tabRoadmap" href="roadmap\.html"[^>]*>/);
   for (const asset of ['tokens.css', 'base.css', 'shell.css', 'calendar.css']) {
     assert.match(html, new RegExp(`<link rel="stylesheet" href="shared/${asset.replace('.', '\\.')}\\?v=[0-9a-f]{10}">`));
   }
@@ -142,6 +143,7 @@ const META = { root: 'D:\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\t' 
 const pages = () => ({
   repos: renderPage([], [], META, null),
   ia: renderCostsPage({ schemaVersion: 2, rows: [] }),
+  roadmap: renderRoadmapPage({}),
 });
 
 test('brand_links_home_with_an_icon_on_all_pages', () => {
@@ -156,7 +158,7 @@ test('home_page_tabs_use_dist_prefix', () => {
   assert.match(html, /<a id="brandHome" class="brand" href="index\.html" aria-current="page"/);
   assert.match(html, /<a id="tabRepos" href="dist\/index\.html">/);
   assert.match(html, /<a id="tabIa" href="dist\/ai-usage\.html">/);
-  assert.match(html, /<a id="tabNotes" href="working\/ROADMAP\.md"[^>]*>/);
+  assert.match(html, /<a id="tabRoadmap" href="dist\/roadmap\.html"[^>]*>/);
 });
 
 test('exactly_one_aria_current_per_page', () => {
@@ -212,8 +214,8 @@ test('skip_link_targets_content_anchor', () => {
 
 test('shell_copy_names_the_three_tabs_and_the_skip_link', () => {
   const c = loadShell({ getItem: () => null, setItem: () => {} });
-  assert.deepEqual([c.SHELL_COPY.en.tabRepos, c.SHELL_COPY.en.tabIa, c.SHELL_COPY.en.tabNotes], ['Repositories', 'AI Usage', 'Roadmap']);
-  assert.deepEqual([c.SHELL_COPY.es.tabRepos, c.SHELL_COPY.es.tabIa, c.SHELL_COPY.es.tabNotes], ['Repositorios', 'Uso de IA', 'Roadmap']);
+  assert.deepEqual([c.SHELL_COPY.en.tabRepos, c.SHELL_COPY.en.tabIa, c.SHELL_COPY.en.tabRoadmap], ['Repositories', 'AI Usage', 'Roadmap']);
+  assert.deepEqual([c.SHELL_COPY.es.tabRepos, c.SHELL_COPY.es.tabIa, c.SHELL_COPY.es.tabRoadmap], ['Repositorios', 'Uso de IA', 'Roadmap']);
   assert.ok(c.SHELL_COPY.es.homeLabel && c.SHELL_COPY.en.homeLabel);
   assert.equal(c.SHELL_COPY.es.skip, 'Saltar al contenido');
   assert.equal(c.SHELL_COPY.en.skip, 'Skip to content');
@@ -236,7 +238,7 @@ test('every_page_carries_the_same_icon', () => {
 test('header follows the stored language', () => {
   const nodes = {};
   const element = () => ({ textContent: '', title: '', value: '', addEventListener() {}, setAttribute() {}, getAttribute: () => null });
-  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabRepos', 'tabIa', 'tabNotes', 'themeBtn', 'shellStamp', 'lang']) nodes[id] = element();
+  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabRepos', 'tabIa', 'tabRoadmap', 'themeBtn', 'shellStamp', 'lang']) nodes[id] = element();
   const root = { lang: '', getAttribute: () => null, setAttribute() {} };
   const context = {
     localStorage: { getItem: (k) => (k === 'lang' ? 'en' : null), setItem() {} },
@@ -245,7 +247,7 @@ test('header follows the stored language', () => {
   };
   vm.runInNewContext(`${shellSource}\nthis.initShell = initShell;`, context);
   context.initShell({ tab: 'repos' });
-  assert.equal(nodes.tabNotes.textContent, 'Roadmap');
+  assert.equal(nodes.tabRoadmap.textContent, 'Roadmap');
   assert.equal(nodes.tabRepos.textContent, 'Repositories', 'tabs follow the stored English');
   assert.equal(root.lang, 'en');
 });
