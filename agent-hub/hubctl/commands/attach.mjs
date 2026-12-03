@@ -39,7 +39,7 @@ export async function attach(argv) {
     budget: opts.budget,
     timeout: opts.timeout,
     json: opts.json,
-    resume: sessionId,
+    continueSession: sessionId,
     model: opts.model ?? null,
   });
   process.exitCode = await spawnHub(args, prompt);

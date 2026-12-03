@@ -57,7 +57,7 @@ runs remain visible from either side; only external agents are platform-local.
 | `run <agent> [--worktree]` | One agent through `hub-acp`; consent checked first |
 | `tasks add\|list\|show\|run\|done\|block\|cancel\|retry` | The thin work queue (see below) |
 | `handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]` | Relay a tree to another agent when a pool runs out |
-| `attach <session>` | Resume; infers the agent from `runs.jsonl` |
+| `attach <session>` | Continue using the agent's advertised resume or load capability; infers the agent from `runs.jsonl` |
 | `path <path>` | Both Windows and WSL spellings |
 | `bench [args...]` | Run the benchmark |
 | `limits [--json]` | One reading of the Codex plan windows into the cache; `brief` starts it in the background when the cache is over 30 minutes old (`AGENT_HUB_NO_REFRESH=1` stops that) |

@@ -85,6 +85,7 @@ export function buildHubArgs({
   budget = 0.5,
   timeout = 300_000,
   resume = null,
+  continueSession = null,
   json = false,
   model = null,
 }) {
@@ -98,6 +99,7 @@ export function buildHubArgs({
   ];
   if (cwd) args.push("--cwd", cwd);
   if (resume) args.push("--resume", resume);
+  if (continueSession) args.push("--continue", continueSession);
   if (model) args.push("--model", model);
   if (json) args.push("--json");
   return args;
