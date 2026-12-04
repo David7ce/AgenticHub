@@ -142,3 +142,10 @@ test('edit in VS Code falls back to the Markdown only when nothing answers', () 
   assert.deepEqual(fallbackRun({ blur: true }), []);
   assert.deepEqual(fallbackRun({ hidden: true }), []);
 });
+
+test('a project without its own priority line takes the one in its group heading', () => {
+  const model = parseRoadmapPage('# ROADMAP\n\n## Mejoras (P2)\n\n### Uno\n\n- **Estado:** algo.\n\n### Dos\n\n- **Prioridad:** P1. Propia.\n');
+  const [uno, dos] = model.groups.flatMap((group) => group.projects);
+  assert.equal(uno.priority, 'P2');
+  assert.equal(dos.priority, 'P1');
+});

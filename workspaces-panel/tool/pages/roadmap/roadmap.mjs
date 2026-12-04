@@ -171,7 +171,8 @@ export function parseRoadmapPage(markdown) {
       const priorityItem = body.items.find((item) => item.priority);
       const rawPriority = priorityItem ? plain(priorityItem.value) : '';
       const priorityMatch = /^(P[0-3])\b\s*[—.:–-]*\s*(.*)$/.exec(rawPriority);
-      const priority = priorityMatch?.[1] ?? null;
+      // A project without its own `Prioridad:` line takes the group's, e.g. `## Mejoras (P2)`.
+      const priority = priorityMatch?.[1] ?? /\b(P[0-3])\b/.exec(entry.title)?.[1] ?? null;
       const summary = priorityMatch ? priorityMatch[2].trim() : '';
       const base = slugify(name);
       const count = (seen.get(base) ?? 0) + 1;
@@ -298,11 +299,17 @@ function renderProject(project, rows, root) {
 function renderGroups(model, rows, root) {
   return model.groups.map((group) => {
     const cards = group.projects.map((project) => renderProject(project, rows, root)).join('\n');
+    // Loose bullets under a group heading (e.g. work in progress) render as one card.
+    const notes = group.lines.some((line) => line.trim())
+      ? `<div class="card rm-group-notes">${renderBlocks(group.lines.join('\n'))}</div>` : '';
+    const count = group.projects.length
+      ? `<span class="rm-group-count" data-group-count>${group.projects.length}</span>` : '';
     return `<section class="rm-group" id="${escapeHtml(group.id)}">
     <div class="rm-group-head">
       <h2>${inline(group.title || 'Proyectos')}</h2>
-      <span class="rm-group-count" data-group-count>${group.projects.length}</span>
+      ${count}
     </div>
+    ${notes}
     ${cards}
   </section>`;
   }).join('\n');
