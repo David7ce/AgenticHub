@@ -31,3 +31,12 @@ test('the CLI entry point runs a dry plan without starting Herdr', () => {
   assert.match(result.stdout, /herdr workspace create/);
   assert.match(result.stdout, /herdr agent start opencode/);
 });
+
+test('--watch is a control room: live and tail --all panes, no agents', () => {
+  const plan = planLayout({ cwd: 'D:/r', label: 'x', watch: true });
+  assert.deepEqual(plan.map((s) => s.id), ['main', 'tail', 'run-live', 'run-tail']);
+  const ids = { main: 'p1', tail: 'p2' };
+  assert.match(plan[2].args(ids).at(-1), /hubctl\.mjs live$/);
+  assert.match(plan[3].args(ids).at(-1), /hubctl\.mjs tail --all$/);
+  assert.ok(!plan.some((s) => s.id.startsWith('start-')));
+});

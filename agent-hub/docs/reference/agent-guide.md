@@ -52,6 +52,8 @@ From inside a chat, the same thing is the MCP tools `ask_agent`, `fanout` and
 | Leftover checkouts and old backups | `hubctl clean` (dry run) |
 | Too many old conversations | the `/chats` panel in OpenCode |
 | Several agents side by side | `node tools/herdr-layout.mjs --all` (needs Herdr; without `--all`, starts only OpenCode) |
+| What a headless run is doing right now | `node hubctl/hubctl.mjs tail` (newest run), `tail <task\|pid\|session>`, or `tail --all` for every active run, labelled |
+| A control-room window while agents work | `node hubctl/hubctl.mjs watch`: a new Windows Terminal window with `live` on top and `tail --all` below; `watch --herdr` builds the same layout in Herdr |
 
 ## What does not belong here
 

@@ -4,6 +4,7 @@
 //   node agent-hub/tools/herdr-layout.mjs               # workspace + OpenCode
 //   node agent-hub/tools/herdr-layout.mjs --all         # OpenCode, Codex, Claude + hubctl live
 //   node agent-hub/tools/herdr-layout.mjs --no-agents   # workspace with a plain shell
+//   node agent-hub/tools/herdr-layout.mjs --watch       # control room: hubctl live + hubctl tail --all, no agents
 //   node agent-hub/tools/herdr-layout.mjs --dry-run     # print the herdr commands, run nothing
 //   node agent-hub/tools/herdr-layout.mjs --cwd D:\repo --label MyRepo
 //
@@ -32,7 +33,16 @@ export const AGENTS = [
 ];
 
 /** The ordered herdr commands for the layout; `ids` maps step names to pane ids once known. */
-export function planLayout({ cwd, label, agents = true, all = false }) {
+export function planLayout({ cwd, label, agents = true, all = false, watch = false }) {
+  const hubctl = `node ${join('agent-hub', 'hubctl', 'hubctl.mjs')}`;
+  if (watch) {
+    return [
+      { id: 'main', args: ['workspace', 'create', '--label', label, '--cwd', cwd, '--no-focus'], pick: (r) => r.root_pane.pane_id },
+      { id: 'tail', args: (ids) => ['pane', 'split', ids.main, '--direction', 'down', '--ratio', '0.6', '--no-focus'], pick: (r) => r.pane.pane_id },
+      { id: 'run-live', args: (ids) => ['pane', 'run', ids.main, `${hubctl} live`] },
+      { id: 'run-tail', args: (ids) => ['pane', 'run', ids.tail, `${hubctl} tail --all`] },
+    ];
+  }
   return [
     { id: 'main', args: ['workspace', 'create', '--label', label, '--cwd', cwd, '--no-focus'], pick: (r) => r.root_pane.pane_id },
     ...(all ? [
@@ -63,8 +73,8 @@ function main(argv) {
   const flag = (name) => argv.includes(name);
   const value = (name, fallback) => { const i = argv.indexOf(name); return i === -1 ? fallback : argv[i + 1]; };
   const cwd = resolve(value('--cwd', ROOT));
-  const label = value('--label', 'AgentHub');
-  const steps = planLayout({ cwd, label, agents: !flag('--no-agents'), all: flag('--all') });
+  const label = value('--label', flag('--watch') ? 'AgentHub watch' : 'AgentHub');
+  const steps = planLayout({ cwd, label, agents: !flag('--no-agents'), all: flag('--all'), watch: flag('--watch') });
   const ids = {};
   for (const step of steps) {
     const args = typeof step.args === 'function' ? step.args(ids) : step.args;
