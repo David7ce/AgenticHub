@@ -36,6 +36,16 @@ test('toRecord maps text, tool and usage updates and ignores the rest', () => {
   assert.equal(toRecord({ sessionUpdate: 'config_option_update' }, NOW), null);
 });
 
+test('toRecord keeps the path a tool touches, from locations or raw input, redacted', () => {
+  const base = { sessionUpdate: 'tool_call_update', toolCallId: 'c1', title: 'read', kind: 'read', status: 'pending' };
+  assert.equal(toRecord({ ...base, locations: [{ path: 'D:\\r\\src\\a.py', line: 3 }] }, NOW).path, 'D:\\r\\src\\a.py');
+  assert.equal(toRecord({ ...base, rawInput: { filePath: '/r/b.ts', content: 'x'.repeat(10) } }, NOW).path, '/r/b.ts');
+  assert.equal(toRecord({ ...base, rawInput: { command: 'ls' } }, NOW).path, undefined);
+  assert.equal(toRecord({ ...base, rawInput: { pattern: 'readInflight', path: 'hubctl' } }, NOW).path, 'readInflight in hubctl');
+  const token = 'ghp_' + 'a'.repeat(36);
+  assert.ok(!toRecord({ ...base, locations: [{ path: `/tmp/${token}` }] }, NOW).path.includes(token));
+});
+
 test('toRecord redacts secrets, truncates, and tolerates missing fields', () => {
   const token = 'ghp_' + 'a'.repeat(36);
   const rec = toRecord({ sessionUpdate: 'tool_call', title: `curl ${token}` }, NOW);

@@ -12,6 +12,21 @@ const GENERIC_TITLES = new Set(["", "shell", "bash", "read", "edit", "write", "g
 
 const KIND_ICON = { read: "·", edit: "✎", delete: "✎", move: "✎", execute: "$", search: "?", fetch: "↓", think: "…", other: "•" };
 
+const isGeneric = (title) => GENERIC_TITLES.has(String(title).toLowerCase());
+
+/** A path inside an agent worktree, shown relative to it; other paths as they are. */
+export function shortPath(path) {
+  const parts = String(path ?? "").split(/[\\/]+/);
+  const at = parts.indexOf("agent-worktrees");
+  return at >= 0 && parts.length > at + 2 ? parts.slice(at + 2).join("/") : String(path ?? "");
+}
+
+const describe = (call) => {
+  const path = call.path ? shortPath(call.path) : "";
+  if (call.title && !isGeneric(call.title)) return path && !call.title.includes(path) ? `${call.title} · ${path}` : call.title;
+  return [call.title || call.kind || "tool", path].filter(Boolean).join(" ");
+};
+
 const clock = (iso) => (typeof iso === "string" && iso.length >= 19 ? iso.slice(11, 19) : "--:--:--");
 const oneLine = (text, max) => {
   const flat = String(text ?? "").replace(/\s+/g, " ").trim();
@@ -24,7 +39,7 @@ const oneLine = (text, max) => {
  * just enough state to print each call once, with its best title, and to mark
  * failures. `push(record)` returns zero or more line objects.
  */
-export function createFormatter({ width = 120 } = {}) {
+export function createFormatter({ width = 120, liveText = false } = {}) {
   const calls = new Map(); // id -> { title, kind, printed, failed }
   let text = "";
   let textAt = null;
@@ -41,6 +56,9 @@ export function createFormatter({ width = 120 } = {}) {
     const t = record.t ?? null;
     switch (record.kind) {
       case "text":
+        // A followed live run already showed its text as it streamed (inflight
+        // recentText); the copy written at the stop is not repeated.
+        if (liveText) return [];
         if (!text) textAt = t;
         text += record.text ?? "";
         return [];
@@ -57,25 +75,23 @@ export function createFormatter({ width = 120 } = {}) {
         return record.cost == null ? [] : [{ t, type: "usage", text: `cost $${Number(record.cost).toFixed(4)}` }];
       case "tool": {
         const id = record.id || `anon-${t}`;
-        const call = calls.get(id) ?? { title: "", kind: "", printed: false, failed: false };
+        const call = calls.get(id) ?? { title: "", kind: "", path: "", printed: false, failed: false };
         calls.set(id, call);
         const title = String(record.title ?? "");
-        if (title && (!call.title || GENERIC_TITLES.has(call.title.toLowerCase()))) call.title = title;
+        if (title && (!call.title || isGeneric(call.title))) call.title = title;
         if (record.toolKind) call.kind = record.toolKind;
+        if (record.path) call.path = String(record.path);
         const status = record.status;
-        const specific = call.title && !GENERIC_TITLES.has(call.title.toLowerCase());
+        const specific = (call.title && !isGeneric(call.title)) || call.path;
         const out = [];
-        // Print once the call has a real title, or when it finishes without one.
+        // Print once the call has a real title or a path, or when it finishes without either.
         if (!call.printed && (specific || status === "completed" || status === "failed")) {
           call.printed = true;
-          out.push(...flushText(), {
-            t, type: "tool", kind: call.kind || "other",
-            text: oneLine(call.title || call.kind || "tool", width),
-          });
+          out.push(...flushText(), { t, type: "tool", kind: call.kind || "other", text: oneLine(describe(call), width) });
         }
         if (status === "failed" && !call.failed) {
           call.failed = true;
-          out.push({ t, type: "failed", text: oneLine(call.title || "tool", width) });
+          out.push({ t, type: "failed", text: oneLine(describe(call), width) });
         }
         if (status === "completed" || status === "failed") calls.delete(id);
         return out;
@@ -102,8 +118,9 @@ export function renderLine(line, { color = true, label = null, labelIndex = 0 } 
 }
 
 /** Short label for a session: agent plus the repo folder (worktree parents skipped). */
-export function sessionLabel({ agent, cwd }) {
-  const parts = String(cwd ?? "").split(/[\\/]+/).filter(Boolean);
+export function sessionLabel({ agent, cwd, projectCwd }) {
+  // Read-only runs work in a temporary copy; projectCwd names the real tree.
+  const parts = String(projectCwd || cwd || "").split(/[\\/]+/).filter(Boolean);
   const wt = parts.indexOf(".git");
   const repo = wt > 0 ? parts[wt - 1] : parts[parts.length - 1];
   return [agent, repo].filter(Boolean).join(":") || "session";
@@ -121,7 +138,8 @@ const samePath = (a, b) => String(a ?? "").replace(/[\\/]+/g, "/").toLowerCase()
  * `tasks` task rows (id, worktree), `newest` the newest transcript session id.
  */
 export function resolveTargets({ target, all = false, inflight = [], runs = [], tasks = [], newest = null }) {
-  const live = inflight.filter((row) => row.sessionId);
+  // A run whose pid is known dead left its inflight file behind; it is not live.
+  const live = inflight.filter((row) => row.sessionId && row.alive !== false);
   const fromRow = (row) => ({ sessionId: row.sessionId, label: sessionLabel(row), live: true });
   if (all) return live.map(fromRow);
   if (!target) {
@@ -159,4 +177,24 @@ export function splitRecords(pending, chunk) {
     try { records.push(JSON.parse(line)); } catch { /* a torn line from an old writer */ }
   }
   return { records, rest };
+}
+
+/**
+ * New text between two snapshots of a run's redacted text tail (inflight
+ * `recentText`, the last ~600 characters). Returns what was appended, or the
+ * whole current tail after a gap when the two windows no longer overlap.
+ */
+export function textDelta(previous, current) {
+  const prev = String(previous ?? "");
+  const cur = String(current ?? "");
+  if (!cur || cur === prev) return "";
+  if (!prev) return cur;
+  if (cur.startsWith(prev)) return cur.slice(prev.length);
+  for (const size of [120, 60, 30]) {
+    if (prev.length < size) continue;
+    const anchor = prev.slice(-size);
+    const at = cur.lastIndexOf(anchor);
+    if (at >= 0) return cur.slice(at + anchor.length);
+  }
+  return `… ${cur}`;
 }

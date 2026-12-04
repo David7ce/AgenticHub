@@ -5,8 +5,47 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createFormatter, renderLine, resolveTargets, sessionLabel, splitRecords } from '../tail.mjs';
-import { windowsTerminalArgs } from '../commands/watch.mjs';
+import { createFormatter, renderLine, resolveTargets, sessionLabel, shortPath, splitRecords, textDelta } from '../tail.mjs';
+import { planAgentTabs, tailCommand, windowsTerminalArgs } from '../commands/watch.mjs';
+
+test('a read or edit shows the file it touches, relative to the agent worktree', () => {
+  assert.equal(shortPath('D:\\R\\.git\\agent-worktrees\\w1\\src\\a.py'), 'src/a.py');
+  assert.equal(shortPath('/home/x/b.ts'), '/home/x/b.ts');
+  const fmt = createFormatter();
+  const [line] = fmt.push({ t: T, kind: 'tool', id: 'p', title: 'read', toolKind: 'read', status: 'pending', path: 'D:\\R\\.git\\agent-worktrees\\w1\\README.md' });
+  assert.equal(line.text, 'read README.md');
+  const [edit] = createFormatter().push({ t: T, kind: 'tool', id: 'e', title: 'Edit config', toolKind: 'edit', status: 'in_progress', path: '/r/c.json' });
+  assert.equal(edit.text, 'Edit config · /r/c.json');
+});
+
+test('a live run does not repeat its prose at the stop; a finished one shows it', () => {
+  const live = createFormatter({ liveText: true });
+  live.push({ t: T, kind: 'text', text: 'done' });
+  assert.deepEqual(live.push({ t: T, kind: 'stop', reason: 'end_turn' }).map((l) => l.type), ['stop']);
+});
+
+test('textDelta returns only what the redacted tail gained, or the tail after a gap', () => {
+  assert.equal(textDelta('', 'hola'), 'hola');
+  assert.equal(textDelta('hola', 'hola mundo'), ' mundo');
+  const prev = 'x'.repeat(10) + 'a'.repeat(40) + 'END-OF-PREVIOUS-WINDOW-MARKER';
+  assert.equal(textDelta(prev, prev.slice(20) + ' more'), ' more');
+  assert.equal(textDelta('abc', 'abc'), '');
+  assert.match(textDelta('z'.repeat(200), 'completely different'), /^… /);
+});
+
+test('the tab supervisor opens one tab per new active run and marks finished ones once', () => {
+  const known = new Map();
+  const run = { sessionId: 's1', agent: 'opencode', cwd: 'D:\\Repo\\.git\\agent-worktrees\\w', alive: true };
+  let plan = planAgentTabs({ known, inflight: [run, { sessionId: 's2', alive: false }, { pid: 3 }] });
+  assert.deepEqual(plan.open, [{ sessionId: 's1', label: 'opencode:Repo' }]);
+  known.set('s1', { tabId: 't1', label: 'opencode:Repo', done: false });
+  assert.deepEqual(planAgentTabs({ known, inflight: [run] }), { open: [], finish: [] });
+  plan = planAgentTabs({ known, inflight: [] });
+  assert.equal(plan.finish[0].tabId, 't1');
+  known.set('s1', { ...known.get('s1'), done: true });
+  assert.deepEqual(planAgentTabs({ known, inflight: [] }).finish, []);
+  assert.equal(tailCommand('ses_1', { node: 'node', entry: 'D:\\h\\hubctl.mjs' }), 'node "D:\\h\\hubctl.mjs" tail ses_1 --lines 200');
+});
 
 const T = '2026-12-04T05:00:00Z';
 
@@ -55,6 +94,7 @@ test('renderLine prints the clock, an optional label, and no escapes without col
 test('sessionLabel names the repo, skipping the worktree folders', () => {
   assert.equal(sessionLabel({ agent: 'opencode', cwd: 'D:\\W\\Repo\\.git\\agent-worktrees\\2026-x' }), 'opencode:Repo');
   assert.equal(sessionLabel({ agent: 'codex', cwd: '/home/d7/proj' }), 'codex:proj');
+  assert.equal(sessionLabel({ agent: 'opencode', cwd: 'C:\\Temp\\agenthub-readonly\\14bb', projectCwd: 'D:\\W\\Hub\\.git\\agent-worktrees\\x' }), 'opencode:Hub');
 });
 
 const inflight = [
@@ -71,6 +111,13 @@ test('no target picks the newest active run with a session, else the newest tran
 
 test('--all follows every active run that has a session', () => {
   assert.deepEqual(resolveTargets({ all: true, inflight }).map((t) => t.sessionId), ['s1', 's2']);
+});
+
+test('a run whose pid is dead is not followed as live', () => {
+  const dead = [{ pid: 9, agent: 'opencode', cwd: 'D:\\Z', started: '2026-12-04T09:00:00Z', sessionId: 'sz', alive: false }];
+  assert.deepEqual(resolveTargets({ all: true, inflight: dead }), []);
+  assert.throws(() => resolveTargets({ target: '9', inflight: dead }), /no active run/);
+  assert.equal(resolveTargets({ target: 'sz', inflight: dead })[0].live, false);
 });
 
 test('a task resolves to its running worktree, else its last logged run', () => {

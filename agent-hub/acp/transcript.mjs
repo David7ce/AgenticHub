@@ -19,14 +19,29 @@ export function transcriptPath(dir, acpSessionId) {
   return join(dir, `${String(acpSessionId).replace(/[^A-Za-z0-9._-]/g, '_')}.jsonl`);
 }
 
+function toolPath(update) {
+  const located = Array.isArray(update?.locations) ? update.locations.find((l) => typeof l?.path === 'string' && l.path) : null;
+  if (located) return located.path;
+  const raw = update?.rawInput;
+  if (!raw || typeof raw !== 'object') return null;
+  // A search names what it looks for, and where.
+  if (typeof raw.pattern === 'string' && raw.pattern) {
+    return typeof raw.path === 'string' && raw.path ? `${raw.pattern} in ${raw.path}` : raw.pattern;
+  }
+  for (const key of ['filePath', 'file_path', 'path']) {
+    if (typeof raw[key] === 'string' && raw[key]) return raw[key];
+  }
+  return null;
+}
+
 /** Map a session/update to a transcript record, or null for kinds not kept. */
 export function toRecord(update, now) {
   switch (update?.sessionUpdate) {
     case 'agent_message_chunk':
       return { t: now, kind: 'text', text: clean(update.content?.text, MAX_TEXT_CHARS) };
     case 'tool_call':
-    case 'tool_call_update':
-      return {
+    case 'tool_call_update': {
+      const record = {
         t: now,
         kind: 'tool',
         id: clean(update.toolCallId, MAX_TITLE_CHARS),
@@ -34,6 +49,12 @@ export function toRecord(update, now) {
         toolKind: clean(update.kind, MAX_TITLE_CHARS),
         status: clean(update.status, MAX_TITLE_CHARS),
       };
+      // The file a read or edit touches, so a viewer can say which one. Adapters
+      // send it as locations or in the raw input; only the path is kept.
+      const path = toolPath(update);
+      if (path) record.path = clean(path, MAX_TITLE_CHARS);
+      return record;
+    }
     case 'usage_update':
       return { t: now, kind: 'usage', cost: update.cost?.amount ?? null };
     default:

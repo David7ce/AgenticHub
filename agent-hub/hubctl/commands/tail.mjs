@@ -13,12 +13,28 @@
  */
 import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { StringDecoder } from "node:string_decoder";
 import { TRANSCRIPTS_DIR } from "../../acp/hub-env.mjs";
 import { LOG_PATH, TASKS_DB, useColor } from "../common.mjs";
 import { readInflight } from "./status.mjs";
-import { createFormatter, renderLine, resolveTargets, splitRecords } from "../tail.mjs";
+import { createFormatter, renderLine, resolveTargets, splitRecords, textDelta } from "../tail.mjs";
 
 const POLL_MS = 700;
+
+/** The agent's streamed prose as whole lines no wider than `max`, blank lines dropped. */
+const wrapText = (text, max) => {
+  const out = [];
+  for (const paragraph of String(text).split(/\n+/)) {
+    let rest = paragraph.replace(/\s+/g, " ").trim();
+    while (rest.length > max) {
+      const cut = rest.lastIndexOf(" ", max) > max / 2 ? rest.lastIndexOf(" ", max) : max;
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+  }
+  return out;
+};
 const DISCOVER_MS = 3000;
 
 function readRuns() {
@@ -56,22 +72,25 @@ const fileFor = (sessionId) => join(TRANSCRIPTS_DIR, `${String(sessionId).replac
 /** Open a follower on one session: history first, then only new bytes. */
 function follower(target, { lines, labelIndex, multi, color, width }) {
   const file = fileFor(target.sessionId);
-  const fmt = createFormatter({ width });
+  const fmt = createFormatter({ width, liveText: target.live });
+  let lastText = null; // the run's redacted text tail at the previous poll
   const print = (line) => process.stdout.write(`${renderLine(line, { color, label: multi ? target.label : null, labelIndex })}\n`);
   let offset = 0;
   let pending = "";
+  // Keeps a multibyte character split across two reads whole.
+  let decoder = new StringDecoder("utf8");
 
   const readNew = () => {
     if (!existsSync(file)) return [];
     const fd = openSync(file, "r");
     try {
       const size = fstatSync(fd).size;
-      if (size < offset) { offset = 0; pending = ""; } // rotated or replaced
+      if (size < offset) { offset = 0; pending = ""; decoder = new StringDecoder("utf8"); } // rotated or replaced
       if (size === offset) return [];
       const buf = Buffer.allocUnsafe(size - offset);
       readSync(fd, buf, 0, buf.length, offset);
       offset = size;
-      const { records, rest } = splitRecords(pending, buf.toString("utf8"));
+      const { records, rest } = splitRecords(pending, decoder.write(buf));
       pending = rest;
       return records;
     } finally { closeSync(fd); }
@@ -85,10 +104,27 @@ function follower(target, { lines, labelIndex, multi, color, width }) {
     const header = `${target.label} · ${target.sessionId}${target.live ? "" : " (finished)"}`;
     process.stdout.write(`${color ? `\x1b[1m${header}\x1b[0m` : header}\n`);
   }
-  for (const line of history.slice(-lines)) print(line);
+  for (const line of lines > 0 ? history.slice(-lines) : []) print(line);
+
+  // A live run's prose reaches the transcript only at the stop (so a key split
+  // across chunks is redacted whole). Meanwhile the inflight record carries a
+  // redacted tail of it; print what each poll adds.
+  const pollText = (inflight) => {
+    if (!target.live) return;
+    const row = inflight.find((r) => r.sessionId === target.sessionId);
+    if (!row) return;
+    const current = String(row.recentText ?? "");
+    if (lastText === null) { lastText = current; for (const text of wrapText(current, width)) print({ t: row.updated, type: "text", text }); return; }
+    const added = textDelta(lastText, current);
+    lastText = current;
+    for (const text of wrapText(added, width)) print({ t: row.updated, type: "text", text });
+  };
 
   return {
-    poll() { for (const record of readNew()) for (const line of fmt.push(record)) print(line); },
+    poll(inflight = []) {
+      for (const record of readNew()) for (const line of fmt.push(record)) print(line);
+      pollText(inflight);
+    },
     flush() { for (const line of fmt.flush()) print(line); },
   };
 }
@@ -100,7 +136,7 @@ export async function runTail(argv) {
   const color = Boolean(useColor) && !args.includes("--no-color");
   const linesAt = args.indexOf("--lines");
   const lines = linesAt === -1 ? 20 : Math.max(0, Number(args[linesAt + 1]) || 0);
-  const skip = new Set([linesAt + 1]);
+  const skip = new Set(linesAt === -1 ? [] : [linesAt + 1]);
   const target = args.find((a, i) => !a.startsWith("--") && !skip.has(i));
   const width = Math.max(60, (process.stdout.columns || 140) - 14);
 
@@ -132,7 +168,10 @@ export async function runTail(argv) {
 
   if (!follow) { for (const f of followers.values()) f.flush(); return; }
 
-  const poll = setInterval(() => { for (const f of followers.values()) f.poll(); }, POLL_MS);
+  const poll = setInterval(() => {
+    const inflight = readInflight();
+    for (const f of followers.values()) f.poll(inflight);
+  }, POLL_MS);
   const discover = all
     ? setInterval(async () => {
         try { resolveTargets({ all: true, ...(await context()) }).forEach(add); } catch {}

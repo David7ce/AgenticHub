@@ -4,7 +4,7 @@
 //   node agent-hub/tools/herdr-layout.mjs               # workspace + OpenCode
 //   node agent-hub/tools/herdr-layout.mjs --all         # OpenCode, Codex, Claude + hubctl live
 //   node agent-hub/tools/herdr-layout.mjs --no-agents   # workspace with a plain shell
-//   node agent-hub/tools/herdr-layout.mjs --watch       # control room: hubctl live + hubctl tail --all, no agents
+//   node agent-hub/tools/herdr-layout.mjs --watch       # control room: hubctl live, then one tab per agent run (hubctl tail); starts no agents
 //   node agent-hub/tools/herdr-layout.mjs --dry-run     # print the herdr commands, run nothing
 //   node agent-hub/tools/herdr-layout.mjs --cwd D:\repo --label MyRepo
 //
@@ -38,9 +38,10 @@ export function planLayout({ cwd, label, agents = true, all = false, watch = fal
   if (watch) {
     return [
       { id: 'main', args: ['workspace', 'create', '--label', label, '--cwd', cwd, '--no-focus'], pick: (r) => r.root_pane.pane_id },
-      { id: 'tail', args: (ids) => ['pane', 'split', ids.main, '--direction', 'down', '--ratio', '0.6', '--no-focus'], pick: (r) => r.pane.pane_id },
+      { id: 'agents', args: (ids) => ['pane', 'split', ids.main, '--direction', 'down', '--ratio', '0.75', '--no-focus'], pick: (r) => r.pane.pane_id },
       { id: 'run-live', args: (ids) => ['pane', 'run', ids.main, `${hubctl} live`] },
-      { id: 'run-tail', args: (ids) => ['pane', 'run', ids.tail, `${hubctl} tail --all`] },
+      // Opens one tab per agent run, each following that run with `hubctl tail`.
+      { id: 'run-agents', args: (ids) => ['pane', 'run', ids.agents, `${hubctl} watch --herdr-agents`] },
     ];
   }
   return [
