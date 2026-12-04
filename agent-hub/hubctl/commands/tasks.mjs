@@ -30,6 +30,7 @@ import {
 import { acceptTask, rejectTask } from "../task-review.mjs";
 import { initRepo, preflight, renderPreflight } from "../task-preflight.mjs";
 import { buildReport, gitFacts } from "../task-report.mjs";
+import { applyTemplate, parseVars } from "../task-templates.mjs";
 import { spawnSync } from "node:child_process";
 
 function gitHead(cwd) {
@@ -42,7 +43,9 @@ const TASK_USAGE = `usage: hubctl tasks <command>
 
   add --repo DIR --agent NAME (--prompt TEXT | --prompt-file F | --prompt -)
       [--title T] [--acceptance A] [--budget USD] [--model ID] [--parent ID]
-      [--init] [--no-preflight]
+      [--init] [--no-preflight] [--template NAME [--var key=value]...]
+      --template wraps the prompt in hubctl/templates/NAME.md (change, fix,
+      review, audit): working rules plus the final report the agent must give
       checks first: git repo, a first commit, an author identity, the agent's
       grant covering the repo; --init runs git init and the first empty commit
   list [--state STATE] [--limit N] [--json]
@@ -265,11 +268,15 @@ export function runTasks(argv) {
         throw new Error(`not queued, ${repo} is not ready for ${agent}:\n${renderPreflight(failed)}\n(--no-preflight queues it anyway)`);
       }
     }
+    const template = taskFlag(rest, "--template");
+    const rawPrompt = taskPrompt(rest);
     const task = addTask(db, {
       repo,
       agent,
-      prompt: taskPrompt(rest),
-      title: taskFlag(rest, "--title"),
+      prompt: template
+        ? applyTemplate(template, { prompt: rawPrompt, acceptance: taskFlag(rest, "--acceptance"), vars: parseVars(rest) })
+        : rawPrompt,
+      title: taskFlag(rest, "--title") ?? rawPrompt.split("\n")[0].trim().slice(0, 80),
       acceptance: taskFlag(rest, "--acceptance"),
       budget: taskFlag(rest, "--budget") == null ? null : Number(taskFlag(rest, "--budget")),
       model: taskFlag(rest, "--model"),
