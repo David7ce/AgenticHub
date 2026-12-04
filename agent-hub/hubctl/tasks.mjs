@@ -95,11 +95,16 @@ export function getTask(db, id) {
   return db.prepare('SELECT * FROM tasks WHERE id = ?').get(id) ?? null;
 }
 
-export function listTasks(db, { state = null, limit = 100 } = {}) {
+/**
+ * Tasks in queue order. `recent` keeps the newest `limit` rows (still oldest
+ * first), so a long history does not hide what was just added.
+ */
+export function listTasks(db, { state = null, limit = 100, recent = false } = {}) {
+  const order = recent ? 'DESC' : 'ASC';
   const rows = state
-    ? db.prepare('SELECT * FROM tasks WHERE state = ? ORDER BY rowid LIMIT ?').all(state, limit)
-    : db.prepare('SELECT * FROM tasks ORDER BY rowid LIMIT ?').all(limit);
-  return rows;
+    ? db.prepare(`SELECT * FROM tasks WHERE state = ? ORDER BY rowid ${order} LIMIT ?`).all(state, limit)
+    : db.prepare(`SELECT * FROM tasks ORDER BY rowid ${order} LIMIT ?`).all(limit);
+  return recent ? rows.reverse() : rows;
 }
 
 /**

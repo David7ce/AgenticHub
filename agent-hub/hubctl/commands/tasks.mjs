@@ -29,6 +29,13 @@ import {
 } from "../tasks.mjs";
 import { acceptTask, rejectTask } from "../task-review.mjs";
 import { initRepo, preflight, renderPreflight } from "../task-preflight.mjs";
+import { buildReport, gitFacts } from "../task-report.mjs";
+import { spawnSync } from "node:child_process";
+
+function gitHead(cwd) {
+  const r = spawnSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8", windowsHide: true });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
 import { HUB_ACP, ROOT, STATE_DIR, TASKS_DB, stamp } from "../common.mjs";
 
 const TASK_USAGE = `usage: hubctl tasks <command>
@@ -50,6 +57,10 @@ const TASK_USAGE = `usage: hubctl tasks <command>
   accept <id> [--commit MSG] [--cmd "TESTS"] [--no-verify] [--copy PATH]...
       test the worktree, fast-forward the main branch to it, copy ignored
       artifacts, remove the worktree and mark the task done with the evidence
+  report <id>          the queue's report: commits, diff, uncommitted files, agent summary
+  wait [<id>...] [--timeout MS] [--interval MS]
+      block until those tasks (default: all queued/running) finish; bell at the end,
+      exit 1 if any ended blocked or cancelled, 2 on timeout
   reject <id> --reason TEXT
       requeue with the review appended; the next run continues in the same worktree
 `;
@@ -104,6 +115,7 @@ async function runOneTask(db, task, opts) {
   const tree = reuse ? task.worktree : worktreePath(info.commonDir, stamp(), task.agent);
   if (!reuse) createWorktree(info.root, tree);
   setTaskWorktree(db, task.id, tree);
+  const base = gitHead(tree);
 
   const args = [
     HUB_ACP,
@@ -132,19 +144,23 @@ async function runOneTask(db, task, opts) {
     JSON.stringify({ task: task.id, code, ok, result, stderr: stderr.slice(-4000) }, null, 2),
   );
 
+  // The queue's own report, from git, before a clean worktree is removed.
+  const facts = gitFacts(tree, base);
   const changed = worktreeHasChanges(tree);
   if (!changed) removeWorktree(info.root, tree);
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  const report = buildReport({ task, run: result, code, facts, worktree: changed ? tree : null, seconds });
+  writeFileSync(join(evidenceDir, `${task.id}-report.md`), report, "utf8");
 
   const finished = finishTask(db, task.id, {
     state: ok ? "review" : "blocked",
     evidence,
-    result: result?.text ?? null,
+    result: report,
     exitCode: code,
     cost,
     error: ok ? null : (result?.error ?? stderr.trim().slice(-500) ?? `exit ${code}`),
     worktree: changed ? tree : null,
   });
-  const seconds = ((Date.now() - started) / 1000).toFixed(1);
   const costLabel = finished.cost == null ? "-" : `$${Number(finished.cost).toFixed(3)}`;
   process.stdout.write(
     `${finished.id}  ${finished.state.padEnd(8)} ${finished.agent.padEnd(9)} ${seconds}s ${costLabel}` +
@@ -188,6 +204,45 @@ async function runTaskQueue(argv) {
   await Promise.all(Array.from({ length: opts.parallel }, worker));
 }
 
+const OPEN_STATES = new Set(["queued", "running"]);
+
+/**
+ * Block until the named tasks (default: every queued or running one) leave
+ * queued/running. One line per task as it finishes, a bell at the end, exit 1
+ * when any ended blocked or cancelled, 2 on timeout.
+ */
+async function waitTasks(db, argv) {
+  const timeout = Number(taskFlag(argv, "--timeout", 0));
+  const interval = Number(taskFlag(argv, "--interval", 5000));
+  let ids = argv.filter((arg, i) => !arg.startsWith("--") && !["--timeout", "--interval"].includes(argv[i - 1]));
+  if (!ids.length) ids = [...listTasks(db, { state: "running", limit: 1000 }), ...listTasks(db, { state: "queued", limit: 1000 })].map((t) => t.id);
+  if (!ids.length) return process.stdout.write("nothing queued or running\n");
+  for (const id of ids) if (!getTask(db, id)) throw new Error(`no such task: ${id}`);
+  const pending = new Set(ids);
+  const ended = [];
+  const deadline = timeout > 0 ? Date.now() + timeout : Infinity;
+  process.stderr.write(`waiting for ${pending.size} task(s)…\n`);
+  for (;;) {
+    for (const id of [...pending]) {
+      const task = getTask(db, id);
+      if (OPEN_STATES.has(task.state)) continue;
+      pending.delete(id);
+      ended.push(task);
+      process.stdout.write(`${renderTask(task)}${task.worktree ? `\n  worktree ${task.worktree}` : ""}\n`);
+    }
+    if (!pending.size) break;
+    if (Date.now() > deadline) {
+      process.stderr.write(`timeout: ${pending.size} still open (${[...pending].join(", ")})\n`);
+      process.exitCode = 2;
+      return;
+    }
+    await new Promise((done) => setTimeout(done, interval));
+  }
+  const bad = ended.filter((t) => t.state === "blocked" || t.state === "cancelled");
+  process.stdout.write(`\x07all ${ended.length} finished${bad.length ? ` · ${bad.length} blocked/cancelled` : ""} · read one with: hubctl tasks report <id>\n`);
+  if (bad.length) process.exitCode = 1;
+}
+
 export function runTasks(argv) {
   const sub = argv[1] ?? "list";
   if (sub === "-h" || sub === "--help" || sub === "help") {
@@ -227,7 +282,7 @@ export function runTasks(argv) {
   if (sub === "list") {
     const state = taskFlag(rest, "--state");
     const limit = Number(taskFlag(rest, "--limit", 100));
-    const rows = listTasks(db, { state, limit });
+    const rows = listTasks(db, { state, limit, recent: true });
     if (rest.includes("--json")) return process.stdout.write(JSON.stringify(rows, null, 2) + "\n");
     return process.stdout.write(renderTasks(rows));
   }
@@ -295,6 +350,16 @@ export function runTasks(argv) {
     );
     return;
   }
+
+  if (sub === "report") {
+    const id = rest.find((arg) => !arg.startsWith("--"));
+    if (!id) throw new Error("usage: hubctl tasks report <id>");
+    const task = getTask(db, id);
+    if (!task) throw new Error(`no such task: ${id}`);
+    return process.stdout.write(task.result ? `${task.result.trimEnd()}\n` : `${renderTask(task)}\n(no report yet)\n`);
+  }
+
+  if (sub === "wait") return waitTasks(db, rest);
 
   if (sub === "reject") {
     const id = rest.find((arg, i) => !arg.startsWith("--") && rest[i - 1] !== "--reason");
