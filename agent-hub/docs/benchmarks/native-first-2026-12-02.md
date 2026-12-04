@@ -247,3 +247,23 @@ locks are coordination controls, not OS isolation. Full-harness permission
 enforcement, per-request billing attribution, real-agent recovery and
 cross-platform-independent crash recovery remain unproven. Keep the hub
 fail-closed for restricted ACP adapters and do not claim those guarantees.
+
+## Closure (2026-12-04)
+
+The owner closed the native-first review as finished on 2026-12-04. On that
+date `npm run check` passed on Windows (documentation links, all offline tests,
+benchmark dry-run). The three remaining items were not verified. They are
+**accepted known limits**, not open work, and must not be claimed as working:
+
+- **Billing attribution.** Codex ACP reported ChatGPT Plus during an authorized
+  probe; no real request was attributed, and Claude's funding was never checked.
+  Panel and router figures are estimates.
+- **Herdr recovery.** The echo process and visible output came back after a
+  reconnect. A real agent conversation surviving a Herdr restart was never
+  tested; it needs the controlling agent started inside a Herdr pane.
+- **Windows descendant cancellation.** `killTree` stops a synthetic wrapper
+  and its child; descendants that escape the launcher were not tested outside
+  the test runner, which kills the child too.
+
+Reopen any of these only when a concrete failure appears or a task depends on
+the guarantee.
