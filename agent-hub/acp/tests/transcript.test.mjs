@@ -18,11 +18,9 @@ test('transcriptPath sanitizes the session id', () => {
   assert.equal(transcriptPath('d', 'a/b..c'), join('d', 'a_b..c.jsonl'));
 });
 
-test('toRecord maps text, tool and usage updates and ignores the rest', () => {
-  assert.deepEqual(
-    toRecord({ sessionUpdate: 'agent_message_chunk', content: { text: 'hi' } }, NOW),
-    { t: NOW, kind: 'text', text: 'hi' },
-  );
+test('toRecord maps tool and usage updates, never a text chunk on its own, and ignores the rest', () => {
+  // A chunk redacted alone cannot see a key split across chunks; text is written whole at the stop.
+  assert.equal(toRecord({ sessionUpdate: 'agent_message_chunk', content: { text: 'hi' } }, NOW), null);
   for (const sessionUpdate of ['tool_call', 'tool_call_update']) {
     assert.deepEqual(
       toRecord({ sessionUpdate, toolCallId: 'c1', title: 'Read x', kind: 'read', status: 'completed' }, NOW),
@@ -52,8 +50,8 @@ test('toRecord redacts secrets, truncates, and tolerates missing fields', () => 
   assert.ok(!rec.title.includes(token));
   assert.match(rec.title, /\[redacted\]/);
   assert.equal(toRecord({ sessionUpdate: 'tool_call', title: 'x'.repeat(900) }, NOW).title.length, 300);
-  assert.equal(toRecord({ sessionUpdate: 'agent_message_chunk', content: { text: 'y'.repeat(9000) } }, NOW).text.length, 4000);
-  assert.equal(toRecord({ sessionUpdate: 'agent_message_chunk' }, NOW).text, '');
+  assert.equal(eventRecord('text', { text: 'y'.repeat(9000) }, NOW).text.length, 4000);
+  assert.equal(toRecord({ sessionUpdate: 'tool_call' }, NOW).title, '');
   assert.equal(eventRecord('prompt', { text: `key ${token}` }, NOW).text.includes(token), false);
 });
 

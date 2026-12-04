@@ -36,7 +36,8 @@ const TASK_USAGE = `usage: hubctl tasks <command>
   list [--state STATE] [--limit N] [--json]
   show <id> [--json]
   run [--once] [--parallel N] [--permission allow-all|allow-reads|deny]
-      [--timeout MS] [--budget USD] [--dry-run]
+      [--timeout MS] [--budget USD] [--dry-run] [--herdr]
+      --herdr runs the queue in a tab of the open Herdr; each agent gets its own tab
   done <id> --evidence TEXT|PATH
   block <id> --reason TEXT
   cancel <id>
@@ -215,6 +216,7 @@ export function runTasks(argv) {
     return process.stdout.write(JSON.stringify(task, null, 2) + "\n");
   }
 
+  if (sub === "run" && rest.includes("--herdr")) return import("./watch.mjs").then((m) => m.runQueueInHerdr(rest));
   if (sub === "run") return runTaskQueue(rest);
 
   if (sub === "done") {

@@ -55,6 +55,7 @@ From inside a chat, the same thing is the MCP tools `ask_agent`, `fanout` and
 | What a headless run is doing right now | `node hubctl/hubctl.mjs tail` (newest run), `tail <task\|pid\|session>`, or `tail --all` for every active run, labelled |
 | A control-room window while agents work | `node hubctl/hubctl.mjs watch`: a new Windows Terminal window with `live` on top and `tail --all` below |
 | One Herdr tab per agent, live | with Herdr running, `node hubctl/hubctl.mjs watch --herdr`: workspace "AgentHub watch" with `live`; every headless run that starts gets its own tab following it (reads, edits, commands, searches with their paths, and the agent's text as it streams); finished tabs are marked ✓ |
+| Run the queue inside the open Herdr | `node hubctl/hubctl.mjs tasks run --herdr --parallel 3`: the queue runs in a "cola" tab of "AgentHub watch" (created with the tab supervisor if missing) and each agent opens its own tab; Herdr must already be open |
 
 ## What does not belong here
 

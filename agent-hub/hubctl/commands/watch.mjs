@@ -125,3 +125,47 @@ export async function runWatch(argv) {
   }
   process.stdout.write("opened two console windows: live and tail --all\n");
 }
+
+/** The Herdr workspace to use: the caller's own, else the "AgentHub watch" one. */
+export function pickWorkspace(workspaces, env = process.env) {
+  if (env.HERDR_WORKSPACE_ID) return env.HERDR_WORKSPACE_ID;
+  const watch = (workspaces ?? []).find((w) => w.label === "AgentHub watch");
+  return watch?.workspace_id ?? null;
+}
+
+/** The queue command a Herdr tab runs: the same `tasks run`, minus --herdr. */
+export function queueCommand(args, { node = "node", entry = HUBCTL_ENTRY } = {}) {
+  const rest = args.filter((a) => a !== "--herdr").map((a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a));
+  return [node, `"${entry}"`, "tasks", "run", ...rest].join(" ");
+}
+
+/**
+ * `hubctl tasks run --herdr`: run the queue inside the Herdr that is already
+ * open, in its own tab of the "AgentHub watch" workspace (created with the
+ * per-run tab supervisor if missing), so every agent shows up in its own tab.
+ */
+export async function runQueueInHerdr(args) {
+  const listWorkspaces = () => herdrJson(["workspace", "list"]).workspaces ?? [];
+  let workspaces;
+  try {
+    workspaces = listWorkspaces();
+  } catch (error) {
+    process.stderr.write(`hubctl: Herdr is not reachable (${error.message.split("\n")[0]}). Open it first with \`herdr\`, then retry.\n`);
+    process.exitCode = 1;
+    return;
+  }
+  let workspace = pickWorkspace(workspaces);
+  if (!workspace) {
+    const layout = join(HUB, "tools", "herdr-layout.mjs");
+    const made = spawnSync(process.execPath, [layout, "--watch"], { stdio: "inherit" });
+    if (made.status !== 0) { process.exitCode = made.status ?? 1; return; }
+    workspace = pickWorkspace(listWorkspaces());
+  }
+  if (!workspace) { process.stderr.write("hubctl: could not find or create the AgentHub watch workspace\n"); process.exitCode = 1; return; }
+  const label = `cola ${new Date().toTimeString().slice(0, 5)}`;
+  const created = herdrJson(["tab", "create", "--workspace", workspace, "--label", label, "--cwd", HUB, "--no-focus"]);
+  const pane = created.root_pane?.pane_id;
+  if (!pane) { process.stderr.write("hubctl: Herdr did not return a pane for the queue tab\n"); process.exitCode = 1; return; }
+  herdrJson(["pane", "run", pane, queueCommand(args)]);
+  process.stdout.write(`queue running in Herdr: workspace ${workspace}, tab "${label}"; each agent opens its own tab\n`);
+}

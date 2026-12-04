@@ -37,8 +37,11 @@ function toolPath(update) {
 /** Map a session/update to a transcript record, or null for kinds not kept. */
 export function toRecord(update, now) {
   switch (update?.sessionUpdate) {
+    // Streamed text is never mapped chunk by chunk: a key split across two
+    // chunks matches no pattern in either. The turn's text is written whole by
+    // hub-acp at the stop (eventRecord('text', ...)).
     case 'agent_message_chunk':
-      return { t: now, kind: 'text', text: clean(update.content?.text, MAX_TEXT_CHARS) };
+      return null;
     case 'tool_call':
     case 'tool_call_update': {
       const record = {

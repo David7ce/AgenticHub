@@ -156,3 +156,14 @@ test('the watch window puts live on top and tail --all below, in one new window'
   assert.ok(args.includes('split-pane'));
   assert.deepEqual(args.slice(-2), ['tail', '--all']);
 });
+
+test('tasks run --herdr uses the caller workspace or AgentHub watch, and drops --herdr from the queue command', async () => {
+  const { pickWorkspace, queueCommand } = await import('../commands/watch.mjs');
+  assert.equal(pickWorkspace([{ label: 'AgentHub watch', workspace_id: 'w5' }], {}), 'w5');
+  assert.equal(pickWorkspace([{ label: 'other', workspace_id: 'w1' }], { HERDR_WORKSPACE_ID: 'w9' }), 'w9');
+  assert.equal(pickWorkspace([{ label: 'other', workspace_id: 'w1' }], {}), null);
+  assert.equal(
+    queueCommand(['--parallel', '3', '--herdr', '--permission', 'allow-all'], { node: 'node', entry: 'D:\h\hubctl.mjs' }),
+    'node "D:\h\hubctl.mjs" tasks run --parallel 3 --permission allow-all',
+  );
+});
