@@ -91,8 +91,8 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
 
   const yearLabel = (iso) => iso.slice(0, 4);
   function replaceDays(nextDays, anchor) {
-    levels = aggregateActivity(sourceDays);
-    const dates = [today(), ...sourceDays.keys()].sort();
+    levels = aggregateActivity(nextDays);
+    const dates = [today(), ...nextDays.keys()].sort();
     years = [];
     for (let y = Number(dates[0].slice(0, 4)); y <= Number(dates.at(-1).slice(0, 4)); y++) {
       years.unshift({ start: `${y}-01-01`, end: `${y}-12-31` });

@@ -1,7 +1,7 @@
 // view.mjs — what the AI usage page needs beyond the rows: quota room and freshness.
-import { joinExcluded, subscriptionHistory } from './ledger.mjs';
-import { roomRows } from './limits.mjs';
-import { estimateGoLocal } from './subscription.mjs';
+import { joinExcluded, subscriptionHistory } from '../../usage/ledger.mjs';
+import { roomRows } from '../../usage/limits.mjs';
+import { estimateGoLocal } from '../../usage/subscription.mjs';
 
 /** What the page needs from the server side: room left per plan window and data freshness. */
 export function buildCostsView(ledger, now = new Date()) {

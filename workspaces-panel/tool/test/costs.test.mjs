@@ -8,7 +8,7 @@ import test from 'node:test';
 import { collectAgentHubCoverage, collectClaudeUsage, collectCodexUsage, collectOpenCodeUsage, collectUsage, projectLabel } from '../usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, mergeOpenCodeAttribution, readCostLedger, splitExcluded, subscriptionHistory } from '../usage/ledger.mjs';
 import { renderCostsMarkdown, writeCostLedger } from '../usage/report.mjs';
-import { renderCostsPage } from '../pages/build.mjs';
+import { renderCostsPage } from '../pages/usage/usage.mjs';
 
 const event = (sessionId, id, timestamp, cwd, usage, model = 'claude-opus-test') => JSON.stringify({
   type: 'assistant',

@@ -8,8 +8,8 @@
 
 import { join } from 'node:path';
 
-import { readPageAsset, renderDocument } from '../shared/document.mjs';
-import { WORKING_DIR } from '../notes.mjs';
+import { readPageAsset, renderDocument, vscodeHref } from '../shared/document.mjs';
+import { WORKING_DIR } from '../shared/notes.mjs';
 
 const escapeHtml = (text) => String(text ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -259,15 +259,11 @@ export function matchRepo(project, rows = [], root = '') {
   return bestScore && ties === 1 ? best : null;
 }
 
-export function vscodeHref(path) {
-  return `vscode://file/${encodeURI(String(path).replace(/\\/g, '/'))}`;
-}
-
 function repoLinks(project, rows, root) {
   const repo = matchRepo(project, rows, root);
   if (!repo) return '';
   const links = [];
-  if (repo.local) links.push(`<a href="${escapeHtml(vscodeHref(repo.local))}" data-k="openRepo">VS Code</a>`);
+  if (repo.local) links.push(`<a href="${escapeHtml(vscodeHref(repo.local))}" target="_blank" rel="noopener" data-k="openRepo">VS Code</a>`);
   if (repo.webUrl) links.push(`<a href="${escapeHtml(repo.webUrl)}" target="_blank" rel="noopener" data-k="openGitHub">GitHub</a>`);
   return links.length ? `<span class="rm-repo-links">${links.join('')}</span>` : '';
 }
@@ -342,10 +338,14 @@ function renderStats(model) {
     `<div class="card rm-stat"><b data-stat="${key}">${value}</b><span data-k="${label}">${text}</span></div>`).join('')}</section>`;
 }
 
+/**
+ * One action: edit the note in VS Code. `target="_blank"` lets a host that
+ * embeds the page (VS Code's own preview) hand the link to the system instead
+ * of navigating its frame; `data-fallback` is what roadmap.js opens when no
+ * application takes the link.
+ */
 function renderActions() {
-  return `<a class="rm-button primary" href="${escapeHtml(vscodeHref(join(WORKING_DIR, 'ROADMAP.md')))}" data-k="edit">Editar en VS Code</a>
-    <a class="rm-button" href="../working/ROADMAP.md" target="_blank" rel="noopener" data-k="openRaw">Ver Markdown</a>
-    <a class="rm-button" href="${escapeHtml(vscodeHref(WORKING_DIR))}" data-k="openFolder">Abrir carpeta</a>`;
+  return `<a class="rm-button primary" href="${escapeHtml(vscodeHref(join(WORKING_DIR, 'ROADMAP.md')))}" target="_blank" rel="noopener" data-fallback="../working/ROADMAP.md" data-k="edit">Editar en VS Code</a>`;
 }
 
 /** `dist/roadmap.html`, built from the private note at build time. */

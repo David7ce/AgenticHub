@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 
 import { renderHomePage, summarizeHome } from '../pages/home/home.mjs';
-import { readNotes } from '../pages/notes.mjs';
+import { readNotes } from '../pages/shared/notes.mjs';
 
 const note = (id, markdown) => ({ id, markdown });
 const ROADMAP = `# ROADMAP

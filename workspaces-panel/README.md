@@ -241,8 +241,13 @@ one file.
 - `dist/roadmap.html` (Roadmap) — generated on every build from
   `working/ROADMAP.md`. It shows the update date, project/owner/blocked counts,
   one card per `###` project with its priority, owner/blocked badges, status,
-  next step and limits, links to the matching repository (VS Code and GitHub)
-  and a `vscode://file/…` shortcut to the note and notes folder. Search and
+  next step and limits, and links to the matching repository (VS Code and GitHub).
+  Its one action, **Edit in VS Code**, opens the note through `vscode://file/…`;
+  if no application answers within 1.5 s (VS Code missing, or a host that drops
+  the link), the Markdown file opens instead. A web page cannot start a desktop
+  program itself, so that fallback is the file: the browser shows it or hands it
+  to the system's default application. Inside VS Code's own preview the link
+  keeps `target="_blank"` so the host passes it to the system. Search and
   priority chips filter the cards; project anchors (`roadmap.html#slug`) are
   linked from Inicio. The Markdown is the only editable form an agent or the
   owner reads, edits and diffs: the page is rebuilt by `refresh`, never edited,
@@ -255,12 +260,17 @@ one file.
     tool/core/            paths, local (everything in local/), git, pool, accounts, labels, identity
     tool/repos/           scan, remote, stars, sync
     tool/usage/           collectors (agent histories) · ledger (merge) · records (token rows) ·
-                          limits and subscription (quota) · view (page data) · report (COSTS.md)
-    tool/pages/build.mjs  prepares the four pages and publishes dist/
-    tool/pages/shared/    document.mjs (renderDocument, hashed assets), tokens, base, shell,
-                          format, calendar and filter
-    tool/pages/{home,repos,roadmap,usage}/   each page keeps its template, styles and scripts together
-    tool/pages/notes.mjs  reads the Markdown notes (Inicio and Roadmap)
+                          limits and subscription (quota) · rules (shared with the browser) ·
+                          report (COSTS.md)
+    tool/pages/build.mjs  gathers the shared data, calls each page and publishes dist/
+    tool/pages/home/      Inicio: home.mjs (render), home.html, home.css, home.js
+    tool/pages/repos/     Repositories: repos.mjs (render), repos.html, repos.css, icons.mjs and
+                          the classic scripts i18n, common, repos, main
+    tool/pages/usage/     AI Usage: usage.mjs (render), view.mjs (page data), usage.html,
+                          usage.css, copy.js, chart.js, usage.js
+    tool/pages/roadmap/   Roadmap: roadmap.mjs (parse + render), roadmap.html, roadmap.css, roadmap.js
+    tool/pages/shared/    document.mjs (renderDocument, hashed assets, vscodeHref), notes.mjs
+                          (reads the Markdown notes), tokens, base, shell, format, calendar and filter
     tool/schedule/        optional hourly Windows task running refresh
     tool/test/            node --test
 

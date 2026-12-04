@@ -18,7 +18,7 @@ import { resolveRemote, sanitizeRemote } from '../repos/remote.mjs';
 import { filterExcludedRepos } from '../repos/scan.mjs';
 import { folderLabels } from '../core/labels.mjs';
 import { applyStars, fetchStars, repoKeyFromWebUrl } from '../repos/stars.mjs';
-import { CLIENT_SCRIPTS, renderPage } from '../pages/build.mjs';
+import { CLIENT_SCRIPTS, renderPage } from '../pages/repos/repos.mjs';
 
 const clientFile = (name) => readFileSync(new URL(`../pages/repos/${name}`, import.meta.url), 'utf8');
 

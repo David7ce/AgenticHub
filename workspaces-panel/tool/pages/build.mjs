@@ -1,31 +1,26 @@
-// build.mjs — inventory data and publication of the offline pages.
+// build.mjs — renders every page and publishes dist/.
 //
-// Data is embedded; ordered classic scripts and styles are linked local assets.
-// The working notes stay Markdown: this build reads them to summarise Inicio and
-// to render the read-only Roadmap page from ROADMAP.md.
+// Each page lives in its own folder (home, repos, usage, roadmap) with its
+// template, styles, scripts and render function; this module only gathers the
+// shared data, calls each page and writes the results.
 
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { buildCostsView } from '../usage/view.mjs';
+import { buildCostsView } from './usage/view.mjs';
 import { subscriptionHistory } from '../usage/ledger.mjs';
 import { buildCatalog, makeIdentify, repoIdentity } from '../core/identity.mjs';
 import { PROJECTS, USERS, HIDDEN_AGENTS } from '../core/local.mjs';
 import { DIST_DIR } from '../core/paths.mjs';
 import { CLAUDE_LIVE_PATH, claudeLiveScript, readClaudeUsage } from '../usage/subscription.mjs';
 import { visibleRows } from '../usage/rules.mjs';
-import { OWNER_ICONS, PROJECT_ICONS } from './repos/icons.mjs';
 import { INDEX_ROOT_HTML, renderHomePage, summarizeHome } from './home/home.mjs';
-import { readNotes } from './notes.mjs';
+import { renderPage } from './repos/repos.mjs';
 import { renderRoadmapPage } from './roadmap/roadmap.mjs';
-import { FILTER_ASSETS, readPageAsset, renderDocument, writeSharedAssets } from './shared/document.mjs';
+import { readNotes } from './shared/notes.mjs';
+import { writeSharedAssets } from './shared/document.mjs';
+import { renderCostsPage } from './usage/usage.mjs';
 
-export { SHARED_ASSETS, writeSharedAssets } from './shared/document.mjs';
-export { INDEX_ROOT_HTML } from './home/home.mjs';
-export { renderRoadmapPage } from './roadmap/roadmap.mjs';
-
-// Classic scripts load in this order, sharing the page data and helpers.
-export const CLIENT_SCRIPTS = ['i18n.js', 'common.js', 'repos.js', 'main.js'];
 export const REPOS_JSON = join(DIST_DIR, 'repos.json');
 export const INDEX_HTML = join(DIST_DIR, 'index.html');
 export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
@@ -33,38 +28,6 @@ export const ROADMAP_HTML = join(DIST_DIR, 'roadmap.html');
 
 /** The only pages `dist/` may hold; anything else `.html` there is retired. */
 const PAGE_HTML = new Set(['index.html', 'ai-usage.html', 'roadmap.html']);
-
-/**
- * @param rows  repos.json rows
- * @param days  author's commits per day, `days[i]` for `rows[i]`
- * @param meta  { root, generatedAt, author, toolDir }
- * @param activity  `{ accounts: [{ name, days }], ai: [{ provider, days }] }` for the year summary
- */
-export function renderPage(rows, days, meta, activity = null, catalog = []) {
-  const data = {
-    ...meta,
-    activity,
-    toolDir: String(meta.toolDir).replace(/\\/g, '/'),
-    ownerIcons: OWNER_ICONS,
-    projectIcons: PROJECT_ICONS,
-    repos: rows.map((row, i) => ({ ...row, days: days[i] ?? {} })),
-  };
-  return renderDocument(readPageAsset('repos/repos.html'), 'repos', {
-    page: [...FILTER_ASSETS, 'repos/repos.css', ...CLIENT_SCRIPTS.map((name) => `repos/${name}`)],
-    data: { CATALOG: catalog, DATA: data },
-  });
-}
-
-export function renderCostsPage(ledger, now = new Date(), { catalog = [], rows = subscriptionHistory(ledger) } = {}) {
-  return renderDocument(readPageAsset('usage/usage.html'), 'ia', {
-    page: [...FILTER_ASSETS, 'usage/usage.css', 'usage/rules.js', 'usage/copy.js', 'usage/chart.js', 'usage/usage.js'],
-    data: {
-      CATALOG: catalog,
-      LEDGER: { generatedAt: ledger.generatedAt, rows },
-      VIEW: { ...buildCostsView(ledger, now), hiddenAgents: [...HIDDEN_AGENTS] },
-    },
-  });
-}
 
 /** Write the offline inventory, token report, roadmap and the Inicio page after rendering all outputs. */
 export function writeSite(rows, days, meta, ledger = null, activity = null) {

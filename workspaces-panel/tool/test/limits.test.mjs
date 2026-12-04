@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { buildCostsView } from '../usage/view.mjs';
-import { cacheWeight, claudeReference, claudeWindows, collectLimits, DEFAULT_CACHE_WEIGHT, findLimitHits, fitCacheWeight, quotaTokens } from '../usage/limits.mjs';
+import { buildCostsView } from '../pages/usage/view.mjs';
+import { cacheWeight, claudeReference, claudeWindows, collectLimits, DEFAULT_CACHE_WEIGHT, findLimitHits, fitCacheWeight } from '../usage/limits.mjs';
 import { workTokens } from '../usage/rules.mjs';
 
 const USAGE = {
@@ -82,11 +82,7 @@ test('reference prefers config, then the first observed hit', () => {
   assert.equal(claudeReference({}, ['2026-11-25T08:00:00Z'], rows), null);
 });
 
-test('quota tokens weigh cache reads, and the weight is configurable', () => {
-  const tokens = { input_tokens: 100, output_tokens: 10, cache_write_tokens: 20, cache_read_tokens: 1_000 };
-  assert.equal(quotaTokens(tokens), 130 + 100); // prior 0.1
-  assert.equal(quotaTokens(tokens, 0), 130);
-  assert.equal(quotaTokens(tokens, 1), 1_130);
+test('the cache weight is configurable per agent', () => {
   assert.equal(cacheWeight({}), DEFAULT_CACHE_WEIGHT);
   assert.equal(cacheWeight({ claude: { cacheWeight: 0.25 } }), 0.25);
   assert.equal(cacheWeight({ cacheWeight: 0.02 }), 0.02);

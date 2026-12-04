@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 
-import { renderPage } from '../pages/build.mjs';
-import { renderCostsPage } from '../pages/build.mjs';
+import { renderPage } from '../pages/repos/repos.mjs';
+import { renderCostsPage } from '../pages/usage/usage.mjs';
 import { renderHomePage, summarizeHome } from '../pages/home/home.mjs';
 import { renderRoadmapPage } from '../pages/roadmap/roadmap.mjs';
 import { SHARED_ASSETS, readShared, sharedAssets, sharedTags, writeSharedAssets } from '../pages/shared/document.mjs';

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { nativeSnapshots, normalizeCodexActivity, normalizeOpenCodeStats, queryCodexActivity, readOpenCodeStats } from '../usage/native.mjs';
-import { buildCostsView } from '../usage/view.mjs';
-import { renderCostsPage } from '../pages/build.mjs';
+import { buildCostsView } from '../pages/usage/view.mjs';
+import { renderCostsPage } from '../pages/usage/usage.mjs';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
 

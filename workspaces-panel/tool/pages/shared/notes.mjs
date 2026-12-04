@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { PROJECTS_DIR } from '../core/paths.mjs';
+import { PROJECTS_DIR } from '../../core/paths.mjs';
 
 export const WORKING_DIR = join(PROJECTS_DIR, 'working');
 

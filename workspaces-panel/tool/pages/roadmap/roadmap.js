@@ -7,7 +7,7 @@ const ROADMAP_COPY = {
     kicker: 'Markdown como fuente única', updatedLabel: 'Actualizado', builtLabel: 'Vista generada',
     sourceNote: 'Edita working/ROADMAP.md: agentes y dueño leen y escriben ese Markdown. Esta página se regenera con refresh y no se edita.',
     refreshHint: 'regenera esta vista; el Markdown no cambia.',
-    edit: 'Editar en VS Code', openRaw: 'Ver Markdown', openFolder: 'Abrir carpeta', openRepo: 'VS Code', openGitHub: 'GitHub',
+    edit: 'Editar en VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
     statProjects: 'Proyectos abiertos', statOwner: 'Esperan al dueño', statBlocked: 'Bloqueados', statNext: 'Con siguiente paso',
     badgeOwner: 'Dueño', badgeBlocked: 'Bloqueado', searchLabel: 'Buscar en el roadmap', searchPlaceholder: 'Buscar proyecto, estado o texto…',
     onlyOwner: 'Solo dueño', clear: 'Limpiar', all: 'Todas', noPriority: 'Sin prioridad', legend: 'Leyenda y raíces',
@@ -18,7 +18,7 @@ const ROADMAP_COPY = {
     kicker: 'Markdown is the single source', updatedLabel: 'Updated', builtLabel: 'Generated view',
     sourceNote: 'Edit working/ROADMAP.md: agents and the owner read and write that Markdown. This page is rebuilt by refresh and is never edited.',
     refreshHint: 'rebuilds this view; the Markdown is untouched.',
-    edit: 'Edit in VS Code', openRaw: 'View Markdown', openFolder: 'Open folder', openRepo: 'VS Code', openGitHub: 'GitHub',
+    edit: 'Edit in VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
     statProjects: 'Open projects', statOwner: 'Waiting on the owner', statBlocked: 'Blocked', statNext: 'With a next step',
     badgeOwner: 'Owner', badgeBlocked: 'Blocked', searchLabel: 'Search the roadmap', searchPlaceholder: 'Search project, state or text…',
     onlyOwner: 'Owner only', clear: 'Clear', all: 'All', noPriority: 'No priority', legend: 'Legend and roots',
@@ -26,6 +26,25 @@ const ROADMAP_COPY = {
     showing: 'Showing {shown} of {total}', generated: 'Generated',
   },
 };
+
+/**
+ * After an editor link is followed, open `fallback` if nothing took it: when the
+ * page still has the focus after `delay` ms, no application answered the
+ * vscode:// link (VS Code missing, or a host that drops custom schemes). A web
+ * page cannot start a desktop program itself, so the fallback is the file: the
+ * browser shows it, or hands it to the system's default application.
+ */
+function armFallback(fallback, { win = window, doc = document, delay = 1500 } = {}) {
+  let answered = false;
+  const answer = () => { answered = true; };
+  win.addEventListener('blur', answer, { once: true });
+  doc.addEventListener('visibilitychange', answer, { once: true });
+  win.setTimeout(() => {
+    win.removeEventListener('blur', answer);
+    doc.removeEventListener('visibilitychange', answer);
+    if (!answered && !doc.hidden) win.open(fallback, '_blank', 'noopener');
+  }, delay);
+}
 
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -96,6 +115,23 @@ const ROADMAP_COPY = {
     setPriority('all');
   }
 
+  // Edit in VS Code. In a normal tab the vscode:// link fires from a hidden
+  // frame, so the page only loses focus if an application really opens. Inside
+  // a host that embeds the page (VS Code's preview), the link keeps its native
+  // target="_blank" so the host hands it to the system. Either way the Markdown
+  // opens if nothing answered.
+  document.querySelectorAll('a[data-fallback]').forEach((link) => link.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (window.top === window) {
+      event.preventDefault();
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.src = link.href;
+      document.body.append(frame);
+      setTimeout(() => frame.remove(), 3000);
+    }
+    armFallback(link.dataset.fallback);
+  }));
   document.querySelectorAll('.rm-chip').forEach((chip) => chip.addEventListener('click', () => setPriority(chip.dataset.priority)));
   search.addEventListener('input', apply);
   owner.addEventListener('change', apply);

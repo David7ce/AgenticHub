@@ -5,10 +5,11 @@
 //   node --test workspaces-panel/tool/test/
 
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 
-import { readNotes } from '../pages/notes.mjs';
+import { readNotes } from '../pages/shared/notes.mjs';
 import { inline, matchRepo, parseRoadmapPage, renderRoadmapPage } from '../pages/roadmap/roadmap.mjs';
 
 const ROADMAP = `# ROADMAP
@@ -81,13 +82,15 @@ test('the_rendered_page_links_the_markdown_editor_and_every_project_anchor', () 
     assert.ok(!html.includes(marker), marker);
   }
   assert.match(html, /<a id="tabRoadmap" href="roadmap\.html" aria-current="page">/);
-  assert.match(html, /href="\.\.\/working\/ROADMAP\.md"/);
-  assert.match(html, /href="vscode:\/\/file\/[^"]*ROADMAP\.md"/);
+  // One action: edit in VS Code, falling back to the Markdown file itself.
+  assert.match(html, /<a class="rm-button primary" href="vscode:\/\/file\/[^"]*ROADMAP\.md" target="_blank" rel="noopener" data-fallback="\.\.\/working\/ROADMAP\.md" data-k="edit">/);
+  assert.equal((html.match(/class="rm-button/g) ?? []).length, 1);
+  assert.ok(!/data-k="openRaw"|data-k="openFolder"/.test(html));
   assert.match(html, /id="canarias-price-tracker"/);
   assert.match(html, /data-priority="P2"/);
   assert.match(html, /data-owner="true"/);
   assert.match(html, /data-blocked="true"/);
-  assert.match(html, /href="vscode:\/\/file\/[^"]*canarias"/);
+  assert.match(html, /href="vscode:\/\/file\/[^"]*canarias" target="_blank"/);
   assert.match(html, /href="https:\/\/github\.com\/David7ce\/canarias"/);
   assert.match(html, /data-k-placeholder="searchPlaceholder"/);
   assert.match(html, /const ROADMAP_META = \{/);
@@ -111,4 +114,31 @@ test('the_real_roadmap_renders_its_open_projects', { skip: noPrivateNotes }, () 
   assert.ok(model.stats.projects > 0, 'the parser finds open projects');
   assert.ok(html.includes(model.projects[0].name), 'the first open project reaches the page');
   assert.ok(!/undefined|<script>alert/.test(html));
+});
+
+// The fallback opens the Markdown only when no application took the vscode:// link.
+function fallbackRun({ blur = false, hidden = false } = {}) {
+  const source = readFileSync(new URL('../pages/roadmap/roadmap.js', import.meta.url), 'utf8');
+  const fn = source.slice(source.indexOf('function armFallback'), source.indexOf('\n(() => {'));
+  const listeners = {};
+  const opened = [];
+  let timer;
+  const win = {
+    addEventListener: (type, cb) => { listeners[type] = cb; },
+    removeEventListener: (type) => { delete listeners[type]; },
+    setTimeout: (cb) => { timer = cb; },
+    open: (url) => opened.push(url),
+  };
+  const doc = { hidden, addEventListener: (type, cb) => { listeners[type] = cb; }, removeEventListener: (type) => { delete listeners[type]; } };
+  const context = { win, doc };
+  vm.runInNewContext(`${fn}\narmFallback('../working/ROADMAP.md', { win, doc });`, context);
+  if (blur) listeners.blur();
+  timer();
+  return opened;
+}
+
+test('edit in VS Code falls back to the Markdown only when nothing answers', () => {
+  assert.deepEqual(fallbackRun(), ['../working/ROADMAP.md']);
+  assert.deepEqual(fallbackRun({ blur: true }), []);
+  assert.deepEqual(fallbackRun({ hidden: true }), []);
 });

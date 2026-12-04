@@ -158,3 +158,8 @@ export function renderDocument(template, tab, { data = {}, slots = {}, ...option
   for (const [marker, content] of Object.entries(slots)) html = html.replace(marker, () => content);
   return applyShell(html, tab, options);
 }
+
+/** `vscode://file/…` for a file or folder; VS Code registers that scheme. */
+export function vscodeHref(path) {
+  return `vscode://file/${encodeURI(String(path).replace(/\\/g, '/'))}`;
+}

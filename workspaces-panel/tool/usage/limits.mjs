@@ -29,14 +29,6 @@ export function cacheWeight(config = {}, agent = 'claude') {
   return Number.isFinite(n) && n >= 0 && n <= 1 ? n : DEFAULT_CACHE_WEIGHT;
 }
 
-/**
- * Tokens a plan actually rations: work tokens plus the cache reads at their
- * weight. This is an estimate, and the page says so; it is not a bill.
- */
-export function quotaTokens(tokens, weight = DEFAULT_CACHE_WEIGHT) {
-  return workTokens(tokens) + Math.round(weight * numeric(tokens.cache_read_tokens));
-}
-
 /** Per-hour work and cache reads for one agent, from hourly rows only. */
 function agentHours(rows, agent = 'claude') {
   const hours = new Map();

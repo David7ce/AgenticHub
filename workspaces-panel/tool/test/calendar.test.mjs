@@ -44,3 +44,41 @@ test('cal_copy_parity', () => {
   const c = loadCalendar();
   assert.deepEqual(Object.keys(c.CAL_COPY.es).sort(), Object.keys(c.CAL_COPY.en).sort());
 });
+
+// A stand-in DOM where every property and call exists, so the calendar can run
+// end to end in Node: a stale name or a typo fails here instead of in the page.
+function stub() {
+  const fn = function () {};
+  return new Proxy(fn, {
+    get: (target, key) => {
+      if (key === Symbol.toPrimitive) return () => '';
+      if (key === Symbol.iterator) return [][Symbol.iterator];
+      if (['options', 'children'].includes(key)) return [];
+      if (key === 'value' && !('value' in target)) return 'day'; // the group-by select
+      if (key === 'querySelectorAll') return () => [];
+      if (key in target) return target[key];
+      return (target[key] = stub());
+    },
+    set: (target, key, value) => { target[key] = value; return true; },
+    apply: () => stub(),
+  });
+}
+
+test('createCalendar renders, selects and takes new days without missing names', () => {
+  const context = {
+    Intl, Map, Date, Math, Number, String, Array, JSON, Object, URLSearchParams,
+    location: { search: '' }, window: { innerWidth: 1200 }, document: stub(),
+    readStored: () => null, writeStored: () => {}, shellLang: () => 'es',
+  };
+  vm.runInNewContext(`${source}\nthis.createCalendar = createCalendar;`, context);
+  let selected = 'unset';
+  const cal = context.createCalendar({
+    root: stub(), days: new Map([['2026-11-02', 3], ['2025-05-01', 1]]),
+    countText: String, titleText: () => 'Actividad', yearText: (total, year) => `${total} ${year}`,
+    onSelect: (range) => { selected = range; },
+  });
+  cal.render();
+  cal.setDays(new Map([['2026-12-01', 2]]));
+  cal.clear();
+  assert.equal(selected, null);
+});

@@ -11,7 +11,7 @@ import vm from 'node:vm';
 
 import { toClassicScript, writeSharedAssets } from '../pages/shared/document.mjs';
 import * as rules from '../usage/rules.mjs';
-import { renderCostsPage } from '../pages/build.mjs';
+import { renderCostsPage } from '../pages/usage/usage.mjs';
 
 const source = readFileSync(new URL('../usage/rules.mjs', import.meta.url), 'utf8');
 

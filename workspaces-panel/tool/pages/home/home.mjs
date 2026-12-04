@@ -7,21 +7,21 @@
 
 import { join } from 'node:path';
 
-import { buildCostsView } from '../../usage/view.mjs';
+import { buildCostsView } from '../usage/view.mjs';
 import { repoIdentity } from '../../core/identity.mjs';
 import { PROJECTS_DIR } from '../../core/paths.mjs';
 import { billingOf, quotaEstimate, quotaPeriod, quotaWindow, workTokens } from '../../usage/rules.mjs';
-import { WORKING_DIR } from '../notes.mjs';
+import { WORKING_DIR } from '../shared/notes.mjs';
 import { parseRoadmapPage } from '../roadmap/roadmap.mjs';
-import { FILTER_ASSETS, readPageAsset, renderDocument } from '../shared/document.mjs';
+import { FILTER_ASSETS, readPageAsset, renderDocument, vscodeHref } from '../shared/document.mjs';
 
 export const INDEX_ROOT_HTML = join(PROJECTS_DIR, 'index.html');
 
 const DAY_MS = 86400_000;
 
-/** `vscode://file/…` opens the notes folder (three `.md` files) from the offline page. */
+/** Opens the notes folder (three `.md` files) in VS Code from the offline page. */
 export function notesEditorHref(dir = WORKING_DIR) {
-  return `vscode://file/${encodeURI(dir.replace(/\\/g, '/'))}`;
+  return vscodeHref(dir);
 }
 
 /**
