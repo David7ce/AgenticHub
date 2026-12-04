@@ -6,14 +6,17 @@
  *                                panels (--slots 4 = 2x2, 6 = 3x2) and put each run in one,
  *                                following it with `hubctl tail --frame`; a finished panel
  *                                stays on screen until its slot is needed; extra runs get a tab
+ *   keys (on a terminal)         1-6 zoom a panel · 0 the board · d changes column · q quit
+ *   --no-diff                    start with the changes column hidden
  *
  * Read-only towards the hub: it reads inflight records, runs.jsonl and the task
  * queue, and only drives Herdr's layout. It starts no agent.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { HUB, HUBCTL_ENTRY, LOG_PATH, TASKS_DB, useColor } from "../common.mjs";
-import { assignSlots, boardRows, gridPlan, renderBoard } from "../desk.mjs";
+import { CODEX_LIMITS_PATH, HUB, HUBCTL_ENTRY, LOG_PATH, TASKS_DB, useColor } from "../common.mjs";
+import { assignSlots, boardRows, gridPlan, parseShortstat, quotaNote, renderBoard } from "../desk.mjs";
+import { readLimitsCache } from "../../acp/codex-limits.mjs";
 import { sessionLabel } from "../tail.mjs";
 import { readInflight } from "./status.mjs";
 
@@ -77,6 +80,44 @@ function recentFinished(limit = 6) {
     if (rows.length >= limit) break;
   }
   return rows;
+}
+
+function gitOut(args, cwd) {
+  const r = spawnSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 3000 });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+/**
+ * What a run's checkout changed: its commits not on any branch (a hub worktree
+ * is detached, so these are the agent's), the diff from before them to the
+ * working tree, and untracked files. Null outside a git checkout.
+ */
+export function worktreeDiff(cwd) {
+  if (!cwd || !existsSync(cwd)) return null;
+  const own = gitOut(["rev-list", "HEAD", "--not", "--branches", "--tags", "--remotes"], cwd);
+  if (own == null) return null;
+  const commits = own ? own.split("\n") : [];
+  const base = commits.length ? `${commits.at(-1)}^` : "HEAD";
+  const stat = parseShortstat(gitOut(["diff", "--shortstat", base], cwd));
+  const untracked = (gitOut(["ls-files", "--others", "--exclude-standard"], cwd) ?? "").split("\n").filter(Boolean).length;
+  return { ...stat, commits: commits.length, untracked };
+}
+
+const DIFF_EVERY_MS = 10_000;
+const diffCache = new Map();
+function diffsFor(inflight) {
+  const out = new Map();
+  for (const row of inflight) {
+    if (row.alive === false || !row.cwd) continue;
+    const key = String(row.cwd).toLowerCase().replace(/[\\/]+/g, "/");
+    let hit = diffCache.get(key);
+    if (!hit || Date.now() - hit.at > DIFF_EVERY_MS) {
+      hit = { at: Date.now(), diff: worktreeDiff(row.cwd) };
+      diffCache.set(key, hit);
+    }
+    out.set(key, hit.diff);
+  }
+  return out;
 }
 
 const frameCommand = (sessionId, title) =>
@@ -167,13 +208,21 @@ export async function runDesk(argv) {
     }
   };
 
+  let showDiff = !args.includes("--no-diff");
+  const interactive = Boolean(process.stdin.isTTY) && !args.includes("--once");
+  const keys = interactive
+    ? `teclas: ${slots.length ? `1-${slots.length} ampliar panel · 0 tablero · ` : ""}d cambios · q salir`
+    : null;
+
   const draw = async () => {
     const inflight = readInflight();
     const titles = await runningTitles();
     manage(inflight, titles);
     const { cols: width, rows: height } = paneSize();
-    const rows = boardRows({ inflight, tasksByTree: titles, label: sessionLabel });
-    const frame = renderBoard({ rows, finished: recentFinished(), events, width, height, color });
+    const panels = new Map(slots.filter((s) => s.sessionId).map((s) => [s.sessionId, Number(s.id.slice(1)) + 1]));
+    const diffs = showDiff ? diffsFor(inflight) : new Map();
+    const rows = boardRows({ inflight, tasksByTree: titles, label: sessionLabel, diffs, panels });
+    const frame = renderBoard({ rows, finished: recentFinished(), events, width, height, color, showDiff, keys, quota: quotaNote(readLimitsCache(CODEX_LIMITS_PATH)) });
     process.stdout.write(`\x1b[?25l\x1b[H${frame.join("\n")}`);
   };
 
@@ -182,7 +231,29 @@ export async function runDesk(argv) {
   await draw();
   const timer = setInterval(() => { void draw(); }, TICK_MS);
   process.stdout.on("resize", () => { process.stdout.write("\x1b[2J"); void draw(); });
-  const stop = () => { clearInterval(timer); process.stdout.write("\x1b[?25h\n"); process.exit(0); };
+  const stop = () => {
+    clearInterval(timer);
+    if (interactive) { try { process.stdin.setRawMode(false); } catch {} }
+    process.stdout.write("\x1b[?25h\n");
+    process.exit(0);
+  };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
+
+  if (interactive) {
+    process.stdin.setRawMode(true);
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (key) => {
+      if (key === "q" || key === "\u0003") return stop();
+      if (key === "d") { showDiff = !showDiff; log(`cambios ${showDiff ? "visibles" : "ocultos"}`); }
+      else if (key === "0" && process.env.HERDR_PANE_ID) {
+        try { herdr(["pane", "zoom", process.env.HERDR_PANE_ID]); } catch (error) { log(error.message); }
+      } else if (/^[1-9]$/.test(key)) {
+        const slot = slots[Number(key) - 1];
+        if (!slot) log(`no hay panel ${key}`);
+        else try { herdr(["pane", "zoom", slot.pane]); log(`panel ${key} ampliado (otra vez para volver)`); } catch (error) { log(error.message); }
+      }
+      void draw();
+    });
+  }
 }

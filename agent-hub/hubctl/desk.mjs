@@ -111,7 +111,7 @@ export function renderPanel({ label, title = "", stats, lines, rows, cols: paneC
 }
 
 /** Board rows from the hub's inflight records (plus the task title per worktree). */
-export function boardRows({ inflight = [], tasksByTree = new Map(), now = Date.now(), label = (r) => r.agent }) {
+export function boardRows({ inflight = [], tasksByTree = new Map(), now = Date.now(), label = (r) => r.agent, diffs = new Map(), panels = new Map() }) {
   return inflight
     .filter((row) => row.alive !== false)
     .sort((a, b) => String(a.started).localeCompare(String(b.started)))
@@ -131,25 +131,69 @@ export function boardRows({ inflight = [], tasksByTree = new Map(), now = Date.n
         tools: row.toolCount ?? 0,
         lastTool: waiting ? `espera permiso: ${row.pendingPermission.title ?? ""}` : String(row.lastTool ?? ""),
         sessionId: row.sessionId ?? null,
+        diff: diffs.get(key) ?? null,
+        panel: panels.get(row.sessionId) ?? null,
       };
     });
 }
 
+const DIFF_W = 22;
+
+/**
+ * The header's quota note from the cached Codex limits reading (never a
+ * network call): "codex plus · semanal 74% · hace 12m", or null when there is
+ * no live window. `high` from 80 %.
+ */
+export function quotaNote(cache, { now = Date.now() } = {}) {
+  if (!cache?.windows?.length) return null;
+  const windows = cache.windows.filter((w) => !w.resetsAt || Date.parse(w.resetsAt) > now);
+  if (!windows.length) return null;
+  const parts = windows.map((w) => `${w.label === "weekly" ? "semanal" : w.label} ${w.usedPercent}%`);
+  const age = Date.parse(cache.measuredAt);
+  const text = `codex${cache.plan ? ` ${cache.plan}` : ""} · ${parts.join(" · ")}`;
+  return {
+    text: `${text}${Number.isFinite(age) ? ` · hace ${ago(now - age)}` : ""}`,
+    high: windows.some((w) => Number(w.usedPercent) >= 80),
+  };
+}
+
+/** "+12 −3 · 2c · ?1" from what git says a worktree changed; null when unknown. */
+export function diffLabel(d) {
+  if (!d) return null;
+  const parts = [];
+  if (d.insertions || d.deletions) parts.push(`+${d.insertions ?? 0} −${d.deletions ?? 0}`);
+  if (d.commits) parts.push(`${d.commits}c`);
+  if (d.untracked) parts.push(`?${d.untracked}`);
+  return parts.length ? parts.join(" · ") : "sin cambios";
+}
+
+/** Parse `git diff --shortstat` ("3 files changed, 12 insertions(+), 3 deletions(-)"). */
+export function parseShortstat(text) {
+  const num = (re) => Number((String(text ?? "").match(re) ?? [])[1] ?? 0);
+  return { files: num(/(\d+) files? changed/), insertions: num(/(\d+) insertions?\(\+\)/), deletions: num(/(\d+) deletions?\(-\)/) };
+}
+
+function paintDiff(diff, paint) {
+  const text = fit(diffLabel(diff) ?? "–", DIFF_W - 1);
+  return `${diff && (diff.insertions || diff.deletions || diff.commits || diff.untracked) ? paint("cyan", text) : paint("dim", text)} `;
+}
+
 /** The board: a header, one row per active run, then the latest finished runs. */
-export function renderBoard({ rows, finished = [], events = [], width: paneWidth, height, now = Date.now(), color = true }) {
+export function renderBoard({ rows, finished = [], events = [], width: paneWidth, height, now = Date.now(), color = true, showDiff = false, keys = null, quota = null }) {
   const width = Math.max(20, paneWidth - 1); // same margin as a panel
   const paint = painter(color);
   const out = [];
   const clock = new Date(now).toTimeString().slice(0, 8);
-  out.push(fit(`${paint("bold", "MESA DE AGENTES")}  ${paint("dim", clock)}   ${paint("green", `● ${rows.filter((r) => r.state === "working").length} trabajando`)}  ${rows.some((r) => r.state !== "working") ? paint("yellow", `◌ ${rows.filter((r) => r.state !== "working").length} en espera`) : ""}`, width));
-  out.push(paint("dim", fit(`  ${"agente".padEnd(28)}${"tarea".padEnd(30)}${"tiempo".padStart(7)}${"tools".padStart(7)}  ${"inactivo".padStart(8)}  última acción`, width)));
+  const quotaText = quota ? `   ${paint(quota.high ? "yellow" : "dim", quota.text)}` : "";
+  out.push(fit(`${paint("bold", "MESA DE AGENTES")}  ${paint("dim", clock)}   ${paint("green", `● ${rows.filter((r) => r.state === "working").length} trabajando`)}  ${rows.some((r) => r.state !== "working") ? paint("yellow", `◌ ${rows.filter((r) => r.state !== "working").length} en espera`) : ""}${quotaText}`, width));
+  out.push(paint("dim", fit(`  ${"agente".padEnd(28)}${"tarea".padEnd(30)}${"tiempo".padStart(7)}${"tools".padStart(7)}  ${"inactivo".padStart(8)}  ${showDiff ? `${"cambios".padEnd(DIFF_W)}` : ""}última acción`, width)));
   if (!rows.length) out.push(paint("dim", fit("  sin ejecuciones activas — `hubctl tasks run --herdr` las lanza aquí", width)));
   for (const r of rows) {
     const [glyph, tone] = GLYPH[r.state];
     const idle = r.sinceMs == null ? "–" : ago(r.sinceMs);
     const idleText = r.state === "working" ? idle : paint(r.state === "stalled" ? "red" : "yellow", idle);
     out.push(fit(
-      `${paint(tone, glyph)} ${paint("bold", fit(r.label, 27))}${fit(r.title, 29)} ${ago(r.elapsedMs).padStart(6)}${String(r.tools).padStart(7)}  ${" ".repeat(Math.max(0, 8 - visible(idleText)))}${idleText}  ${paint("dim", r.lastTool)}`,
+      `${paint(tone, glyph)} ${paint("bold", fit(`${r.panel ? `[${r.panel}] ` : ""}${r.label}`, 27))}${fit(r.title, 29)} ${ago(r.elapsedMs).padStart(6)}${String(r.tools).padStart(7)}  ${" ".repeat(Math.max(0, 8 - visible(idleText)))}${idleText}  ${showDiff ? paintDiff(r.diff, paint) : ""}${paint("dim", r.lastTool)}`,
       width,
     ));
   }
@@ -157,6 +201,7 @@ export function renderBoard({ rows, finished = [], events = [], width: paneWidth
     const done = finished.map((f) => `${paint(f.ok ? "green" : "red", f.ok ? "✓" : "✗")} ${f.label} ${paint("dim", ago(f.durationMs))}`).join("   ");
     out.push(fit(`${paint("dim", "terminadas:")} ${done}`, width));
   }
+  if (keys) out.push(paint("dim", fit(keys, width)));
   const room = height - out.length;
   if (room > 1 && events.length) {
     out.push(paint("dim", "─".repeat(width)));
