@@ -457,3 +457,18 @@ test('a budget cut refuses a request that arrives during the cancel instead of h
   assert.equal(run.json.permissions[0].decision, 'reject');
   assert.equal(run.json.permissions[0].reason, 'stopped');
 });
+
+test('allow-all under the worktree guard rejects a write outside the worktree, allows one inside', async () => {
+  const root = resolve(tmpdir(), 'repo', '.git', 'agent-worktrees', 'w1');
+  const outside = resolve(tmpdir(), 'repo', 'app', 'a.kt');
+  const decisions = [];
+  const handler = makePermissionHandler('allow-all', (d) => decisions.push(d), { guardRoot: root });
+  const out = await handler({ toolCall: { ...edit, locations: [{ path: outside }] }, options });
+  assert.equal(out.outcome.optionId, 'reject-once');
+  assert.equal(decisions[0].reason, 'outside-worktree');
+  const ins = await handler({ toolCall: { ...edit, locations: [{ path: join(root, 'a.kt') }] }, options });
+  assert.equal(ins.outcome.optionId, 'allow-once');
+  // Commands and edits that name no path are left to the policy.
+  assert.equal((await handler({ toolCall: exec, options })).outcome.optionId, 'allow-once');
+  assert.equal((await handler({ toolCall: edit, options })).outcome.optionId, 'allow-once');
+});

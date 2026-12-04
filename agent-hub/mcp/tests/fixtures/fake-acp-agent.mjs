@@ -245,6 +245,26 @@ rl.on('line', (line) => {
           },
         });
       }
+      // FAKE_TOOL_EDIT=<path> reports one edit of that file without asking, as
+      // an allow-all agent does; the worktree guard has to stop the turn when
+      // the path is outside the run's worktree.
+      if (process.env.FAKE_TOOL_EDIT) {
+        send({
+          jsonrpc: '2.0',
+          method: 'session/update',
+          params: {
+            sessionId: params?.sessionId,
+            update: {
+              sessionUpdate: 'tool_call',
+              toolCallId: 'tc-edit-1',
+              title: 'Edit file',
+              kind: 'edit',
+              status: 'completed',
+              locations: [{ path: process.env.FAKE_TOOL_EDIT }],
+            },
+          },
+        });
+      }
       // FAKE_SPLIT_TOKEN=1 streams the answer as two chunks with a key shape
       // straddling the boundary: neither chunk matches it at write time, so a
       // reader that redacts only per chunk would keep the second half.

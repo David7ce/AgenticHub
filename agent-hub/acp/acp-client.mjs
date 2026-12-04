@@ -500,6 +500,8 @@ export class AcpClient {
 // answer is relayed to the agent as its own option.
 
 const READ_TOOL_KINDS = new Set(['read', 'search', 'fetch', 'think']);
+// Writes the worktree guard refuses outside the run's worktree.
+const GUARDED_KINDS = new Set(['edit', 'delete', 'move']);
 // What `ask` decides on its own when it has no location to check.
 const ASK_READ_KINDS = new Set(['read', 'search']);
 const ALLOW_OPTION_KINDS = ['allow_once', 'allow_session', 'allow_always'];
@@ -527,7 +529,7 @@ function pathsInTree(toolCall, treeRoot, { empty = false } = {}) {
   return paths.every((p) => isInside(p, treeRoot));
 }
 
-export function makePermissionHandler(policy = 'deny', log = () => {}, { hold = null, treeRoot = null } = {}) {
+export function makePermissionHandler(policy = 'deny', log = () => {}, { hold = null, treeRoot = null, guardRoot = null } = {}) {
   return async function permissionHandler({ toolCall, options = [] } = {}) {
     const title = toolCall?.title ?? toolCall?.toolCallId ?? 'tool call';
     const kind = toolCall?.kind ?? 'other';
@@ -571,6 +573,16 @@ export function makePermissionHandler(policy = 'deny', log = () => {}, { hold = 
         policy, kind, title, optionId, reason,
       });
       if (optionId) return { outcome: { outcome: 'selected', optionId } };
+      return { outcome: { outcome: 'cancelled' } };
+    }
+
+    // A run kept in its worktree (worktree-guard.mjs) is never allowed to write
+    // where it names a path outside it, whatever the policy says.
+    const located = Array.isArray(toolCall?.locations) && toolCall.locations.length > 0;
+    if (guardRoot && GUARDED_KINDS.has(kind) && located && !pathsInTree(toolCall, guardRoot)) {
+      const reject = pickOption(options, REJECT_OPTION_KINDS);
+      log({ decision: 'reject', policy, kind, title, optionId: reject, reason: 'outside-worktree' });
+      if (reject) return { outcome: { outcome: 'selected', optionId: reject } };
       return { outcome: { outcome: 'cancelled' } };
     }
 

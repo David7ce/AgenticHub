@@ -31,6 +31,7 @@ import { effortConfig } from './effort.mjs';
 import { sessionModel, sessionRequestedMode } from './session-model.mjs';
 import { acquireTreeLock, releaseTreeLock } from './tree-lock.mjs';
 import { isEnforcedReadOnly, prepareReadOnlySession, readOnlyViolations } from './readonly.mjs';
+import { escapingPath, localizePrompt, worktreeRepo } from './worktree-guard.mjs';
 import { captureUsage, snapshotUsage } from './usage-capture.mjs';
 
 import {
@@ -215,6 +216,10 @@ async function main() {
   const sessionCwd = readOnlySession
     ? readOnlySession.cwd
     : agent.pathStyle === 'wsl' && process.platform === 'win32' ? windowsPathToWsl(nativeCwd) : nativeCwd;
+  // A writing run inside a hub worktree is kept there (worktree-guard.mjs).
+  // AGENT_HUB_ALLOW_OUTSIDE=1 turns the guard off for a run that must.
+  const guardRoot = !readOnlySession && process.env.AGENT_HUB_ALLOW_OUTSIDE !== '1' && worktreeRepo(nativeCwd)
+    ? nativeCwd : null;
 
   // Only a run that can actually edit files risks colliding with another one
   // on the same tree; allow-reads and deny runs never touch this. `ask` can
@@ -275,6 +280,9 @@ async function main() {
     // The ceiling this turn may reach (0 = none), and whether it cut the turn.
     contextLimit,
     contextExceeded: false,
+    // The first path a mutating tool call touched outside the run's worktree
+    // (worktree-guard.mjs); set once, and the turn is cut.
+    escaped: null,
     permissions: [],
     events: [],
     budgetExceeded: false,
@@ -462,7 +470,7 @@ async function main() {
           ` [${redact(String(decision.kind ?? ''))}]${decision.optionId ? ` -> ${redact(String(decision.optionId))}` : ''}\n`,
       );
     }
-  }, { hold: opts.permission === 'ask' ? holdPermission : null, treeRoot: nativeCwd });
+  }, { hold: opts.permission === 'ask' ? holdPermission : null, treeRoot: nativeCwd, guardRoot });
 
   const client = new AcpClient({
     command: agent.command,
@@ -573,6 +581,24 @@ async function main() {
         try {
           client.cancel();
         } catch {}
+      }
+
+      // The worktree guard: a run in a hub worktree that edits, deletes or
+      // moves a file outside it (the main checkout, most often) is stopped.
+      if (
+        guardRoot &&
+        !state.escaped &&
+        (update?.sessionUpdate === 'tool_call' || update?.sessionUpdate === 'tool_call_update')
+      ) {
+        const outside = escapingPath(update, guardRoot);
+        if (outside) {
+          state.escaped = redact(outside).slice(0, 300);
+          process.stderr.write(`[acp] ${agent.name} wrote outside its worktree (${state.escaped}) -- cancelling\n`);
+          requestStop('the worktree guard');
+          try {
+            client.cancel();
+          } catch {}
+        }
       }
     },
   });
@@ -806,9 +832,11 @@ async function main() {
     emit(eventRecord('prompt', { text: prompt }, nowIso()));
     // The scratch session has no project files of its own: tell the agent where
     // the real tree is so relative paths in the prompt resolve against it.
+    // In a hub worktree the repo's own path in the prompt is rewritten to the
+    // worktree, so the agent does not edit the main checkout (worktree-guard.mjs).
     const sentPrompt = readOnlySession
       ? `Read-only session. The project to inspect is at ${nativeCwd}; resolve relative paths against it and use absolute paths there. You cannot modify anything.\n\n${prompt}`
-      : prompt;
+      : guardRoot ? localizePrompt(prompt, nativeCwd) : prompt;
     // Best-effort, never fatal: an unreadable store leaves the after-read
     // labelled `session-total` instead of `delta`, and the run goes on.
     usageBase = snapshotUsage(agent.name, { sessionId, cwd: nativeCwd });
@@ -832,6 +860,10 @@ async function main() {
     } else if (state.contextExceeded) {
       // Same for the context ceiling: the turn was cut for a reason worth naming.
       status = 'context';
+      exitCode = 1;
+    } else if (state.escaped) {
+      // The worktree guard cut the turn: the agent wrote outside its worktree.
+      status = 'escaped';
       exitCode = 1;
     } else if (stopRequested) {
       status = 'cancelled';
@@ -860,6 +892,11 @@ async function main() {
       await stopping;
       status = 'context';
       exitCode = 1;
+    } else if (state.escaped) {
+      await stopping;
+      status = 'escaped';
+      exitCode = 1;
+      failure = new Error(`wrote outside its worktree: ${state.escaped}`);
     } else if (stopRequested) {
       await stopping;
       status = 'cancelled';
@@ -1013,6 +1050,7 @@ async function main() {
     // whether it cut the turn; the peak it reached is in `usage.context_peak`.
     contextLimit: state.contextLimit || null,
     contextExceeded: state.contextExceeded,
+    escaped: state.escaped,
     error: failure ? redact(String(failure.message ?? failure)) : undefined,
     protocolWarnings: client.protocolWarnings,
     concurrentWrite: lockWarning,
@@ -1054,6 +1092,7 @@ async function main() {
           tokens: usage,
           contextLimit: state.contextLimit || null,
           contextExceeded: state.contextExceeded,
+          escaped: state.escaped,
           text: redact(state.text),
           tools: [...state.tools.entries()].map(([id, t]) => ({
             id, ...t, title: redact(String(t.title ?? '')),

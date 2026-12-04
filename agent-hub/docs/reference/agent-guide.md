@@ -18,7 +18,12 @@ Tool references: [Claude Code](claude-code-reference.md) ·
 ## The three habits that prevent most damage
 
 1. **One writer per tree.** Two agents editing the same checkout overwrite each
-   other. Give a parallel agent its own worktree (`--worktree`).
+   other. Give a parallel agent its own worktree (`--worktree`). A run inside a
+   hub worktree (`<repo>/.git/agent-worktrees/<id>`) is guarded: the repo path
+   in its prompt is rewritten to the worktree, a permission request to edit
+   outside it is refused, and an edit reported outside it (allow-all agents
+   never ask) stops the turn with status `escaped`. The guard sees tool calls,
+   not shell commands; `AGENT_HUB_ALLOW_OUTSIDE=1` turns it off for one run.
 2. **Say where it may write.** The hub refuses `allow-all` outside the grant's
    `writeTrees`. Widening a grant is a decision for the owner, not for an agent.
 3. **Leave a baton.** Chat history is not shared between agents. Before stopping,
