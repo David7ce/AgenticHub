@@ -4,7 +4,7 @@
  * One SQLite file, one worktree per task, every run through hub-acp so
  * consent, write scope, budget and the audit line stay in one place.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import {
@@ -27,12 +27,17 @@ import {
   retryTask,
   setTaskWorktree,
 } from "../tasks.mjs";
+import { acceptTask, rejectTask } from "../task-review.mjs";
+import { initRepo, preflight, renderPreflight } from "../task-preflight.mjs";
 import { HUB_ACP, ROOT, STATE_DIR, TASKS_DB, stamp } from "../common.mjs";
 
 const TASK_USAGE = `usage: hubctl tasks <command>
 
   add --repo DIR --agent NAME (--prompt TEXT | --prompt-file F | --prompt -)
       [--title T] [--acceptance A] [--budget USD] [--model ID] [--parent ID]
+      [--init] [--no-preflight]
+      checks first: git repo, a first commit, an author identity, the agent's
+      grant covering the repo; --init runs git init and the first empty commit
   list [--state STATE] [--limit N] [--json]
   show <id> [--json]
   run [--once] [--parallel N] [--permission allow-all|allow-reads|deny]
@@ -42,6 +47,11 @@ const TASK_USAGE = `usage: hubctl tasks <command>
   block <id> --reason TEXT
   cancel <id>
   retry <id>
+  accept <id> [--commit MSG] [--cmd "TESTS"] [--no-verify] [--copy PATH]...
+      test the worktree, fast-forward the main branch to it, copy ignored
+      artifacts, remove the worktree and mark the task done with the evidence
+  reject <id> --reason TEXT
+      requeue with the review appended; the next run continues in the same worktree
 `;
 
 function openTasks() {
@@ -89,8 +99,10 @@ function parseHubResult(stdout) {
 async function runOneTask(db, task, opts) {
   const info = repoInfo(task.repo);
   if (!info) throw new Error(`not a git repository: ${task.repo}`);
-  const tree = worktreePath(info.commonDir, stamp(), task.agent);
-  createWorktree(info.root, tree);
+  // A rejected task continues in the worktree it already has.
+  const reuse = task.worktree && existsSync(task.worktree) && repoInfo(task.worktree);
+  const tree = reuse ? task.worktree : worktreePath(info.commonDir, stamp(), task.agent);
+  if (!reuse) createWorktree(info.root, tree);
   setTaskWorktree(db, task.id, tree);
 
   const args = [
@@ -186,9 +198,21 @@ export function runTasks(argv) {
   const db = openTasks();
 
   if (sub === "add") {
+    const repo = resolve(taskFlag(rest, "--repo", process.cwd()));
+    const agent = taskFlag(rest, "--agent");
+    if (!agent) throw new Error("a task needs --agent");
+    if (rest.includes("--init")) {
+      for (const step of initRepo(repo)) process.stderr.write(`init: ${step} in ${repo}\n`);
+    }
+    if (!rest.includes("--no-preflight")) {
+      const failed = preflight({ repo, agent });
+      if (failed.some((check) => !check.ok)) {
+        throw new Error(`not queued, ${repo} is not ready for ${agent}:\n${renderPreflight(failed)}\n(--no-preflight queues it anyway)`);
+      }
+    }
     const task = addTask(db, {
-      repo: resolve(taskFlag(rest, "--repo", process.cwd())),
-      agent: taskFlag(rest, "--agent"),
+      repo,
+      agent,
       prompt: taskPrompt(rest),
       title: taskFlag(rest, "--title"),
       acceptance: taskFlag(rest, "--acceptance"),
@@ -248,6 +272,34 @@ export function runTasks(argv) {
     const id = rest.find((arg) => !arg.startsWith("--"));
     if (!id) throw new Error("usage: hubctl tasks retry <id>");
     process.stdout.write(`${renderTask(retryTask(db, id))}\n`);
+    return;
+  }
+
+  if (sub === "accept") {
+    const id = rest.find((arg, i) => !arg.startsWith("--") && !["--commit", "--cmd", "--copy", "--timeout"].includes(rest[i - 1]));
+    if (!id) throw new Error("usage: hubctl tasks accept <id> [--commit MSG] [--cmd TESTS] [--no-verify] [--copy PATH]");
+    const copy = rest.flatMap((arg, i) => (arg === "--copy" ? [rest[i + 1]] : []));
+    const outcome = acceptTask(db, id, {
+      commit: taskFlag(rest, "--commit"),
+      cmd: taskFlag(rest, "--cmd"),
+      verify: !rest.includes("--no-verify"),
+      copy,
+      timeout: Number(taskFlag(rest, "--timeout", 600_000)),
+      evidenceDir: join(STATE_DIR, "logs", "tasks"),
+      log: (line) => process.stderr.write(`${line}\n`),
+    });
+    process.stdout.write(
+      `${renderTask(outcome.task)}\n  merged ${outcome.branch} ${outcome.from.slice(0, 8)}..${outcome.sha.slice(0, 8)}` +
+      `${outcome.verify ? ` · tests PASS` : " · tests skipped"}${outcome.copied.length ? ` · copied ${outcome.copied.join(", ")}` : ""}` +
+      `${outcome.removed ? "" : " · worktree kept (remove failed)"}\n  evidence ${outcome.evidence}\n`,
+    );
+    return;
+  }
+
+  if (sub === "reject") {
+    const id = rest.find((arg, i) => !arg.startsWith("--") && rest[i - 1] !== "--reason");
+    if (!id) throw new Error("usage: hubctl tasks reject <id> --reason TEXT");
+    process.stdout.write(`${renderTask(rejectTask(db, id, taskFlag(rest, "--reason")))}\n`);
     return;
   }
 
