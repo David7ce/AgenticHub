@@ -174,10 +174,3 @@ td.rank-name { white-space: normal; min-width: 0; word-break: break-word; }
 .native-row { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .native-row strong { display: block; font-size: 12px; }
 .native-row p { margin: 4px 0 0; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
-.native-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 12px; }
-.native-form label { display: grid; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; }
-.native-form select, .native-form input { min-height: 30px; max-width: 145px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 4px 6px; }
-.native-form button, .native-manual-list button { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--panel); padding: 6px 9px; }
-.native-manual-list { padding-left: 18px; font-size: 11px; }
-.native-manual-list li { margin: 6px 0; }
-.native-manual-list button { margin-left: 8px; padding: 2px 6px; }

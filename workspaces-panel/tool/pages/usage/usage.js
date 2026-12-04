@@ -484,27 +484,7 @@
   }
 
   // Native readings are a second view of overlapping usage, never added to rows.
-  const nativeStorageKey = 'usage.nativeManualReadings';
-  const loadNativeManual = () => {
-    try {
-      const data = JSON.parse(readStored(nativeStorageKey) || '[]');
-      return Array.isArray(data) ? data.map(manualNativeReading).filter(Boolean).slice(0, 12) : [];
-    } catch { return []; }
-  };
-  let nativeManual = loadNativeManual();
-  let nativeFeedback = '';
   const nativeTime = (value) => Number.isFinite(Date.parse(value)) ? stamp(value) : '—';
-  function saveNativeManual(next) {
-    try {
-      localStorage.setItem(nativeStorageKey, JSON.stringify(next));
-      nativeManual = next;
-      nativeFeedback = 'native_saved';
-      return true;
-    } catch {
-      nativeFeedback = 'native_storage_error';
-      return false;
-    }
-  }
   function paintNative() {
     $('nativeTitle').textContent = t('native_title');
     $('nativeHint').textContent = t('native_hint');
@@ -557,46 +537,7 @@
     claudeLines.push(t('native_claude_hint'));
     add(t('native_claude'), claudeLines);
     $('nativeList').replaceChildren(...cards);
-
-    $('nativeAgentLabel').textContent = t('native_agent');
-    $('nativeMetricLabel').textContent = t('native_metric');
-    $('nativePeriodLabel').textContent = t('native_period');
-    $('nativeValueLabel').textContent = t('native_value');
-    $('nativeSave').textContent = t('native_save');
-    $('nativeManualHint').textContent = t('native_manual_hint');
-    $('nativeMessage').textContent = nativeFeedback ? t(nativeFeedback) : '';
-    const choices = [
-      ['nativeAgent', ['codex', 'claude', 'opencode'], (key) => USAGE_COPY[state.lang].agents[key]],
-      ['nativeMetric', ['tokens', 'usd', 'percent'], (key) => t(`native_${key}`)],
-      ['nativePeriod', ['session', '5h', 'day', 'week', 'month', 'lifetime'], (key) => t(key === 'lifetime' ? 'native_lifetime_period' : `native_${key}`)],
-    ];
-    for (const [id, values, label] of choices) {
-      const select = $(id);
-      const selected = select.value;
-      select.replaceChildren(...values.map((value) => make('option', { value }, label(value))));
-      if (values.includes(selected)) select.value = selected;
-    }
-    $('nativeManualList').replaceChildren(...nativeManual.map((reading, index) => {
-      const li = make('li');
-      const label = `${USAGE_COPY[state.lang].agents[reading.agent]} · ${t(`native_${reading.metric}`)} · ${t(reading.period === 'lifetime' ? 'native_lifetime_period' : `native_${reading.period}`)}: ${reading.metric === 'usd' ? usd(reading.value) : format(reading.value)}${reading.metric === 'percent' ? '%' : ''} · ${nativeTime(reading.measuredAt)}`;
-      li.append(document.createTextNode(label));
-      const remove = make('button', { type: 'button', 'aria-label': `${t('native_remove')}: ${label}` }, t('native_remove'));
-      remove.onclick = () => { saveNativeManual(nativeManual.filter((_, i) => i !== index)); paintNative(); };
-      li.append(remove);
-      return li;
-    }));
   }
-  $('nativeManualForm').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const reading = manualNativeReading({ agent: $('nativeAgent').value, metric: $('nativeMetric').value,
-      period: $('nativePeriod').value, value: $('nativeValue').value, measuredAt: new Date().toISOString() });
-    if (!reading) nativeFeedback = 'native_invalid';
-    else {
-      const rest = nativeManual.filter((r) => r.agent !== reading.agent || r.metric !== reading.metric || r.period !== reading.period);
-      if (saveNativeManual([reading, ...rest].slice(0, 12))) $('nativeValue').value = '';
-    }
-    paintNative();
-  });
 
   const claudeLive = new Map();
   let publishedAccount = null;

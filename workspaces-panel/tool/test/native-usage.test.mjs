@@ -115,14 +115,13 @@ test('failed native reads preserve their timestamps as cached and never add ledg
 });
 
 
-test('usage page embeds native readings separately and provides a numeric manual form', () => {
+test('usage page embeds native readings separately', () => {
   const codex = normalizeCodexActivity({ summary: { lifetimeTokens: 42 },
     dailyUsageBuckets: [{ startDate: '2026-11-29', tokens: 7 }] }, NOW);
   const ledger = { schemaVersion: 2, rows: [], limits: { native: { codex }, subscription: {} } };
   const html = renderCostsPage(ledger, NOW);
   assert.match(html, /id="nativeReadings"/);
-  assert.match(html, /id="nativeManualForm"/);
-  assert.match(html, /id="nativeValue" type="number"/);
+  assert.ok(!html.includes('nativeManualForm'));
   assert.match(html, /"lifetimeTokens":42/);
   assert.match(html, /"rows":\[\]/);
 });

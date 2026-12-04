@@ -85,10 +85,10 @@ test('the calendar is only served to pages that show it', () => {
   assert.match(repos, /shared\/calendar\.js\?v=[0-9a-f]{10}/);
 });
 
-test('the annual heatmap uses a native switch for Monday first', () => {
+test('the annual heatmap offers day, week and month only', () => {
   for (const name of ['repos', 'ia']) {
     const html = pages()[name];
-    assert.match(html, /<input type="checkbox" role="switch" data-cal="weekStart">/);
+    assert.ok(!html.includes('data-cal="weekStart"') && !html.includes('data-cal="calendar"'));
     assert.ok(!html.includes('data-cal="view"'));
     assert.match(html, /<option value="day"><\/option><option value="week"><\/option><option value="month"><\/option>/);
   }

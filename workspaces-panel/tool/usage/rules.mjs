@@ -250,19 +250,3 @@ export function breakdown(rows, range) {
     totals,
   };
 }
-
-/** A manually copied reading stays separate from the token ledger and quota bars. */
-export function manualNativeReading(input) {
-  if (!input || !['codex', 'claude', 'opencode'].includes(input.agent)
-      || !['tokens', 'usd', 'percent'].includes(input.metric)
-      || !['session', '5h', 'day', 'week', 'month', 'lifetime'].includes(input.period)
-      || !['number', 'string'].includes(typeof input.value)
-      || (typeof input.value === 'string' && !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(input.value))) return null;
-  const value = Number(input.value);
-  const at = typeof input.measuredAt === 'string' ? Date.parse(input.measuredAt) : NaN;
-  if (!Number.isFinite(value) || value < 0 || !Number.isFinite(at)
-      || (input.metric === 'percent' && value > 100)
-      || (input.metric === 'tokens' && !Number.isSafeInteger(value))) return null;
-  return { agent: input.agent, metric: input.metric, period: input.period, value,
-    measuredAt: new Date(at).toISOString() };
-}

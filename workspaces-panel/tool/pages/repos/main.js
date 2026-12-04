@@ -22,7 +22,7 @@ const calendar = createCalendar({
   days: commitDays(),
   countText: (n) => plural(n, 'commitOne', 'commitMany'),
   titleText: () => t('activity'),
-  yearText: (total, year, { system }) => system === 'gregory' && !filter.active()
+  yearText: (total, year) => !filter.active()
     ? formatYearActivity(DATA.activity, year, { total, author: DATA.author })
     : `<b>${plural(total, 'commitOne', 'commitMany')}</b> · ${year}`,
   hintText: () => t('selectionHint'),

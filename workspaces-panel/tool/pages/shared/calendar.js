@@ -1,27 +1,20 @@
 // Year heatmap shared by Projects and AI Usage. Data and selection bounds are
-// ISO dates in UTC; the chosen calendar controls year and month boundaries.
+// ISO dates in UTC; Gregorian years, weeks start on Monday.
 const CAL_COPY = {
   es: {
     locale: 'es-ES', groupBy: 'Agrupar por', day: 'Día', week: 'Semana', month: 'Mes', year: 'Año',
     prevYear: 'Año anterior', nextYear: 'Año siguiente', less: 'Menos', more: 'Más', clear: 'Quitar',
     tipDay: '{value} el {label}', tipWeek: '{value} en la semana del {label}', tipMonth: '{value} en {label}',
-    weekOf: 'Semana del {label}', calendar: 'Calendario', mondayFirst: 'Lunes primero',
-    weekStartHelp: 'Desactivado: la semana empieza en domingo.',
-    gregory: 'Gregoriano', 'islamic-civil': 'Islámico (civil)',
-    hebrew: 'Hebreo', persian: 'Persa', buddhist: 'Budista', chinese: 'Chino',
+    weekOf: 'Semana del {label}',
   },
   en: {
     locale: 'en-US', groupBy: 'Group by', day: 'Day', week: 'Week', month: 'Month', year: 'Year',
     prevYear: 'Previous year', nextYear: 'Next year', less: 'Less', more: 'More', clear: 'Clear',
     tipDay: '{value} on {label}', tipWeek: '{value} in the week of {label}', tipMonth: '{value} in {label}',
-    weekOf: 'Week of {label}', calendar: 'Calendar', mondayFirst: 'Monday first',
-    weekStartHelp: 'Off: the week starts on Sunday.',
-    gregory: 'Gregorian', 'islamic-civil': 'Islamic (civil)',
-    hebrew: 'Hebrew', persian: 'Persian', buddhist: 'Buddhist', chinese: 'Chinese',
+    weekOf: 'Week of {label}',
   },
 };
 
-const CAL_SYSTEMS = ['gregory', 'islamic-civil', 'hebrew', 'persian', 'buddhist', 'chinese'];
 const calDate = (iso) => new Date(iso + 'T00:00:00Z');
 const calIso = (date) => date.toISOString().slice(0, 10);
 
@@ -39,38 +32,14 @@ function addDays(iso, n) {
   return calIso(d);
 }
 
-function weekOffset(iso, firstDay = 0) {
-  return (calDate(iso).getUTCDay() - firstDay + 7) % 7;
-}
+/** Days since the Monday that starts the week. */
+function weekOffset(iso) { return (calDate(iso).getUTCDay() + 6) % 7; }
+function weekStart(iso) { return addDays(iso, -weekOffset(iso)); }
 
-function weekStart(iso, firstDay = 0) {
-  return addDays(iso, -weekOffset(iso, firstDay));
-}
-
-function mondayFirst(query, stored) {
-  if (query === 'monday' || query === 'sunday') return query === 'monday';
-  return stored !== '0';
-}
-
-const calFormatters = new Map();
-function calendarParts(iso, system) {
-  if (system === 'gregory') return { year: iso.slice(0, 4), day: Number(iso.slice(-2)) };
-  if (!calFormatters.has(system)) calFormatters.set(system, new Intl.DateTimeFormat('en', {
-    calendar: system, numberingSystem: 'latn', year: 'numeric', day: 'numeric', month: 'numeric', timeZone: 'UTC',
-  }));
-  const p = Object.fromEntries(calFormatters.get(system).formatToParts(calDate(iso)).map(({ type, value }) => [type, value]));
-  return { year: p.relatedYear ?? p.year, day: Number(p.day) };
-}
-
-function calendarMonthKey(iso, system) {
-  // The ISO first day is unique even for calendars that repeat a month name in a leap year.
-  return system === 'gregory' ? iso.slice(0, 7) : addDays(iso, 1 - calendarParts(iso, system).day);
-}
-
-function aggregateActivity(days, firstDay = 0, system = 'gregory') {
+function aggregateActivity(days) {
   const sums = { day: new Map(), week: new Map(), month: new Map() };
   for (const [date, count] of days) {
-    for (const [granularity, key] of [['day', date], ['week', weekStart(date, firstDay)], ['month', calendarMonthKey(date, system)]]) {
+    for (const [granularity, key] of [['day', date], ['week', weekStart(date)], ['month', date.slice(0, 7)]]) {
       sums[granularity].set(key, (sums[granularity].get(key) || 0) + count);
     }
   }
@@ -78,63 +47,30 @@ function aggregateActivity(days, firstDay = 0, system = 'gregory') {
 }
 
 /** Inclusive ISO dates of one heatmap block. */
-function periodRange(granularity, key, system = 'gregory') {
+function periodRange(granularity, key) {
   if (granularity === 'day') return [key, key];
   if (granularity === 'week') return [key, addDays(key, 6)];
-  if (system === 'gregory') {
-    const start = `${key}-01`;
-    const d = calDate(start);
-    d.setUTCMonth(d.getUTCMonth() + 1, 0);
-    return [start, calIso(d)];
-  }
-  let next = addDays(key, 28);
-  while (calendarMonthKey(next, system) === key) next = addDays(next, 1);
-  return [key, addDays(next, -1)];
-}
-
-function calendarYearRange(iso, system) {
-  if (system === 'gregory') return [iso.slice(0, 4) + '-01-01', iso.slice(0, 4) + '-12-31'];
-  const year = calendarParts(iso, system).year;
-  if (year == null) throw new Error(`No year from calendar ${system}`);
-  const boundary = (sign) => {
-    let edge = iso;
-    while (calendarParts(addDays(edge, sign * 28), system).year === year) edge = addDays(edge, sign * 28);
-    while (calendarParts(addDays(edge, sign), system).year === year) edge = addDays(edge, sign);
-    return edge;
-  };
-  return [boundary(-1), boundary(1)];
+  const d = calDate(`${key}-01`);
+  d.setUTCMonth(d.getUTCMonth() + 1, 0);
+  return [`${key}-01`, calIso(d)];
 }
 
 function createCalendar({ root, days, countText, titleText, yearText, hintText, onSelect, storageKey }) {
   const part = (name) => root.querySelector('[data-cal="' + name + '"]');
   const yearEl = part('year');
   const granularityEl = part('granularity');
-  const systemEl = part('calendar');
-  const weekStartEl = part('weekStart');
   const weeksEl = part('weeks');
   const monthsEl = part('months');
   const params = new URLSearchParams(location.search);
-  const preferred = params.get('calendar') || readStored('calendar.system');
-  const supported = CAL_SYSTEMS.filter((id) => new Intl.DateTimeFormat('en', { calendar: id }).resolvedOptions().calendar === id);
-  for (const id of supported) {
-    const option = document.createElement('option');
-    option.value = id;
-    systemEl.append(option);
-  }
-  systemEl.value = supported.includes(preferred) ? preferred : 'gregory';
-  weekStartEl.checked = mondayFirst(params.get('weekStart'), readStored('calendar.firstDay'));
   const today = () => calIso(new Date());
-  const system = () => systemEl.value;
-  const firstDay = () => Number(weekStartEl.checked);
   const copy = () => CAL_COPY[shellLang()];
   const localized = new Map();
   const fmt = (options) => {
-    const key = JSON.stringify([copy().locale, system(), options]);
-    if (!localized.has(key)) localized.set(key, new Intl.DateTimeFormat(copy().locale, { calendar: system(), timeZone: 'UTC', ...options }));
+    const key = JSON.stringify([copy().locale, options]);
+    if (!localized.has(key)) localized.set(key, new Intl.DateTimeFormat(copy().locale, { timeZone: 'UTC', ...options }));
     return localized.get(key);
   };
   const say = (key, vars = {}) => copy()[key].replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
-  let sourceDays = days;
   let levels;
   let years;
   let selection = null;
@@ -153,16 +89,13 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   }
   if (['day', 'week', 'month'].includes(params.get('granularity'))) granularityEl.value = params.get('granularity');
 
-  const yearLabel = (iso) => fmt({ year: 'numeric' }).format(calDate(iso));
+  const yearLabel = (iso) => iso.slice(0, 4);
   function replaceDays(nextDays, anchor) {
-    sourceDays = nextDays;
-    levels = aggregateActivity(sourceDays, firstDay(), system());
+    levels = aggregateActivity(sourceDays);
     const dates = [today(), ...sourceDays.keys()].sort();
     years = [];
-    for (let iso = dates[0]; iso <= dates.at(-1); ) {
-      const [start, end] = calendarYearRange(iso, system());
-      years.unshift({ start, end });
-      iso = addDays(end, 1);
+    for (let y = Number(dates[0].slice(0, 4)); y <= Number(dates.at(-1).slice(0, 4)); y++) {
+      years.unshift({ start: `${y}-01-01`, end: `${y}-12-31` });
     }
     yearEl.replaceChildren(...years.map(({ start }) => {
       const option = document.createElement('option');
@@ -172,7 +105,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     }));
     const numericYear = params.get('year');
     const requested = !anchor && /^\d+$/.test(numericYear ?? '')
-      ? years.find((item) => calendarParts(item.start, system()).year === numericYear) : null;
+      ? years.find((item) => item.start.startsWith(numericYear)) : null;
     const containing = years.find(({ start, end }) => start <= (anchor || today()) && (anchor || today()) <= end);
     yearEl.value = (requested || containing || years[0]).start;
   }
@@ -184,8 +117,8 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   }
 
   function period(iso, granularity) {
-    const key = granularity === 'week' ? weekStart(iso, firstDay())
-      : granularity === 'month' ? calendarMonthKey(iso, system()) : iso;
+    const key = granularity === 'week' ? weekStart(iso)
+      : granularity === 'month' ? iso.slice(0, 7) : iso;
     const entry = levels[granularity].get(key);
     const count = entry?.count ?? 0;
     const label = granularity === 'week' ? weekLabel(key) : fmt(granularity === 'month'
@@ -195,7 +128,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   }
 
   function range() {
-    return selection ? periodRange(selection.granularity, selection.key, system()) : null;
+    return selection ? periodRange(selection.granularity, selection.key) : null;
   }
 
   function select(next) {
@@ -258,11 +191,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     part('title').textContent = titleText();
     part('hint').textContent = hintText ? hintText() : '';
     for (const key of ['clear', 'less', 'more']) part(key).textContent = c[key];
-    part('calendarLabel').textContent = c.calendar;
-    part('weekStartLabel').textContent = c.mondayFirst;
-    part('weekStartLabel').parentElement.title = c.weekStartHelp;
-    for (const el of [granularityEl, systemEl]) for (const option of el.options) option.textContent = c[option.value];
-    for (const option of yearEl.options) option.textContent = yearLabel(option.value);
+    for (const option of granularityEl.options) option.textContent = c[option.value];
     granularityEl.setAttribute('aria-label', c.groupBy);
     yearEl.setAttribute('aria-label', c.year);
     part('yearPrev').title = c.prevYear;
@@ -271,7 +200,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     const index = years.findIndex((y) => y.start === yearEl.value);
     const { start, end } = years[index];
     const granularity = granularityEl.value;
-    const offset = weekOffset(start, firstDay());
+    const offset = weekOffset(start);
     const cells = Array(offset).fill(null);
     for (let iso = start; iso <= end; iso = addDays(iso, 1)) cells.push(iso);
     while (cells.length % 7) cells.push(null);
@@ -290,14 +219,14 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     const weekday = fmt({ weekday: 'short' });
     labels.replaceChildren(document.createElement('span'), ...Array.from({ length: 7 }, (_, i) => {
       const label = document.createElement('span');
-      // Keep the original three labeled rows, including Monday as a reference.
-      const dow = (firstDay() + i) % 7;
+      // Label Monday, Wednesday and Friday.
+      const dow = (1 + i) % 7;
       if ([1, 3, 5].includes(dow)) label.textContent = weekday.format(calDate(addDays('2026-11-01', dow)));
       return label;
     }));
 
     const dayOffset = (iso) => offset + Math.round((calDate(iso) - calDate(start)) / 86400000);
-    const monthKeys = cells.map((iso) => iso && calendarMonthKey(iso, system()));
+    const monthKeys = cells.map((iso) => iso && iso.slice(0, 7));
     cells.forEach((iso, i) => {
       if (!iso) {
         const blank = document.createElement('span');
@@ -335,7 +264,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     });
     const monthFmt = fmt({ month: 'short' });
     for (let iso = start; iso <= end; ) {
-      const [, last] = periodRange('month', calendarMonthKey(iso, system()), system());
+      const [, last] = periodRange('month', iso.slice(0, 7));
       const label = document.createElement('span');
       label.style.gridColumn = `${Math.floor(dayOffset(iso) / 7) + 1} / ${Math.floor(dayOffset(last < end ? last : end) / 7) + 2}`;
       label.textContent = monthFmt.format(calDate(iso));
@@ -344,8 +273,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     }
     let total = 0;
     for (const [date, entry] of levels.day) if (date >= start && date <= end) total += entry.count;
-    const year = system() === 'gregory' ? Number(start.slice(0, 4)) : yearLabel(start);
-    part('yearStat').innerHTML = yearText(total, year, { system: system(), start, end });
+    part('yearStat').innerHTML = yearText(total, Number(start.slice(0, 4)));
     part('yearPrev').disabled = index >= years.length - 1;
     part('yearNext').disabled = index <= 0;
     const keep = selection && selection.iso >= start && selection.iso <= end ? selection.iso : null;
@@ -364,18 +292,6 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   part('yearNext').addEventListener('click', () => step(-1));
   yearEl.addEventListener('change', render);
   granularityEl.addEventListener('change', render);
-  weekStartEl.addEventListener('change', () => {
-    writeStored('calendar.firstDay', weekStartEl.checked ? '1' : '0');
-    levels = aggregateActivity(sourceDays, firstDay(), system());
-    render();
-  });
-  systemEl.addEventListener('change', () => {
-    const shown = years.find((y) => y.start === yearEl.value);
-    const anchor = selection?.iso ?? (shown.start <= today() && today() <= shown.end ? today() : addDays(shown.start, 180));
-    writeStored('calendar.system', system());
-    replaceDays(sourceDays, anchor);
-    render();
-  });
   part('clear').addEventListener('click', () => {
     select(null);
     tabStop?.focus();

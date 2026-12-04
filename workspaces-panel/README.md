@@ -138,9 +138,7 @@ With `--write`, it also stores a **limits reading** (`ledger.limits`):
   `/usage` activity from the experimental app-server `account/usage/read`, and
   OpenCode's local `stats` totals for the last 30 days. They are snapshots with
   timestamps, not extra ledger rows or billed totals; cached readings are marked.
-  Claude limits still come from its optional status line. A small optional form
-  stores manually copied numeric readings only in the browser, separately from
-  charts and quotas. No prompts or credentials are stored in these snapshots.
+  Claude limits still come from its optional status line. No prompts or credentials are stored in these snapshots.
 - Claude Code can supply measured 5 h / weekly limits through its status line
   (see [local setup](local/README.md#subscription-limits)). No subscription
   monthly limit is assumed for Claude or Codex when the provider doesn't report one.
@@ -162,12 +160,8 @@ to Inicio (`workspaces-panel/index.html`); the tabs are **Repositories** (`dist/
 Markdown only: the roadmap page renders the note for reading and links the raw
 Markdown and VS Code; Handoff and Journal stay Markdown links. The choice is stored under `lang` / `theme`
 and carries across tabs. Projects and AI Usage share the annual activity
-heatmap (`tool/pages/shared/calendar.js`), with day/week/month blocks. Choose a
-calendar system (Gregorian, Islamic civil, Hebrew, Persian, Buddhist or Chinese)
-and toggle **Monday first** (off = Sunday). The defaults are Gregorian and Monday.
-The system determines actual year and month
-boundaries; selecting a block still filters by its corresponding UTC dates.
-Changing settings keeps the selected date as the anchor for the new block.
+heatmap (`tool/pages/shared/calendar.js`), with day/week/month blocks: Gregorian
+years, weeks starting on Monday, UTC dates.
 Use arrow keys to move through the grid, Enter or Space to select, and Escape
 to clear. Preferences are remembered when browser storage is available.
 
@@ -189,8 +183,7 @@ one file.
   are yours). Clicking a period on the calendar narrows the table to the repos you
   committed to then and turns Commits into your commits in that period. The
   branch shows next to the name only when it is not main/master.
-  `?year=2026&granularity=week` still works; `?calendar=islamic-civil&year=1448&granularity=month&weekStart=monday`
-  opens the annual heatmap with those preferences.
+  `?year=2026&granularity=week` opens the heatmap on that year and block.
 - `dist/repos.json` — one object per repo. Other tools read it (the toolbox's
   git-meta-backup `scan.py --expected-json`), so its fields are a contract:
 
