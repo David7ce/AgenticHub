@@ -18,7 +18,7 @@ launcher files agents and editors read from here (`AGENTS.md`, `CLAUDE.md`,
   owner's working notes, which stay Markdown.
 
 It is not a general documentation workspace. General notes and research live in the
-external vault (`D:\Knowledge\Vault\Markdown-vault\AI-vault\`); project state lives
+external vault (`D:\Knowledge\Vault\Markdown-vault\AI-notes\`); project state lives
 in each project repo; scripts and installers live in the toolbox repo.
 
 ## Before you start

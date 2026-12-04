@@ -59,7 +59,8 @@ Regenerate with `node workspaces-panel/tool/cli.mjs build`. The machine-readable
 Open a terminal here (or in any project repository) and run an AI coding agent —
 Claude Code is the reference implementation, not a requirement. Describe what
 you want; the agent places the result in the matching project, or in the
-AI-vault when it is general documentation.
+AI notes vault (`D:\Knowledge\Vault\Markdown-vault\AI-notes`) when it is general
+documentation.
 
 Setting it up on your machine: copy `opencode.example.json` to `opencode.json`,
 then follow [Getting started](agent-hub/docs/getting-started.md) for the hub's
