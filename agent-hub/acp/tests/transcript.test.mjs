@@ -39,6 +39,7 @@ test('toRecord keeps the path a tool touches, from locations or raw input, redac
   assert.equal(toRecord({ ...base, locations: [{ path: 'D:\\r\\src\\a.py', line: 3 }] }, NOW).path, 'D:\\r\\src\\a.py');
   assert.equal(toRecord({ ...base, rawInput: { filePath: '/r/b.ts', content: 'x'.repeat(10) } }, NOW).path, '/r/b.ts');
   assert.equal(toRecord({ ...base, rawInput: { command: 'ls' } }, NOW).path, undefined);
+  assert.equal(toRecord({ ...base, rawInput: { command: 'npm test', path: 'D:\\repo' } }, NOW).path, undefined);
   assert.equal(toRecord({ ...base, rawInput: { pattern: 'readInflight', path: 'hubctl' } }, NOW).path, 'readInflight in hubctl');
   const token = 'ghp_' + 'a'.repeat(36);
   assert.ok(!toRecord({ ...base, locations: [{ path: `/tmp/${token}` }] }, NOW).path.includes(token));

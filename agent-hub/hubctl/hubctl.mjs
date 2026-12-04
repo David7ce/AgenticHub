@@ -35,6 +35,7 @@ import { runVerify } from "./commands/verify.mjs";
 import { runInit } from "./commands/init.mjs";
 import { runTail } from "./commands/tail.mjs";
 import { runWatch } from "./commands/watch.mjs";
+import { runDesk } from "./commands/desk.mjs";
 
 export { buildHubArgs, inferSessionAgent, summarizeConsent } from "./common.mjs";
 export {
@@ -55,6 +56,7 @@ async function main() {
   if (command === "live") return runLive(argv);
   if (command === "tail") return runTail(argv);
   if (command === "watch") return runWatch(argv);
+  if (command === "desk") return runDesk(argv);
   if (command === "brief") return runBrief(argv);
   if (command === "search") return runSearch(argv.slice(1));
   if (command === "wrap") return runWrap(argv.slice(1));
@@ -86,6 +88,7 @@ async function main() {
         "  wrap [--json] [--write --yes] [--mark]   draft of the session-end JOURNAL entry (commits, bad runs, warnings, dirty repos)",
         "  live [--once] [--json] [--interval MS] [--no-external]  who is working now; q quits, r refreshes, p pauses",
         "  tail [task|pid|session] [--all] [--lines N] [--no-follow]   follow a headless run's transcript readably; --all mixes every active run",
+        "  desk [--herdr] [--slots 4|6] [--once]   the agent desk: a board of every run; in Herdr also a grid of live panels, one run each",
         "  watch [--herdr] [--dry-run]      open a separate window: live on top, tail --all below (Windows Terminal, or Herdr)",
         "  report [--days N] [--json] [--no-color]   completed turns by agent and model",
         "  spend [--days N] [--date YYYY-MM-DD] [--by day,project,agent,model]",

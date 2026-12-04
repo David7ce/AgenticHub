@@ -4,7 +4,7 @@
 //   node agent-hub/tools/herdr-layout.mjs               # workspace + OpenCode
 //   node agent-hub/tools/herdr-layout.mjs --all         # OpenCode, Codex, Claude + hubctl live
 //   node agent-hub/tools/herdr-layout.mjs --no-agents   # workspace with a plain shell
-//   node agent-hub/tools/herdr-layout.mjs --watch       # control room: hubctl live, then one tab per agent run (hubctl tail); starts no agents
+//   node agent-hub/tools/herdr-layout.mjs --watch       # agent desk: board + grid of live panels (hubctl desk --herdr; --slots 4|6); starts no agents
 //   node agent-hub/tools/herdr-layout.mjs --dry-run     # print the herdr commands, run nothing
 //   node agent-hub/tools/herdr-layout.mjs --cwd D:\repo --label MyRepo
 //
@@ -33,15 +33,14 @@ export const AGENTS = [
 ];
 
 /** The ordered herdr commands for the layout; `ids` maps step names to pane ids once known. */
-export function planLayout({ cwd, label, agents = true, all = false, watch = false }) {
+export function planLayout({ cwd, label, agents = true, all = false, watch = false, slots = 4 }) {
   const hubctl = `node ${join('agent-hub', 'hubctl', 'hubctl.mjs')}`;
   if (watch) {
     return [
       { id: 'main', args: ['workspace', 'create', '--label', label, '--cwd', cwd, '--no-focus'], pick: (r) => r.root_pane.pane_id },
-      { id: 'agents', args: (ids) => ['pane', 'split', ids.main, '--direction', 'down', '--ratio', '0.75', '--no-focus'], pick: (r) => r.pane.pane_id },
-      { id: 'run-live', args: (ids) => ['pane', 'run', ids.main, `${hubctl} live`] },
-      // Opens one tab per agent run, each following that run with `hubctl tail`.
-      { id: 'run-agents', args: (ids) => ['pane', 'run', ids.agents, `${hubctl} watch --herdr-agents`] },
+      // The desk: a board on top that splits its own pane into a grid of live
+      // panels, one run each (hubctl desk --herdr). Extra runs get their own tab.
+      { id: 'run-desk', args: (ids) => ['pane', 'run', ids.main, `${hubctl} desk --herdr --slots ${slots}`] },
     ];
   }
   return [
@@ -75,7 +74,7 @@ function main(argv) {
   const value = (name, fallback) => { const i = argv.indexOf(name); return i === -1 ? fallback : argv[i + 1]; };
   const cwd = resolve(value('--cwd', ROOT));
   const label = value('--label', flag('--watch') ? 'AgentHub watch' : 'AgentHub');
-  const steps = planLayout({ cwd, label, agents: !flag('--no-agents'), all: flag('--all'), watch: flag('--watch') });
+  const steps = planLayout({ cwd, label, agents: !flag('--no-agents'), all: flag('--all'), watch: flag('--watch'), slots: Number(value('--slots', 4)) });
   const ids = {};
   for (const step of steps) {
     const args = typeof step.args === 'function' ? step.args(ids) : step.args;

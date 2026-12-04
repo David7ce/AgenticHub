@@ -54,7 +54,8 @@ From inside a chat, the same thing is the MCP tools `ask_agent`, `fanout` and
 | Several agents side by side | `node tools/herdr-layout.mjs --all` (needs Herdr; without `--all`, starts only OpenCode) |
 | What a headless run is doing right now | `node hubctl/hubctl.mjs tail` (newest run), `tail <task\|pid\|session>`, or `tail --all` for every active run, labelled |
 | A control-room window while agents work | `node hubctl/hubctl.mjs watch`: a new Windows Terminal window with `live` on top and `tail --all` below |
-| One Herdr tab per agent, live | with Herdr running, `node hubctl/hubctl.mjs watch --herdr`: workspace "AgentHub watch" with `live`; every headless run that starts gets its own tab following it (reads, edits, commands, searches with their paths, and the agent's text as it streams); finished tabs are marked ✓ |
+| Every agent at once, one screen (the desk) | with Herdr running, `node hubctl/hubctl.mjs watch --herdr` (or `desk --herdr --slots 4\|6` in any Herdr pane): a board on top (one row per run: state, task, time, tools, idle time, last action; quiet, stalled and permission-waiting runs flagged; finished runs below) over a 2x2 or 3x2 grid of panels, each following one run with a fixed header (elapsed, counters ·reads ✎edits $commands ?searches ✗failures) and its newest lines; writes outside the run's worktree show as `[main] path`. A finished panel stays until its slot is needed; extra runs get their own tab. Zoom a panel with Herdr's zoom |
+| One Herdr tab per agent instead | `node hubctl/hubctl.mjs watch --herdr-agents` inside a Herdr pane |
 | Run the queue inside the open Herdr | `node hubctl/hubctl.mjs tasks run --herdr --parallel 3`: the queue runs in a "cola" tab of "AgentHub watch" (created with the tab supervisor if missing) and each agent opens its own tab; Herdr must already be open |
 
 ## What does not belong here

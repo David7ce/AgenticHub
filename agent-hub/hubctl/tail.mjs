@@ -14,15 +14,33 @@ const KIND_ICON = { read: "·", edit: "✎", delete: "✎", move: "✎", execute
 
 const isGeneric = (title) => GENERIC_TITLES.has(String(title).toLowerCase());
 
-/** A path inside an agent worktree, shown relative to it; other paths as they are. */
-export function shortPath(path) {
-  const parts = String(path ?? "").split(/[\\/]+/);
+/**
+ * A path shown relative to the run's folder (`base`) or to its agent worktree;
+ * other paths as they are.
+ */
+export function shortPath(path, base = "") {
+  const text = String(path ?? "");
+  const norm = (p) => String(p).replace(/[\\/]+/g, "/").replace(/\/$/, "");
+  if (base) {
+    const b = norm(base);
+    const p = norm(text);
+    if (p.toLowerCase() === b.toLowerCase()) return ".";
+    if (p.toLowerCase().startsWith(`${b.toLowerCase()}/`)) return p.slice(b.length + 1);
+    // A run in an agent worktree that touches the main checkout of the same
+    // repo has left its isolation: say so, so it stands out on the desk.
+    const at = b.toLowerCase().indexOf("/.git/agent-worktrees/");
+    if (at > 0) {
+      const root = b.slice(0, at);
+      if (p.toLowerCase().startsWith(`${root.toLowerCase()}/`)) return `[main] ${p.slice(root.length + 1)}`;
+    }
+  }
+  const parts = text.split(/[\\/]+/);
   const at = parts.indexOf("agent-worktrees");
-  return at >= 0 && parts.length > at + 2 ? parts.slice(at + 2).join("/") : String(path ?? "");
+  return at >= 0 && parts.length > at + 2 ? parts.slice(at + 2).join("/") : text;
 }
 
-const describe = (call) => {
-  const path = call.path ? shortPath(call.path) : "";
+const describe = (call, base) => {
+  const path = call.path ? shortPath(call.path, base) : "";
   if (call.title && !isGeneric(call.title)) return path && !call.title.includes(path) ? `${call.title} · ${path}` : call.title;
   return [call.title || call.kind || "tool", path].filter(Boolean).join(" ");
 };
@@ -39,7 +57,7 @@ const oneLine = (text, max) => {
  * just enough state to print each call once, with its best title, and to mark
  * failures. `push(record)` returns zero or more line objects.
  */
-export function createFormatter({ width = 120, liveText = false } = {}) {
+export function createFormatter({ width = 120, liveText = false, base = "" } = {}) {
   const calls = new Map(); // id -> { title, kind, printed, failed }
   let text = "";
   let textAt = null;
@@ -82,16 +100,18 @@ export function createFormatter({ width = 120, liveText = false } = {}) {
         if (record.toolKind) call.kind = record.toolKind;
         if (record.path) call.path = String(record.path);
         const status = record.status;
-        const specific = (call.title && !isGeneric(call.title)) || call.path;
+        // A command's real title (the command line) arrives after a generic
+        // "shell"; its path is only a working directory, so wait for the title.
+        const specific = (call.title && !isGeneric(call.title)) || (call.path && call.kind !== "execute");
         const out = [];
         // Print once the call has a real title or a path, or when it finishes without either.
         if (!call.printed && (specific || status === "completed" || status === "failed")) {
           call.printed = true;
-          out.push(...flushText(), { t, type: "tool", kind: call.kind || "other", text: oneLine(describe(call), width) });
+          out.push(...flushText(), { t, type: "tool", kind: call.kind || "other", text: oneLine(describe(call, base), width) });
         }
         if (status === "failed" && !call.failed) {
           call.failed = true;
-          out.push({ t, type: "failed", text: oneLine(describe(call), width) });
+          out.push({ t, type: "failed", text: oneLine(describe(call, base), width) });
         }
         if (status === "completed" || status === "failed") calls.delete(id);
         return out;
@@ -140,7 +160,7 @@ const samePath = (a, b) => String(a ?? "").replace(/[\\/]+/g, "/").toLowerCase()
 export function resolveTargets({ target, all = false, inflight = [], runs = [], tasks = [], newest = null }) {
   // A run whose pid is known dead left its inflight file behind; it is not live.
   const live = inflight.filter((row) => row.sessionId && row.alive !== false);
-  const fromRow = (row) => ({ sessionId: row.sessionId, label: sessionLabel(row), live: true });
+  const fromRow = (row) => ({ sessionId: row.sessionId, label: sessionLabel(row), live: true, cwd: row.cwd ?? "" });
   if (all) return live.map(fromRow);
   if (!target) {
     const latest = [...live].sort((a, b) => String(b.started).localeCompare(String(a.started)))[0];
@@ -152,7 +172,7 @@ export function resolveTargets({ target, all = false, inflight = [], runs = [], 
     const running = task && live.find((row) => samePath(row.cwd, task.worktree));
     if (running) return [fromRow(running)];
     const logged = [...runs].reverse().find((row) => row.taskId === target && row.sessionId);
-    if (logged) return [{ sessionId: logged.sessionId, label: sessionLabel(logged), live: false }];
+    if (logged) return [{ sessionId: logged.sessionId, label: sessionLabel(logged), live: false, cwd: logged.cwd ?? "" }];
     throw new Error(`no run found for task ${target}`);
   }
   if (/^\d+$/.test(target)) {

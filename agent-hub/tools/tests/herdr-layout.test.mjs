@@ -32,11 +32,9 @@ test('the CLI entry point runs a dry plan without starting Herdr', () => {
   assert.match(result.stdout, /herdr agent start opencode/);
 });
 
-test('--watch is a control room: live plus the per-run tab supervisor, no agents', () => {
-  const plan = planLayout({ cwd: 'D:/r', label: 'x', watch: true });
-  assert.deepEqual(plan.map((s) => s.id), ['main', 'agents', 'run-live', 'run-agents']);
-  const ids = { main: 'p1', agents: 'p2' };
-  assert.match(plan[2].args(ids).at(-1), /hubctl\.mjs live$/);
-  assert.match(plan[3].args(ids).at(-1), /hubctl\.mjs watch --herdr-agents$/);
+test('--watch opens the agent desk in one pane and starts no agents', () => {
+  const plan = planLayout({ cwd: 'D:/r', label: 'x', watch: true, slots: 6 });
+  assert.deepEqual(plan.map((s) => s.id), ['main', 'run-desk']);
+  assert.match(plan[1].args({ main: 'p1' }).at(-1), /hubctl\.mjs desk --herdr --slots 6$/);
   assert.ok(!plan.some((s) => s.id.startsWith('start-')));
 });

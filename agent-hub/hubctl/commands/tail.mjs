@@ -18,6 +18,8 @@ import { TRANSCRIPTS_DIR } from "../../acp/hub-env.mjs";
 import { LOG_PATH, TASKS_DB, useColor } from "../common.mjs";
 import { readInflight } from "./status.mjs";
 import { createFormatter, renderLine, resolveTargets, splitRecords, textDelta } from "../tail.mjs";
+import { createStats, renderPanel, tally } from "../desk.mjs";
+import { paneSize } from "./desk.mjs";
 
 const POLL_MS = 700;
 
@@ -70,11 +72,11 @@ function newestTranscript(dir = TRANSCRIPTS_DIR) {
 const fileFor = (sessionId) => join(TRANSCRIPTS_DIR, `${String(sessionId).replace(/[^A-Za-z0-9._-]/g, "_")}.jsonl`);
 
 /** Open a follower on one session: history first, then only new bytes. */
-function follower(target, { lines, labelIndex, multi, color, width }) {
+function follower(target, { lines, labelIndex, multi, color, width, sink = null, quiet = false }) {
   const file = fileFor(target.sessionId);
-  const fmt = createFormatter({ width, liveText: target.live });
+  const fmt = createFormatter({ width, liveText: target.live, base: target.cwd ?? "" });
   let lastText = null; // the run's redacted text tail at the previous poll
-  const print = (line) => process.stdout.write(`${renderLine(line, { color, label: multi ? target.label : null, labelIndex })}\n`);
+  const print = sink ?? ((line) => process.stdout.write(`${renderLine(line, { color, label: multi ? target.label : null, labelIndex })}\n`));
   let offset = 0;
   let pending = "";
   // Keeps a multibyte character split across two reads whole.
@@ -100,11 +102,11 @@ function follower(target, { lines, labelIndex, multi, color, width }) {
   const history = [];
   for (const record of readNew()) history.push(...fmt.push(record));
   if (!target.live) history.push(...fmt.flush());
-  if (!multi || history.length) {
+  if (!quiet && (!multi || history.length)) {
     const header = `${target.label} · ${target.sessionId}${target.live ? "" : " (finished)"}`;
     process.stdout.write(`${color ? `\x1b[1m${header}\x1b[0m` : header}\n`);
   }
-  for (const line of lines > 0 ? history.slice(-lines) : []) print(line);
+  for (const line of quiet ? history : lines > 0 ? history.slice(-lines) : []) print(line);
 
   // A live run's prose reaches the transcript only at the stop (so a key split
   // across chunks is redacted whole). Meanwhile the inflight record carries a
@@ -127,6 +129,52 @@ function follower(target, { lines, labelIndex, multi, color, width }) {
     },
     flush() { for (const line of fmt.flush()) print(line); },
   };
+}
+
+const flagValue = (args, name) => { const i = args.indexOf(name); return i === -1 ? "" : String(args[i + 1] ?? ""); };
+
+/**
+ * A panel: a fixed header (state, elapsed, counters, last activity) over the
+ * newest log lines, redrawn to the pane's size. Exits after the run's stop,
+ * leaving the final frame on screen so the desk can reuse the pane.
+ */
+function runFrame(target, { color, title }) {
+  const stats = createStats();
+  const rendered = [];
+  let dirty = true;
+  let finished = !target.live;
+  const size = paneSize;
+  const sink = (line) => {
+    tally(stats, line);
+    rendered.push(renderLine(line, { color }));
+    if (rendered.length > 2000) rendered.splice(0, rendered.length - 2000);
+    if (line.type === "stop") finished = true;
+    dirty = true;
+  };
+  const { cols } = size();
+  const f = follower(target, { lines: 0, color, width: Math.max(40, cols - 12), sink, quiet: true });
+  if (!target.live) f.flush();
+  const draw = () => {
+    const { cols: c, rows } = size();
+    const frame = renderPanel({ label: target.label, title, stats, lines: rendered, rows, cols: c, color });
+    process.stdout.write(`\x1b[?25l\x1b[H${frame.join("\n")}`);
+    dirty = false;
+  };
+  process.stdout.write("\x1b[2J");
+  draw();
+  if (finished) { process.stdout.write("\x1b[?25h\n"); return; }
+  let tick = 0;
+  const timer = setInterval(() => {
+    f.poll(readInflight());
+    tick += 1;
+    // Redraw on change, and every few seconds so "last activity" keeps counting.
+    if (dirty || tick % 4 === 0) draw();
+    if (finished) { clearInterval(timer); f.flush(); draw(); process.stdout.write("\x1b[?25h\n"); process.exit(0); }
+  }, POLL_MS);
+  process.stdout.on("resize", () => { process.stdout.write("\x1b[2J"); draw(); });
+  const stop = () => { clearInterval(timer); process.stdout.write("\x1b[?25h\n"); process.exit(0); };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
 }
 
 export async function runTail(argv) {
@@ -156,6 +204,11 @@ export async function runTail(argv) {
     process.stderr.write("hubctl tail: no transcripts yet\n");
     process.exitCode = 1;
     return;
+  }
+
+  if (args.includes("--frame")) {
+    if (targets.length !== 1) { process.stderr.write("hubctl tail --frame follows one run\n"); process.exitCode = 1; return; }
+    return runFrame(targets[0], { color, title: flagValue(args, "--title") });
   }
 
   const followers = new Map();

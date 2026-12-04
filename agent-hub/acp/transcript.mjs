@@ -24,6 +24,8 @@ function toolPath(update) {
   if (located) return located.path;
   const raw = update?.rawInput;
   if (!raw || typeof raw !== 'object') return null;
+  // A shell command's path is its working directory, not a file it touches.
+  if (typeof raw.command === 'string') return null;
   // A search names what it looks for, and where.
   if (typeof raw.pattern === 'string' && raw.pattern) {
     return typeof raw.path === 'string' && raw.path ? `${raw.pattern} in ${raw.path}` : raw.pattern;
