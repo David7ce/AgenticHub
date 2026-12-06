@@ -1,20 +1,23 @@
 // data.mjs — what the Equipo tab shows, read at build time.
 //
-// Three sources, all owned by agent-hub; nothing here writes to them:
+// Four sources; nothing here writes to them:
 //   roles      agent-hub/roles/lead (the lead's settings and its subagents) and
 //              models.json (the default OpenCode model);
 //   tasks      `hubctl tasks list --json`, the same queue the lead works;
-//   runs       workspaces-panel/logs/runs.jsonl, the audit line of every run.
+//   runs       workspaces-panel/logs/runs.jsonl, the audit line of every run;
+//   lead usage the lead's Claude Code transcripts (usage fields only).
 // A missing source leaves its part empty with the reason; the build never fails.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import { PROJECTS_DIR } from '../../core/paths.mjs';
 
 export const HUB_DIR = join(dirname(PROJECTS_DIR), 'agent-hub');
 export const RUN_LOG = join(PROJECTS_DIR, 'logs', 'runs.jsonl');
+export const CLAUDE_PROJECTS = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects');
 export const TASK_STATES = ['queued', 'running', 'review', 'done', 'blocked', 'cancelled'];
 /** The worker ladder of `hubctl tasks run --sandbox` (task-escalation.mjs): cheap first, Sonnet last. */
 export const WORKER_ROLES = ['opencode', 'haiku', 'sonnet'];
@@ -166,13 +169,86 @@ export function summarizeTasks(tasks, { limit = 40 } = {}) {
   return { counts, total: tasks.length, waitingOwner: counts.review + needsOwner, escalated, rows };
 }
 
+/** Claude Code's folder name for a working directory: every non-alphanumeric becomes `-`. */
+export function claudeProjectDir(cwd) {
+  return String(cwd).replace(/[^A-Za-z0-9]/g, '-');
+}
+
+const LEAD_ROLE = 'lead';
+
+/**
+ * The lead's own spend, from its Claude Code transcripts (the folder of
+ * roles/lead): the lead's sessions and, under `<session>/subagents`, each
+ * subagent run, named by its `.meta.json` agentType. Only usage fields are read,
+ * never message text. Streamed snapshots repeat, so messages are deduped by
+ * session + message id, as in the usage collector. It is a Pro subscription:
+ * tokens, not money.
+ */
+export function readLeadUsage({ hubDir = HUB_DIR, projectsDir = CLAUDE_PROJECTS, now = new Date(), days = 30 } = {}) {
+  const want = claudeProjectDir(join(hubDir, 'roles', 'lead')).toLowerCase();
+  let dir = null;
+  try { dir = readdirSync(projectsDir).find((name) => name.toLowerCase() === want) ?? null; } catch { /* no Claude history */ }
+  if (!dir) return { available: false, roles: {} };
+  const root = join(projectsDir, dir);
+  const files = [];
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.jsonl')) files.push({ path: join(root, entry.name), role: LEAD_ROLE });
+    if (!entry.isDirectory()) continue;
+    const sub = join(root, entry.name, 'subagents');
+    let names = [];
+    try { names = readdirSync(sub); } catch { continue; }
+    for (const name of names.filter((n) => n.endsWith('.jsonl'))) {
+      let role = 'subagent';
+      try { role = readJson(join(sub, name.replace(/\.jsonl$/, '.meta.json'))).agentType || role; } catch { /* no meta */ }
+      files.push({ path: join(sub, name), role });
+    }
+  }
+  const since = now.getTime() - days * 86_400_000;
+  const messages = new Map();
+  for (const file of files) {
+    let text = '';
+    try { text = readFileSync(file.path, 'utf8'); } catch { continue; }
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.includes('"usage"')) continue;
+      let record;
+      try { record = JSON.parse(line); } catch { continue; }
+      const message = record?.message;
+      const usage = message?.usage;
+      const time = Date.parse(record?.timestamp);
+      if (!usage || !message.model || message.model === '<synthetic>' || !Number.isFinite(time) || time < since) continue;
+      const id = message.id || record.requestId;
+      if (!id) continue;
+      const session = record.sessionId || basename(file.path, '.jsonl');
+      messages.set(`${file.role}\u001f${session}\u001f${id}`, { role: file.role, session, model: message.model, usage, time });
+    }
+  }
+  const roles = {};
+  for (const m of messages.values()) {
+    const r = roles[m.role] ??= { role: m.role, sessions: new Set(), messages: 0, models: new Set(), tokens: 0, cacheRead: 0, lastAt: null };
+    r.sessions.add(m.session);
+    r.models.add(m.model);
+    r.messages += 1;
+    r.tokens += (Number(m.usage.input_tokens) || 0) + (Number(m.usage.output_tokens) || 0)
+      + (Number(m.usage.cache_creation_input_tokens) || 0);
+    r.cacheRead += Number(m.usage.cache_read_input_tokens) || 0;
+    const at = new Date(m.time).toISOString();
+    if (!r.lastAt || at > r.lastAt) r.lastAt = at;
+  }
+  for (const r of Object.values(roles)) {
+    r.sessions = r.sessions.size;
+    r.models = [...r.models].sort();
+  }
+  return { available: true, roles };
+}
+
 /** Everything the page needs, from the real sources. */
-export function readTeam({ hubDir = HUB_DIR, runLog = RUN_LOG, now = new Date(), days = 30 } = {}) {
+export function readTeam({ hubDir = HUB_DIR, runLog = RUN_LOG, projectsDir = CLAUDE_PROJECTS, now = new Date(), days = 30 } = {}) {
   const { tasks, error } = readTasks({ hubDir });
   return {
     days,
     roles: readRoles(hubDir),
     runs: summarizeRuns(readRuns(runLog, { now, days })),
+    leadUsage: readLeadUsage({ hubDir, projectsDir, now, days }),
     queue: summarizeTasks(tasks),
     tasksError: error,
   };

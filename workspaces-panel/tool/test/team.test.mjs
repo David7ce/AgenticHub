@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 
-import { frontmatter, readRoles, readRuns, readTasks, roleOf, summarizeRuns, summarizeTasks } from '../pages/team/data.mjs';
+import { claudeProjectDir, frontmatter, readLeadUsage, readRoles, readRuns, readTasks, roleOf, summarizeRuns, summarizeTasks } from '../pages/team/data.mjs';
 import { formatDuration, renderTeamPage } from '../pages/team/team.mjs';
 
 function fakeHub() {
@@ -148,4 +148,51 @@ test('durations read as seconds or minutes', () => {
   assert.equal(formatDuration(null), '—');
   assert.equal(formatDuration(9_400), '9 s');
   assert.equal(formatDuration(125_000), '2 min 05 s');
+});
+
+test('the lead spend comes from its own transcripts, split by subagent, deduped and without text', () => {
+  const hub = fakeHub();
+  const projects = mkdtempSync(join(tmpdir(), 'team-claude-'));
+  try {
+    assert.equal(claudeProjectDir('D:/W s/agent-hub'), 'D--W-s-agent-hub');
+    assert.deepEqual(readLeadUsage({ hubDir: hub, projectsDir: projects }), { available: false, roles: {} });
+    // Claude Code may write the drive letter in either case.
+    const dir = join(projects, claudeProjectDir(join(hub, 'roles', 'lead')).toLowerCase());
+    const sub = join(dir, 's1', 'subagents');
+    mkdirSync(sub, { recursive: true });
+    const line = (id, model, time, usage, extra = {}) => JSON.stringify({ sessionId: 's1', timestamp: time, message: { id, model, usage, content: 'secret prompt' }, ...extra });
+    const u = { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 100, cache_read_input_tokens: 1000 };
+    writeFileSync(join(dir, 's1.jsonl'), [
+      line('m1', 'claude-opus-5-5', '2026-12-06T10:00:00Z', { ...u, output_tokens: 1 }),
+      line('m1', 'claude-opus-5-5', '2026-12-06T10:00:01Z', u), // streamed snapshot of m1: counted once, last wins
+      line('m2', 'claude-opus-5-5', '2026-10-01T10:00:00Z', u), // outside the 30 days
+      line('m3', '<synthetic>', '2026-12-06T10:00:00Z', u),
+      'not json',
+    ].join('\n'));
+    writeFileSync(join(sub, 'agent-a.jsonl'), line('r1', 'claude-haiku-5-5', '2026-12-06T11:00:00Z', u));
+    writeFileSync(join(sub, 'agent-a.meta.json'), JSON.stringify({ agentType: 'reader' }));
+    writeFileSync(join(sub, 'agent-b.jsonl'), line('x1', 'claude-sonnet-5-5', '2026-12-06T11:00:00Z', u));
+    const usage = readLeadUsage({ hubDir: hub, projectsDir: projects, now: new Date('2026-12-07T00:00:00Z') });
+    assert.equal(usage.available, true);
+    assert.deepEqual(usage.roles.lead, { role: 'lead', sessions: 1, messages: 1, models: ['claude-opus-5-5'], tokens: 115, cacheRead: 1000, lastAt: '2026-12-06T10:00:01.000Z' });
+    assert.equal(usage.roles.reader.tokens, 115);
+    assert.equal(usage.roles.subagent.models[0], 'claude-sonnet-5-5');
+    assert.ok(!JSON.stringify(usage).includes('secret'));
+
+    const html = renderTeamPage({
+      days: 30, roles: readRoles(hub), runs: {}, leadUsage: usage,
+      queue: summarizeTasks([]), tasksError: null,
+    });
+    assert.match(html, /data-k="planNote"/);
+    assert.match(html, /data-k="workTokens"/);
+    const source = readFileSync(new URL('../pages/team/team.js', import.meta.url), 'utf8');
+    const ctx = {};
+    vm.runInNewContext(`${source.split('(() => {')[0]}; this.copy = TEAM_COPY;`, ctx);
+    for (const key of new Set([...html.matchAll(/data-k="([^"]+)"/g)].map((m) => m[1]))) {
+      assert.ok(key in ctx.copy.es && key in ctx.copy.en, `missing copy for ${key}`);
+    }
+  } finally {
+    rmSync(hub, { recursive: true, force: true });
+    rmSync(projects, { recursive: true, force: true });
+  }
 });

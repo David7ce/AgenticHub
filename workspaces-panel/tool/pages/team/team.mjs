@@ -44,6 +44,17 @@ function metrics(stats) {
     </dl>`;
 }
 
+/** Spend of the lead or a subagent, from its transcripts: tokens on the Pro plan, no money. */
+export function usageMetrics(usage) {
+  if (!usage?.messages) return '<p class="tm-quiet" data-k="noUsage">Sin uso en el periodo.</p>';
+  return `<dl class="tm-metrics">
+      <div><dt data-k="sessions">Sesiones</dt><dd>${usage.sessions}</dd></div>
+      <div><dt data-k="messages">Mensajes</dt><dd>${usage.messages}</dd></div>
+      <div><dt data-k="workTokens">Tokens sin caché</dt><dd>${formatTokens(usage.tokens)}</dd></div>
+      <div><dt data-k="cacheRead">Lectura de caché</dt><dd>${formatTokens(usage.cacheRead)}</dd></div>
+    </dl>`;
+}
+
 function workerCard(worker, stats, step) {
   const brand = worker.agent === 'opencode' ? 'opencode' : 'claude';
   return `<article class="tm-node tm-worker tm-${brand}" data-role="${esc(worker.role)}">
@@ -54,19 +65,21 @@ function workerCard(worker, stats, step) {
   </article>`;
 }
 
-function helperCard(helper) {
+function helperCard(helper, usage) {
   const known = helper.name in ES;
   return `<article class="tm-node tm-helper tm-claude">
     <header><h4>${esc(helper.name)}</h4><span class="tm-badge">${esc(helper.model ?? '—')}</span></header>
     <p class="tm-use"${known ? ` data-k="${esc(helper.name)}"` : ''}>${esc(known ? ES[helper.name] : helper.description)}</p>
+    ${usageMetrics(usage)}
   </article>`;
 }
 
 export function renderOrg(team) {
   const { roles, runs } = team;
+  const spend = team.leadUsage?.roles ?? {};
   const workers = roles.workers.map((w, i) => workerCard(w, runs[w.role], i + 1)).join('\n');
   const helpers = roles.helpers.length
-    ? roles.helpers.map(helperCard).join('\n')
+    ? roles.helpers.map((h) => helperCard(h, spend[h.name])).join('\n')
     : '<p class="tm-quiet" data-k="noHelpers">Sin subagentes definidos.</p>';
   const others = Object.values(runs).filter((r) => !WORKER_ROLES.includes(r.role));
   const otherBlock = others.length
@@ -84,6 +97,8 @@ export function renderOrg(team) {
       <header><h4 data-k="lead">Jefe de proyecto</h4><span class="tm-badge">${esc(roles.lead.model)} · ${esc(roles.lead.effort)}</span></header>
       <p class="tm-use" data-k="leadUse">Decide qué y cuándo está hecho; no edita ni acepta.</p>
       <p class="note"><span data-k="fallback">Plan B</span>: <code>${esc(roles.lead.fallback)}</code> · <code>hubctl lead --herdr</code></p>
+      ${usageMetrics(spend.lead)}
+      <p class="note" data-k="planNote">Plan Pro: tokens de sus sesiones, no dinero; cada subagente, en su tarjeta.</p>
     </article>
     <div class="tm-link" aria-hidden="true"></div>
     <div class="tm-branches">

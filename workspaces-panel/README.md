@@ -262,7 +262,11 @@ one file.
   for Claude, the list price over the last 30 days, from the queue lines of
   `logs/runs.jsonl`. Below it are the task queue's counts by state and its newest
   40 tasks, from `hubctl tasks list --json`, without prompts. The lead's own
-  sessions are not in that log; their usage is on AI Usage. If hubctl fails,
+  sessions are not in that log: the lead and each subagent card show sessions,
+  messages and tokens (without cache, and cache reads apart) from the lead's
+  Claude Code transcripts (`~/.claude/projects/<roles/lead folder>`, subagents
+  named by their `.meta.json`), reading only the usage fields. Pro plan, so
+  tokens, not money; the same tokens also count in AI Usage. If hubctl fails,
   the queue part shows the reason and the rest of the build carries on.
 
 ## Code layout
@@ -280,7 +284,7 @@ one file.
     tool/pages/usage/     AI Usage: usage.mjs (render), view.mjs (page data), usage.html,
                           usage.css, copy.js, chart.js, usage.js
     tool/pages/roadmap/   Roadmap: roadmap.mjs (parse + render), roadmap.html, roadmap.css, roadmap.js
-    tool/pages/team/      Team: data.mjs (roles, queue, runs), team.mjs (render), team.html, team.css, team.js
+    tool/pages/team/      Team: data.mjs (roles, queue, runs, lead usage), team.mjs (render), team.html, team.css, team.js
     tool/pages/shared/    document.mjs (renderDocument, hashed assets, vscodeHref), notes.mjs
                           (reads the Markdown notes), tokens, base, shell, format, calendar and filter
     tool/schedule/        optional hourly Windows task running refresh
