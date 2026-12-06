@@ -40,6 +40,94 @@ else
   echo "python3 installed: $(command -v python3)"
 fi
 
+if [ "${TOOLCHAIN:-}" = android ]; then
+  # JDK and system libraries from Debian's signed apt repository; the Android
+  # SDK from Google's repository, each zip checked against the SHA-1 that the
+  # repository index lists (the only checksum Google publishes). The SDK is
+  # installed under the agent's home directory, so it needs no sudo.
+  ANDROID_PLATFORM="${ANDROID_PLATFORM:-36}"
+  ANDROID_BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-36.0.0}"
+  SDK="$HOME/android-sdk"
+  echo "== jdk 21 (apt)"
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq openjdk-21-jdk-headless unzip libgl1 >/dev/null
+  java -version 2>&1 | head -1
+
+  echo "== android sdk (platform $ANDROID_PLATFORM, build-tools $ANDROID_BUILD_TOOLS)"
+  if [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+    echo "cmdline-tools already present"
+  else
+    tmp=$(mktemp -d)
+    curl -fsSL https://dl.google.com/android/repository/repository2-3.xml -o "$tmp/repo.xml"
+    # Newest stable cmdline-tools archive for Linux: "<sha1> <file name>".
+    python3 - "$tmp/repo.xml" > "$tmp/pick" <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+best = None
+for pkg in root.iter():
+    if not pkg.tag.endswith('remotePackage') or not pkg.get('path', '').startswith('cmdline-tools;'):
+        continue
+    if 'alpha' in pkg.get('path') or 'beta' in pkg.get('path'):
+        continue
+    channel = pkg.find('channelRef')
+    if channel is not None and channel.get('ref') != 'channel-0':
+        continue
+    rev = pkg.find('revision')
+    version = tuple(int(rev.findtext(k) or 0) for k in ('major', 'minor', 'micro'))
+    for archive in pkg.iter('archive'):
+        if archive.findtext('host-os') == 'linux':
+            url = archive.find('complete/url').text
+            sha1 = archive.find('complete/checksum').text
+            if best is None or version > best[0]:
+                best = (version, sha1, url)
+if best is None:
+    sys.exit('no linux cmdline-tools in the repository index')
+print(best[1], best[2])
+PY
+    read -r sha1 file < "$tmp/pick"
+    curl -fsSL "https://dl.google.com/android/repository/$file" -o "$tmp/$file"
+    echo "$sha1  $tmp/$file" | sha1sum -c -
+    mkdir -p "$SDK/cmdline-tools"
+    unzip -q "$tmp/$file" -d "$tmp/unzipped"
+    rm -rf "$SDK/cmdline-tools/latest"
+    mv "$tmp/unzipped/cmdline-tools" "$SDK/cmdline-tools/latest"
+    rm -rf "$tmp"
+  fi
+  # sdkmanager verifies each package it downloads against the repository index.
+  yes 2>/dev/null | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null || true
+  "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+    "platform-tools" "platforms;android-$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" | tail -1
+  # sbx sources this file in every shell, including the agent's own.
+  sudo sh -c "cat > /etc/sandbox-persistent.d-android.sh" <<EOF
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export ANDROID_HOME=$SDK
+export ANDROID_SDK_ROOT=$SDK
+EOF
+  sudo touch /etc/sandbox-persistent.sh
+  grep -q sandbox-persistent.d-android /etc/sandbox-persistent.sh ||
+    echo '. /etc/sandbox-persistent.d-android.sh' | sudo tee -a /etc/sandbox-persistent.sh >/dev/null
+fi
+
+for version in ${GRADLE_VERSIONS:-}; do
+  # Pre-fills the Gradle wrapper cache, at the path the wrapper itself computes
+  # (base-36 MD5 of the distribution URL), checked against gradle.org's SHA-256.
+  echo "== gradle $version (wrapper cache)"
+  name="gradle-$version-bin"
+  url="https://services.gradle.org/distributions/$name.zip"
+  hash=$(python3 -c 'import hashlib,sys
+n=int.from_bytes(hashlib.md5(sys.argv[1].encode()).digest(),"big"); s=""
+while n: n,r=divmod(n,36); s="0123456789abcdefghijklmnopqrstuvwxyz"[r]+s
+print(s or "0")' "$url")
+  dir="$HOME/.gradle/wrapper/dists/$name/$hash"
+  if [ -f "$dir/$name.zip.ok" ]; then echo "already present"; continue; fi
+  mkdir -p "$dir"
+  curl -fsSL "$url" -o "$dir/$name.zip"
+  echo "$(curl -fsSL "$url.sha256")  $dir/$name.zip" | sha256sum -c -
+  unzip -q "$dir/$name.zip" -d "$dir"
+  rm "$dir/$name.zip"
+  touch "$dir/$name.zip.ok"
+done
+
 echo "== cleanup (sessions and history; sign-in kept)"
 # Claude keeps its sign-in in ~/.claude/.credentials.json; OpenCode 2.x keeps
 # sign-in AND sessions in ~/.local/share/opencode/opencode.db, so that file stays.

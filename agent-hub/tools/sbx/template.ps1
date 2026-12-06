@@ -6,17 +6,21 @@
 .DESCRIPTION
   Copies provision.sh into the source sandbox, runs it (Node from the official
   tarball, python3, cleanup of sessions and history; -Update also runs the
-  agent's own updater), stops the sandbox and saves it as
+  agent's own updater; -Toolchain android adds JDK 21 and the Android SDK;
+  -Gradle pre-fills the wrapper cache), stops the sandbox and saves it as
   agentichub/<agent>:<yyyyMMdd>. The template contains a credential: it stays in
   the local image store. Never push it or use it with --cloud.
 
 .EXAMPLE
   pwsh -NoProfile -File template.ps1 -Agent claude
   pwsh -NoProfile -File template.ps1 -Agent opencode -Update
+  pwsh -NoProfile -File template.ps1 -Agent opencode -Toolchain android -Gradle 8.14.3
 #>
 param(
   [Parameter(Mandatory)][ValidateSet('claude', 'opencode')][string]$Agent,
-  [switch]$Update
+  [switch]$Update,
+  [ValidateSet('android')][string]$Toolchain,
+  [ValidatePattern('^\d+(\.\d+){1,2}$')][string[]]$Gradle = @()
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -38,7 +42,10 @@ if (-not ($list | Select-String -Pattern "^$Source\s")) {
 }
 
 Invoke-Sbx cp $Provision "${Source}:/tmp/provision.sh" | Out-Null
-$envPrefix = if ($Update) { 'UPDATE_AGENTS=1 ' } else { '' }
+$envPrefix = ''
+if ($Update) { $envPrefix += 'UPDATE_AGENTS=1 ' }
+if ($Toolchain) { $envPrefix += "TOOLCHAIN=$Toolchain " }
+if ($Gradle.Count) { $envPrefix += "GRADLE_VERSIONS='$($Gradle -join ' ')' " }
 Invoke-Sbx exec $Source sh -c "${envPrefix}sh /tmp/provision.sh" | Where-Object { $_ -notmatch 'started$' }
 
 # template save prompts while the sandbox runs; a stopped sandbox saves without asking.
