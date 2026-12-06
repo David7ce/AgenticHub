@@ -72,8 +72,8 @@ export function defaultModel(agent, catalog = null) {
 const SAFE_MODEL = /^[A-Za-z0-9._\/:#-]+$/;
 
 /**
- * The task prompt plus what this mode changes. Templates ask for a commit per
- * step, which suits a worktree run; here `.git` is mounted read-only, so the
+ * The task prompt plus what this mode changes. Templates already say not to
+ * commit; this repeats it because here `.git` is mounted read-only, so the
  * worker leaves its changes uncommitted and the owner commits them on accept.
  */
 export const SANDBOX_NOTE = 'Modo sandbox: `.git` es de solo lectura. No hagas commit (aunque las instrucciones lo pidan): deja los cambios sin commit en el directorio actual; el dueño hace el commit al aceptar. Usa `python3`, no `python`.';
