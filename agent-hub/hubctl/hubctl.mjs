@@ -36,6 +36,7 @@ import { runInit } from "./commands/init.mjs";
 import { runTail } from "./commands/tail.mjs";
 import { runWatch } from "./commands/watch.mjs";
 import { runDesk } from "./commands/desk.mjs";
+import { runJefe } from "./commands/jefe.mjs";
 
 export { buildHubArgs, inferSessionAgent, summarizeConsent } from "./common.mjs";
 export {
@@ -76,6 +77,7 @@ async function main() {
   if (command === "clean") return runClean(argv.slice(1));
   if (command === "verify") return runVerify(argv.slice(1));
   if (command === "init") return runInit(argv.slice(1));
+  if (command === "jefe") return runJefe(argv);
   if (command === "-h" || command === "--help" || command === "help") {
     process.stdout.write(
       [
@@ -97,6 +99,7 @@ async function main() {
         "  run <agent> [--worktree] [--model ID]   run one agent through hub-acp",
         "  handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]   relay this tree to another agent (quota ran out)",
         "  tasks add|list|show|run|done|block|cancel|retry   the thin work queue (hubctl tasks --help)",
+        "  jefe [--herdr] [--model opus|sonnet] [--effort medium]   open the project lead (Claude Code in roles/jefe): plans, queues and rejects; never accepts",
         "  attach <session> [--agent NAME]  resume a session",
         "  path <path> [--json]             both spellings of one path (Windows/WSL)",
         "  bench [args...]                  run the benchmark (passes --dry-run, --reps, --model through)",

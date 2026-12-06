@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "opus",
+  "permissions": {
+    "allow": [
+      "Bash(node hub.mjs brief *)",
+      "Bash(node hub.mjs status *)",
+      "Bash(node hub.mjs usage *)",
+      "Bash(node hub.mjs limits *)",
+      "Bash(node hub.mjs tasks list *)",
+      "Bash(node hub.mjs tasks show *)",
+      "Bash(node hub.mjs tasks report *)",
+      "Bash(node hub.mjs tasks diff *)",
+      "Bash(node hub.mjs tasks add *)",
+      "Bash(node hub.mjs tasks run --sandbox *)",
+      "Bash(node hub.mjs tasks wait *)",
+      "Bash(node hub.mjs tasks reject *)",
+      "Bash(node hub.mjs tasks cancel *)"
+    ],
+    "deny": [
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "Bash(node hub.mjs tasks accept *)",
+      "Bash(node hub.mjs tasks done *)",
+      "Bash(node hub.mjs tasks retry *)",
+      "Bash(git *)",
+      "Bash(rm *)",
+      "Read(**/.env)",
+      "Read(**/.env.*)"
+    ]
+  }
+}

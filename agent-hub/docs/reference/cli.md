@@ -55,7 +55,8 @@ runs remain visible from either side; only external agents are platform-local.
 | `spend [--days N] [--date YYYY-MM-DD] [--by ...] [--json\|--csv]` | Tokens by project and day: OpenCode records, Claude cost-only, Codex rollout tokens/estimated cost |
 | `doctor [--json] [--fast]` | Config coherence: registry vs consent, enforced `limits`, expiry, prose-vs-enforced budget, broken relative links in current docs, stale inflight/locks, `core.hooksPath`, `opencode mcp list` (`--fast` skips the network probes it cannot answer honestly). Exit 1 on any `fail` |
 | `run <agent> [--worktree]` | One agent through `hub-acp`; consent checked first |
-| `tasks add\|list\|show\|run\|done\|block\|cancel\|retry` | The thin work queue (see below) |
+| `tasks add\|list\|show\|run\|diff\|done\|block\|cancel\|retry` | The thin work queue (see below) |
+| `jefe [--herdr] [--model opus\|sonnet]` | The project lead: Claude Code that queues, launches and reviews tasks but never accepts them (see below) |
 | `handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]` | Relay a tree to another agent when a pool runs out |
 | `attach <session>` | Continue using the agent's advertised resume or load capability; infers the agent from `runs.jsonl` |
 | `path <path>` | Both Windows and WSL spellings |
@@ -142,6 +143,35 @@ exactly as `hub-acp` would, and every outcome (`ok`, `failed`, `timeout`,
 - `--timeout` stops the sandbox. Claude's list price is logged as
   `listCostUsd`, never as `cost`: a subscription run spends no dollars.
 - Evidence and limits: [sbx probe](../benchmarks/sbx-probe-2026-12-06.md).
+
+#### Retries and escalation (sandbox runs)
+
+With `--sandbox`, a task that ends `failed` or `timeout` is requeued once on
+the same rung. After 2 attempts it moves up: `opencode` or `claude --model
+haiku` → `claude --model sonnet`. Two more failures on Sonnet block it as
+`needs owner`. `tasks reject` follows the same ladder: once a task has been
+attempted twice, a rejection escalates it instead of just requeueing.
+Each escalation appends a `--- Escalada ---` note to the prompt. A consent denial
+is never retried. `--no-escalate` turns this off for `tasks run` and
+`tasks reject`.
+
+### `tasks diff <id> [--stat]`
+
+Prints the task worktree's diff against `HEAD`, followed by the list of
+untracked files. Use it to review the work before you accept or reject it.
+
+## jefe — the project lead
+
+```powershell
+node hubctl/hubctl.mjs jefe [--herdr] [--model opus|sonnet] [--effort medium]
+```
+
+Opens Claude Code in [roles/jefe](../../roles/jefe/README.md). The lead splits
+a goal into tasks, assigns workers, launches them with `tasks run --sandbox`,
+reviews them through a Haiku reader (or a Sonnet reviewer for risky work), and
+rejects with reasons. It never accepts: it leaves you the
+`tasks accept ID --commit` line to run. `--herdr` opens it in a new tab of the
+running Herdr.
 
 ## search — history from current source files
 

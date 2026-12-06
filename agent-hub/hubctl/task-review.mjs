@@ -12,6 +12,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { detectVerifyCommand, tailLines } from './commands/verify.mjs';
 import { finishTask, getTask, retryTask } from './tasks.mjs';
+import { escalationOnReject } from './task-escalation.mjs';
 
 function git(args, cwd) {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
@@ -123,8 +124,12 @@ export function acceptTask(db, id, opts = {}) {
   return { task: done, sha, from, branch: branch.out, verify: verified, copied, evidence, removed };
 }
 
-/** Requeue a task with the review appended to its prompt; its worktree stays. */
-export function rejectTask(db, id, reason, { now = new Date() } = {}) {
+/**
+ * Requeue a task with the review appended to its prompt; its worktree stays.
+ * With `escalate`, a rejection that would be the third try on the same rung
+ * moves the task up the ladder instead (task-escalation.mjs), or to the owner.
+ */
+export function rejectTask(db, id, reason, { now = new Date(), escalate = false } = {}) {
   const text = String(reason ?? '').trim();
   if (!text) throw new Error('reject needs --reason: what has to change');
   const task = getTask(db, id);
@@ -134,5 +139,9 @@ export function rejectTask(db, id, reason, { now = new Date() } = {}) {
   const prompt = `${task.prompt.trimEnd()}\n\n--- Revisión ${stamp} (intento ${task.attempts}) ---\n` +
     `${text}\nContinúa desde el trabajo ya hecho en tu copia; no empieces de cero.\n`;
   db.prepare('UPDATE tasks SET prompt = ? WHERE id = ?').run(prompt, id);
+  if (escalate) {
+    const moved = escalationOnReject(db, getTask(db, id), text);
+    if (moved) return moved;
+  }
   return retryTask(db, id);
 }

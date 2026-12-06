@@ -32,6 +32,7 @@ import { initRepo, preflight, renderPreflight } from "../task-preflight.mjs";
 import { buildReport, gitFacts } from "../task-report.mjs";
 import { applyTemplate, parseVars } from "../task-templates.mjs";
 import { runInSandbox } from "../sandbox-run.mjs";
+import { afterFailure } from "../task-escalation.mjs";
 import { spawnSync } from "node:child_process";
 
 function gitHead(cwd) {
@@ -57,7 +58,10 @@ const TASK_USAGE = `usage: hubctl tasks <command>
       --herdr runs the queue in a tab of the open Herdr; each agent gets its own tab
       --sandbox runs each task in a fresh Docker Sandboxes microVM (claude, opencode)
       from the newest agentichub/<agent> template: only the worktree is writable,
-      the git dir is read-only (no commits inside: accept --commit does it)
+      the git dir is read-only (no commits inside: accept --commit does it).
+      With --sandbox a failed or timed-out task is retried once, then moved up
+      (opencode or claude haiku -> claude sonnet), then left for the owner;
+      --no-escalate turns that off. A consent denial is never retried.
   done <id> --evidence TEXT|PATH
   block <id> --reason TEXT
   cancel <id>
@@ -66,11 +70,13 @@ const TASK_USAGE = `usage: hubctl tasks <command>
       test the worktree, fast-forward the main branch to it, copy ignored
       artifacts, remove the worktree and mark the task done with the evidence
   report <id>          the queue's report: commits, diff, uncommitted files, agent summary
+  diff <id> [--stat]   what the task's worktree changed (uncommitted diff and new files), read-only
   wait [<id>...] [--timeout MS] [--interval MS]
       block until those tasks (default: all queued/running) finish; bell at the end,
       exit 1 if any ended blocked or cancelled, 2 on timeout
-  reject <id> --reason TEXT
-      requeue with the review appended; the next run continues in the same worktree
+  reject <id> --reason TEXT [--no-escalate]
+      requeue with the review appended; the next run continues in the same worktree.
+      After two tries on one rung it moves the task up the ladder, or to the owner
 `;
 
 function openTasks() {
@@ -181,7 +187,7 @@ function recordRun(db, task, { code, stdout, stderr, result, tree, base, info, s
     `${finished.id}  ${finished.state.padEnd(8)} ${finished.agent.padEnd(9)} ${seconds}s ${costLabel}` +
     `${changed ? `  worktree ${tree}` : ""}\n`,
   );
-  return finished;
+  return { ...finished, runStatus: result?.status ?? (ok ? "ok" : "failed") };
 }
 
 async function runTaskQueue(argv) {
@@ -196,6 +202,7 @@ async function runTaskQueue(argv) {
     sandboxMemory: taskFlag(argv, "--sandbox-memory", "4g"),
     sandboxCpus: Number(taskFlag(argv, "--sandbox-cpus", 2)),
   };
+  opts.escalate = opts.sandbox && !argv.includes("--no-escalate");
   if (!Number.isInteger(opts.parallel) || opts.parallel < 1) throw new Error("--parallel must be >= 1");
 
   const db = openTasks();
@@ -211,7 +218,13 @@ async function runTaskQueue(argv) {
       const task = claimNext(db);
       if (!task) return;
       try {
-        await runOneTask(db, task, opts);
+        const finished = await runOneTask(db, task, opts);
+        if (opts.escalate && finished.state === "blocked") {
+          const { action, task: next } = afterFailure(db, finished.id, finished.runStatus);
+          if (action === "retry") process.stdout.write(`${next.id}  retry    ${next.agent} (attempt ${next.attempts + 1})\n`);
+          if (action === "escalate") process.stdout.write(`${next.id}  escalate -> ${next.agent}${next.model ? ` (${next.model})` : ""}\n`);
+          if (action === "owner") process.stdout.write(`${next.id}  owner    ${next.error}\n`);
+        }
       } catch (error) {
         finishTask(db, task.id, { state: "blocked", error: error.message });
         process.stderr.write(`${task.id}  blocked  ${error.message}\n`);
@@ -383,10 +396,23 @@ export function runTasks(argv) {
 
   if (sub === "wait") return waitTasks(db, rest);
 
+  if (sub === "diff") {
+    const id = rest.find((arg) => !arg.startsWith("--"));
+    if (!id) throw new Error("usage: hubctl tasks diff <id> [--stat]");
+    const task = getTask(db, id);
+    if (!task) throw new Error(`no such task: ${id}`);
+    if (!task.worktree || !existsSync(task.worktree)) return process.stdout.write("no worktree left (no changes, or already accepted)\n");
+    const git = (args) => spawnSync("git", ["-C", task.worktree, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 32 * 1024 * 1024 }).stdout ?? "";
+    const untracked = git(["ls-files", "--others", "--exclude-standard"]).split("\n").filter(Boolean);
+    process.stdout.write(git(["diff", rest.includes("--stat") ? "--stat" : "--no-color", "HEAD"]));
+    if (untracked.length) process.stdout.write(`\nnew files (${untracked.length}):\n${untracked.map((f) => `  ${f}`).join("\n")}\n`);
+    return;
+  }
+
   if (sub === "reject") {
     const id = rest.find((arg, i) => !arg.startsWith("--") && rest[i - 1] !== "--reason");
     if (!id) throw new Error("usage: hubctl tasks reject <id> --reason TEXT");
-    process.stdout.write(`${renderTask(rejectTask(db, id, taskFlag(rest, "--reason")))}\n`);
+    process.stdout.write(`${renderTask(rejectTask(db, id, taskFlag(rest, "--reason"), { escalate: !rest.includes("--no-escalate") }))}\n`);
     return;
   }
 
