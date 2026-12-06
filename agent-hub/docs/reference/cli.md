@@ -57,6 +57,7 @@ runs remain visible from either side; only external agents are platform-local.
 | `run <agent> [--worktree]` | One agent through `hub-acp`; consent checked first |
 | `tasks add\|list\|show\|run\|diff\|done\|block\|cancel\|retry` | The thin work queue (see below) |
 | `lead [--herdr] [--model opus\|sonnet]` | The project lead: Claude Code that queues, launches and reviews tasks but never accepts them (see below) |
+| `line [--watch] [--plain]` | One line for a header: the lead's state (from Herdr) and the queue (running, queued, review, owner). `lead --herdr` shows it in a thin pane under the lead and in the tab title; the Claude Code status line shows it while there is activity |
 | `handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]` | Relay a tree to another agent when a pool runs out |
 | `attach <session>` | Continue using the agent's advertised resume or load capability; infers the agent from `runs.jsonl` |
 | `path <path>` | Both Windows and WSL spellings |
@@ -171,7 +172,8 @@ a goal into tasks, assigns workers, launches them with `tasks run --sandbox`,
 reviews them through a Haiku reader (or a Sonnet reviewer for risky work), and
 rejects with reasons. It never accepts: it leaves you the
 `tasks accept ID --commit` line to run. `--herdr` opens it in a new tab of the
-running Herdr.
+running Herdr. A thin pane under it runs `hubctl line --watch`, and the
+tab title follows the team's state (`lead ● 1 run 2 rev`).
 
 ## search — history from current source files
 

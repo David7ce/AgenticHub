@@ -68,5 +68,15 @@ export async function runLead(argv) {
   const pane = tab.root_pane?.pane_id;
   if (!pane) { process.stderr.write("hubctl: Herdr did not return a pane for the lead tab\n"); process.exitCode = 1; return; }
   herdrJson(["pane", "run", pane, command.join(" ")]);
+  // A thin pane under the lead with `hubctl line --watch`: the team's state in
+  // view while the lead works, and the tab title kept in step with it.
+  const tabId = tab.tab_id ?? tab.root_pane?.tab_id;
+  try {
+    const split = herdrJson(["pane", "split", pane, "--direction", "down", "--ratio", "0.88", "--cwd", HUB]);
+    const header = split.pane?.pane_id;
+    if (header) herdrJson(["pane", "run", header, `node hubctl/hubctl.mjs line --watch${tabId ? ` --herdr-tab ${tabId}` : ""}`]);
+  } catch (error) {
+    process.stderr.write(`hubctl: no header pane (${error.message.split("\n")[0]})\n`);
+  }
   process.stdout.write(`lead running in Herdr: workspace ${workspace}, tab "lead" (${command.slice(1).join(" ")})\n`);
 }
