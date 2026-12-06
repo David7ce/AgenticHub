@@ -55,8 +55,8 @@ permission denials. The owner's accept merged it with tests passing.
 ## Known limits
 
 - Claude workers in sandbox mode need a consent grant that allows `allow-all` on
-  the target repository's worktrees. Today Claude's grant allows that only in
-  `results/claude-sandbox`, so Haiku and Sonnet workers are refused on other
-  repositories until the owner widens `writeTrees`. OpenCode works.
-- `--herdr` combined with `tasks run --sandbox --herdr` has not been tested
-  end to end, and neither have large repositories.
+  the target repository's worktrees. Since 2026-12-06 the owner's grant covers
+  `<repo>/.git/agent-worktrees` under the personal roots (a
+  `ROOT/**/.git/agent-worktrees` entry in `writeTrees`), never the working trees,
+  `Works\` or `Git-clones\`. A repo elsewhere is refused until the owner adds it.
+- Large repositories have not been tested in sandbox mode.

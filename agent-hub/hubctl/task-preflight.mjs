@@ -14,6 +14,7 @@
 // the owner's call, so they are reported with the command that fixes them.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { testConsent } from '../acp/consent.mjs';
 
 function git(args, cwd) {
@@ -37,7 +38,11 @@ export function preflight({ repo, agent, permission = 'allow-all', consentPath, 
     add('identity', ident.ok, ident.ok ? null : 'git has no author identity here: the agent cannot commit',
       `git -C "${repo}" config user.name "..." && git -C "${repo}" config user.email "..."`);
   }
-  const grant = consent(agent, consentPath, { permission, cwd: repo });
+  // Ask about the folder the run will use, not the repo: a grant may cover only
+  // `<repo>/.git/agent-worktrees` (ROOT/**/.git/agent-worktrees in writeTrees).
+  const common = top.ok ? git(['rev-parse', '--path-format=absolute', '--git-common-dir'], repo) : { ok: false };
+  const cwd = common.ok && common.out ? join(common.out, 'agent-worktrees', 'preflight') : repo;
+  const grant = consent(agent, consentPath, { permission, cwd });
   add('consent', grant.ok, grant.ok ? null : grant.reason, 'the owner edits consent.json (an agent never widens a grant)');
   return checks;
 }

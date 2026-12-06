@@ -23,7 +23,7 @@ existing grant; neither a grant nor a cwd is an OS sandbox. `hubctl doctor` warn
 about the limitation. Do not widen a grant to clear the diagnostic.
 
 - `consent.json` is the gate: `enabled`, `overseerAck`, unexpired `expires`, and
-  `limits` (`maxPermission`, `writeTrees`, `maxBudgetUsd`, `maxDailyUsd`, for flat subscriptions like Codex `maxDailyTokens`, and `maxContextTokens` to cut a turn whose context window crosses it) checked
+  `limits` (`maxPermission`, `writeTrees` — plain trees, or `ROOT/**/.git/agent-worktrees` for only the hub's task worktrees under ROOT —, `maxBudgetUsd`, `maxDailyUsd`, for flat subscriptions like Codex `maxDailyTokens`, and `maxContextTokens` to cut a turn whose context window crosses it) checked
   against the exact request. No grant, no run — including `--probe`. It is local and
   ignored: copy `consent.example.json` and edit it. Never widen a grant to make
   something work. Ask.

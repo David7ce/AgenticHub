@@ -62,3 +62,13 @@ test('--init makes a folder with an identity ready', () => {
 test('a missing folder stops at the first check', () => {
   assert.deepEqual(failing(preflight({ repo: join(tmpdir(), 'hub-no-such-folder-xyz'), agent: 'x', consent: granted })), ['repo']);
 });
+
+test('consent is asked for the worktree folder the run will use, not the repo', () => {
+  withEnv(isolated, () => {
+    const repo = folder();
+    git(repo, 'init', '-q');
+    let asked = null;
+    preflight({ repo, agent: 'x', consent: (_agent, _path, request) => { asked = request.cwd; return { ok: true }; } });
+    assert.match(asked.replace(/\\/g, '/'),/\/r\/\.git\/agent-worktrees\/preflight$/);
+  });
+});

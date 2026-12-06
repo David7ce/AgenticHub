@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { checkLimits, isInside, normalizeTree, PERMISSION_RANK, permissionSafetyReason, spentToday, testConsent } from '../consent.mjs';
+import { checkLimits, isInside, normalizeTree, PERMISSION_RANK, permissionSafetyReason, spentToday, testConsent, treeAllows, treePattern } from '../consent.mjs';
 import { rotateIfNeeded } from '../log-rotation.mjs';
 // Spawned hub-acp runs write transcripts under the results dir: keep them out of the real one.
 process.env.AGENT_HUB_RESULTS = mkdtempSync(join(tmpdir(), 'hub-results-'));
@@ -292,4 +292,32 @@ test('writeTrees bounds ask, not only allow-all', () => {
   const outside = checkLimits(limits, { permission: 'ask', cwd: 'D:/Work/other' }, win);
   assert.equal(outside.ok, false);
   assert.match(outside.reason, /not under limits.writeTrees/);
+});
+
+test('ROOT/**/.git/agent-worktrees admits only hub worktrees under ROOT', () => {
+  const entry = 'D:/Work/**/.git/agent-worktrees';
+  const ok = (cwd) => treeAllows(cwd, entry, 'win32');
+  assert.equal(ok('D:/Work/repo/.git/agent-worktrees/20261206-claude'), true);
+  assert.equal(ok('d:\\work\\a\\b\\repo\\.git\\agent-worktrees\\run\\src'), true, 'any depth, any case');
+  assert.equal(ok('D:/Work/.git/agent-worktrees/run'), true, 'the repo at ROOT itself');
+  assert.equal(ok('D:/Work/repo'), false, 'not the working tree');
+  assert.equal(ok('D:/Work/repo/.git'), false, 'not the git dir');
+  assert.equal(ok('D:/Work'), false, 'not ROOT');
+  assert.equal(ok('D:/Work/repo/.git/agent-worktrees-old/run'), false, 'whole segments only');
+  assert.equal(ok('D:/Work/repo/x.git/agent-worktrees/run'), false);
+  assert.equal(ok('D:/Other/repo/.git/agent-worktrees/run'), false, 'outside ROOT');
+  assert.equal(ok('D:/Work/repo/.git/agent-worktrees/../../src'), false, 'dot segments are resolved first');
+  const limits = { writeTrees: [entry, 'D:/Work/plain'] };
+  assert.equal(checkLimits(limits, { permission: 'allow-all', cwd: 'D:/Work/repo/.git/agent-worktrees/x' }, win).ok, true);
+  assert.equal(checkLimits(limits, { permission: 'allow-all', cwd: 'D:/Work/repo/src' }, win).ok, false);
+  assert.equal(checkLimits(limits, { permission: 'allow-all', cwd: 'D:/Work/plain/src' }, win).ok, true, 'plain trees still work');
+});
+
+test('a malformed writeTrees pattern is refused, never read as a wider tree', () => {
+  for (const bad of ['D:/Work/*', 'D:/Work/**/', '/**/.git', 'D:/Work/**/../x', 'D:/Work/**/a/**/b']) {
+    assert.throws(() => treePattern(bad), /writeTrees/, bad);
+    assert.equal(treeAllows('D:/Work/a/b', bad, 'win32'), false, bad);
+  }
+  assert.equal(treePattern('D:/Work/repo'), null);
+  assert.deepEqual(treePattern('D:\\Work\\**\\.git\\agent-worktrees'),{ root: 'D:/Work', tail: '.git/agent-worktrees' });
 });

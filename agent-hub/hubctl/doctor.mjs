@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve } from 'node:path';
-import { PERMISSION_RANK, permissionSafetyReason } from '../acp/consent.mjs';
+import { PERMISSION_RANK, permissionSafetyReason, treePattern } from '../acp/consent.mjs';
 import { resolveHubConfig } from '../acp/config.mjs';
 import { checkByokModels, userConfigPath } from '../tools/vscode-models.mjs';
 import { spentTodayAll, spentTokensToday } from '../acp/spend-estimate.mjs';
@@ -90,7 +90,14 @@ export function checkGrants(consent, { now = Date.now(), exists = existsSync } =
       out.push(row('limits', 'fail', `${name} limits.maxPermission is invalid: ${limits.maxPermission}`));
     }
     for (const tree of limits.writeTrees ?? []) {
-      if (!exists(tree)) out.push(row('limits', 'fail', `${name} write tree does not exist: ${tree}`));
+      // `ROOT/**/TAIL` names worktrees that come and go: only ROOT has to exist.
+      let pattern = null;
+      try { pattern = treePattern(tree); } catch (error) {
+        out.push(row('limits', 'fail', `${name} ${error.message}`));
+        continue;
+      }
+      const path = pattern ? pattern.root : tree;
+      if (!exists(path)) out.push(row('limits', 'fail', `${name} write tree does not exist: ${path}`));
     }
     out.push(row('limits', 'ok',
       `${name}: max ${limits.maxPermission ?? 'any'}, ${limits.writeTrees ? `${limits.writeTrees.length} write trees` : 'any tree'}` +

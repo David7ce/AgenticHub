@@ -26,6 +26,12 @@
 // (bench scratch copies) is always allowed, because nothing there outlives the
 // run. Worktrees made by fanout live in <repo>/.git/agent-worktrees/, i.e.
 // inside the tree they came from, so they pass the same check.
+//
+// An entry may also name only the hub's own worktrees under a root:
+// `ROOT/**/.git/agent-worktrees` admits a cwd inside any `.git/agent-worktrees`
+// at any depth under ROOT (the repo at ROOT itself included), and nothing else:
+// not the repositories' working trees, not ROOT. `**` is the only wildcard and
+// may appear once, between a root and a literal tail without `..`.
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -96,6 +102,43 @@ export function isInside(child, parent, platform = process.platform) {
   return c === p || c.startsWith(p.endsWith('/') ? p : `${p}/`);
 }
 
+const ANY_DEPTH = '/**/';
+
+// `ROOT/**/TAIL` -> { root, tail }; null for a plain tree. Throws on a malformed pattern.
+export function treePattern(entry) {
+  const text = String(entry).replace(/\\/g, '/');
+  const at = text.indexOf(ANY_DEPTH);
+  if (at === -1) {
+    if (text.includes('*')) throw new Error(`writeTrees entry has a wildcard outside ROOT/**/TAIL: ${entry}`);
+    return null;
+  }
+  const root = text.slice(0, at);
+  const tail = text.slice(at + ANY_DEPTH.length).replace(/\/+$/, '');
+  if (!root || !tail || tail.includes('*') || tail.split('/').some((part) => part === '..' || part === '.' || part === '')) {
+    throw new Error(`writeTrees pattern must be ROOT/**/TAIL with a literal tail: ${entry}`);
+  }
+  return { root, tail };
+}
+
+// Is `cwd` inside the tree an entry names (a plain tree, or ROOT/**/TAIL)?
+export function treeAllows(cwd, entry, platform = process.platform) {
+  let pattern;
+  try { pattern = treePattern(entry); } catch { return false; }
+  if (!pattern) return isInside(cwd, entry, platform);
+  if (!isInside(cwd, pattern.root, platform)) return false;
+  const c = normalizeTree(cwd, platform);
+  const root = normalizeTree(pattern.root, platform);
+  const rest = c.slice(root.length);
+  const tail = `/${platform === 'win32' ? pattern.tail.toLowerCase() : pattern.tail}`;
+  // `tail` starts at a separator; it must also end at one (or at the end), so
+  // `.git/agent-worktrees-old` or `x.git/agent-worktrees` do not match.
+  for (let i = rest.indexOf(tail); i !== -1; i = rest.indexOf(tail, i + 1)) {
+    const after = rest[i + tail.length];
+    if (after === undefined || after === '/') return true;
+  }
+  return false;
+}
+
 // Checks one request against a grant's limits. Pure apart from tmpdir(), which
 // callers can override for tests.
 export function checkLimits(limits, request = {}, { scratch = tmpdir(), platform = process.platform } = {}) {
@@ -114,7 +157,7 @@ export function checkLimits(limits, request = {}, { scratch = tmpdir(), platform
   if ((permission === 'allow-all' || permission === 'ask') && Array.isArray(limits.writeTrees) && request.cwd) {
     const allowed =
       isInside(request.cwd, scratch, platform) ||
-      limits.writeTrees.some((tree) => isInside(request.cwd, tree, platform));
+      limits.writeTrees.some((tree) => treeAllows(request.cwd, tree, platform));
     if (!allowed) {
       return { ok: false, reason: `permission ${permission} is not granted for ${request.cwd} (not under limits.writeTrees)` };
     }
