@@ -3,8 +3,9 @@
 Windows only for now (Docker Sandboxes `sbx` ≥ 0.55, Windows Hypervisor
 Platform, PowerShell 7). Each sandbox is a Debian microVM with its own kernel;
 it sees only the folders mounted into it. Evidence and limits:
-[sbx probe](../../docs/benchmarks/sbx-probe-2026-12-06.md). The hub's task
-runner does not use these sandboxes yet.
+[sbx probe](../../docs/benchmarks/sbx-probe-2026-12-06.md). The task queue
+uses them with `hubctl tasks run --sandbox` (see
+[cli reference](../../docs/reference/cli.md)).
 
 | File | What it does |
 |---|---|

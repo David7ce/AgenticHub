@@ -31,6 +31,7 @@ import { acceptTask, rejectTask } from "../task-review.mjs";
 import { initRepo, preflight, renderPreflight } from "../task-preflight.mjs";
 import { buildReport, gitFacts } from "../task-report.mjs";
 import { applyTemplate, parseVars } from "../task-templates.mjs";
+import { runInSandbox } from "../sandbox-run.mjs";
 import { spawnSync } from "node:child_process";
 
 function gitHead(cwd) {
@@ -52,7 +53,11 @@ const TASK_USAGE = `usage: hubctl tasks <command>
   show <id> [--json]
   run [--once] [--parallel N] [--permission allow-all|allow-reads|deny]
       [--timeout MS] [--budget USD] [--dry-run] [--herdr]
+      [--sandbox [--sandbox-memory 4g] [--sandbox-cpus 2]]
       --herdr runs the queue in a tab of the open Herdr; each agent gets its own tab
+      --sandbox runs each task in a fresh Docker Sandboxes microVM (claude, opencode)
+      from the newest agentichub/<agent> template: only the worktree is writable,
+      the git dir is read-only (no commits inside: accept --commit does it)
   done <id> --evidence TEXT|PATH
   block <id> --reason TEXT
   cancel <id>
@@ -119,7 +124,14 @@ async function runOneTask(db, task, opts) {
   if (!reuse) createWorktree(info.root, tree);
   setTaskWorktree(db, task.id, tree);
   const base = gitHead(tree);
+  const started = Date.now();
+  const launched = opts.sandbox
+    ? await runInSandbox({ task, tree, commonDir: info.commonDir, opts })
+    : await launchViaHubAcp(task, tree, opts);
+  return recordRun(db, task, { ...launched, tree, base, info, started });
+}
 
+function launchViaHubAcp(task, tree, opts) {
   const args = [
     HUB_ACP,
     "--agent", task.agent,
@@ -132,10 +144,10 @@ async function runOneTask(db, task, opts) {
     "--task-id", task.id,
   ];
   if (task.model) args.push("--model", task.model);
+  return captureChild(process.execPath, args, task.prompt).then((run) => ({ ...run, result: parseHubResult(run.stdout) }));
+}
 
-  const started = Date.now();
-  const { code, stdout, stderr } = await captureChild(process.execPath, args, task.prompt);
-  const result = parseHubResult(stdout);
+function recordRun(db, task, { code, stdout, stderr, result, tree, base, info, started }) {
   const ok = code === 0 && result?.ok === true;
   const cost = costAmount(result?.cost);
 
@@ -180,6 +192,9 @@ async function runTaskQueue(argv) {
     timeout: Number(taskFlag(argv, "--timeout", 600_000)),
     budget: Number(taskFlag(argv, "--budget", 0.5)),
     dryRun: argv.includes("--dry-run"),
+    sandbox: argv.includes("--sandbox"),
+    sandboxMemory: taskFlag(argv, "--sandbox-memory", "4g"),
+    sandboxCpus: Number(taskFlag(argv, "--sandbox-cpus", 2)),
   };
   if (!Number.isInteger(opts.parallel) || opts.parallel < 1) throw new Error("--parallel must be >= 1");
 

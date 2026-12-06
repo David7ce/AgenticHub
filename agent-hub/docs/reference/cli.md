@@ -86,8 +86,9 @@ Restricted permissions still fail closed; resuming requires an existing grant.
 ## tasks — the thin work queue
 
 One SQLite file, one worker loop, no dependency graph. It never launches an
-agent itself: every run goes through `hub-acp`, so consent, `writeTrees`, budget
-and the audit line stay in one place. Each task gets a worktree; the live tree is
+agent itself: every run goes through `hub-acp` (or, with `--sandbox`, the
+sandbox runner, which applies the same grant check and audit line), so consent,
+`writeTrees`, budget and the audit line stay in one place. Each task gets a worktree; the live tree is
 never written.
 
 ```powershell
@@ -115,6 +116,32 @@ node hubctl/hubctl.mjs tasks done t-20261109-040605-5a5b9c1d --evidence path\to\
 - `AGENT_HUB_TASKS_DB` overrides the database path (tests and scratch queues).
 - A worktree with changes is kept and named in `tasks list`; a clean one is
   removed.
+
+### `tasks run --sandbox` — each task in a Docker Sandboxes microVM
+
+```powershell
+node hubctl/hubctl.mjs tasks run --sandbox [--parallel 2] [--sandbox-memory 4g] [--sandbox-cpus 2]
+```
+
+For `claude` and `opencode` only, and only when `tools/sbx` is set up (the
+logon daemon task and an `agentichub/<agent>` template; see
+[tools/sbx](../../tools/sbx/README.md)). The run skips `hub-acp` but keeps its
+rules: the agent's grant is checked first with `allow-all` on the worktree,
+exactly as `hub-acp` would, and every outcome (`ok`, `failed`, `timeout`,
+`denied`, `rejected`) writes a `runs.jsonl` line with `transport: "sbx"`.
+
+- A fresh sandbox per task, from the newest template, removed when the run ends.
+  The worktree stays on the host, so `report`, `accept` and `reject` work as
+  usual, and a rejected task reruns in a new sandbox on the same worktree.
+- Mounted: the worktree (read-write) and the repository's git dir (read-only,
+  with `GIT_DIR` set). The agent can read `git status/diff/log` but cannot
+  commit or move a branch: accept with `tasks accept <id> --commit "message"`.
+- Agents run their native CLIs: `claude -p --dangerously-skip-permissions`
+  (subscription sign-in from the template) and `opencode run --auto -m <model>`
+  (task `--model`, else the default model in `models.json`).
+- `--timeout` stops the sandbox. Claude's list price is logged as
+  `listCostUsd`, never as `cost`: a subscription run spends no dollars.
+- Evidence and limits: [sbx probe](../benchmarks/sbx-probe-2026-12-06.md).
 
 ## search — history from current source files
 
