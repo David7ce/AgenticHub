@@ -1,6 +1,6 @@
 // team.mjs — render the Equipo tab: who directs, who works, and how the queue is doing.
 //
-// The data comes from data.mjs (roles/jefe, the task queue and runs.jsonl). The
+// The data comes from data.mjs (roles/lead, the task queue and runs.jsonl). The
 // page is rendered once at build time in Spanish; team.js only swaps the labels
 // for English. Nothing on the page starts or changes a task.
 
@@ -15,7 +15,7 @@ const esc = (text) => String(text ?? '')
 const ES = {
   queued: 'En cola', running: 'En marcha', review: 'En revisión', done: 'Hecha', blocked: 'Bloqueada', cancelled: 'Anulada',
   default: 'Por defecto · tarifa plana', mechanical: 'Trabajo mecánico', escalation: 'Escalada y riesgo',
-  lector: 'Resume informes y diffs', revisor: 'Revisa tareas de riesgo',
+  reader: 'Resume informes y diffs', reviewer: 'Revisa tareas de riesgo',
 };
 
 export function formatDuration(ms) {
@@ -83,7 +83,7 @@ export function renderOrg(team) {
     <article class="tm-node tm-lead tm-claude"${roles.available ? '' : ' data-missing'}>
       <header><h4 data-k="lead">Jefe de proyecto</h4><span class="tm-badge">${esc(roles.lead.model)} · ${esc(roles.lead.effort)}</span></header>
       <p class="tm-use" data-k="leadUse">Decide qué y cuándo está hecho; no edita ni acepta.</p>
-      <p class="note"><span data-k="fallback">Plan B</span>: <code>${esc(roles.lead.fallback)}</code> · <code>hubctl jefe --herdr</code></p>
+      <p class="note"><span data-k="fallback">Plan B</span>: <code>${esc(roles.lead.fallback)}</code> · <code>hubctl lead --herdr</code></p>
     </article>
     <div class="tm-link" aria-hidden="true"></div>
     <div class="tm-branches">

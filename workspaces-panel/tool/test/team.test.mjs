@@ -1,4 +1,4 @@
-// The Equipo tab: roles from roles/jefe, runs per rung, the queue without prompts.
+// The Equipo tab: roles from roles/lead, runs per rung, the queue without prompts.
 
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,11 +12,11 @@ import { formatDuration, renderTeamPage } from '../pages/team/team.mjs';
 
 function fakeHub() {
   const dir = mkdtempSync(join(tmpdir(), 'team-'));
-  const agents = join(dir, 'roles', 'jefe', '.claude', 'agents');
+  const agents = join(dir, 'roles', 'lead', '.claude', 'agents');
   mkdirSync(agents, { recursive: true });
-  writeFileSync(join(dir, 'roles', 'jefe', '.claude', 'settings.json'), JSON.stringify({ model: 'opus' }));
-  writeFileSync(join(agents, 'lector.md'), '---\nname: lector\ndescription: lee\nmodel: haiku\n---\nbody');
-  writeFileSync(join(agents, 'revisor.md'), '---\r\nname: revisor\r\nmodel: sonnet\r\n---\r\n');
+  writeFileSync(join(dir, 'roles', 'lead', '.claude', 'settings.json'), JSON.stringify({ model: 'opus' }));
+  writeFileSync(join(agents, 'reader.md'), '---\nname: reader\ndescription: lee\nmodel: haiku\n---\nbody');
+  writeFileSync(join(agents, 'reviewer.md'), '---\r\nname: reviewer\r\nmodel: sonnet\r\n---\r\n');
   writeFileSync(join(dir, 'models.json'), JSON.stringify({ models: [
     { id: 'opencode-go/off', agent: 'opencode', tier: 'default', enabled: false },
     { id: 'opencode-go/flash', agent: 'opencode', tier: 'default' },
@@ -35,7 +35,7 @@ test('roles come from the role files: lead model, subagents and the enabled defa
     const roles = readRoles(dir);
     assert.equal(roles.available, true);
     assert.equal(roles.lead.model, 'opus');
-    assert.deepEqual(roles.helpers.map((h) => [h.name, h.model]), [['lector', 'haiku'], ['revisor', 'sonnet']]);
+    assert.deepEqual(roles.helpers.map((h) => [h.name, h.model]), [['reader', 'haiku'], ['reviewer', 'sonnet']]);
     assert.deepEqual(roles.workers.map((w) => [w.role, w.model]), [['opencode', 'opencode-go/flash'], ['haiku', 'haiku'], ['sonnet', 'sonnet']]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
   const none = readRoles(join(tmpdir(), 'no-such-hub-xyz'));

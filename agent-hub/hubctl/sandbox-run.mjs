@@ -71,6 +71,20 @@ export function defaultModel(agent, catalog = null) {
 
 const SAFE_MODEL = /^[A-Za-z0-9._\/:#-]+$/;
 
+/**
+ * The task prompt plus what this mode changes. Templates ask for a commit per
+ * step, which suits a worktree run; here `.git` is mounted read-only, so the
+ * worker leaves its changes uncommitted and the owner commits them on accept.
+ */
+export const SANDBOX_NOTE = 'Modo sandbox: `.git` es de solo lectura. No hagas commit (aunque las instrucciones lo pidan): deja los cambios sin commit en el directorio actual; el dueño hace el commit al aceptar. Usa `python3`, no `python`.';
+
+export function sandboxPrompt(prompt) {
+  return `${String(prompt ?? '').trimEnd()}
+
+${SANDBOX_NOTE}
+`;
+}
+
 /** The shell command run inside the guest; the prompt waits in PROMPT_IN_GUEST. */
 export function agentCommand(agent, model) {
   if (model != null && !SAFE_MODEL.test(model)) throw new Error(`model id has characters a shell would read: ${model}`);
@@ -172,7 +186,7 @@ export async function runInSandbox({ task, tree, commonDir, opts }) {
   const gitDir = gitDirOf(tree);
   const scratch = mkdtempSync(join(tmpdir(), 'hub-sbx-'));
   const promptFile = join(scratch, 'prompt.md');
-  writeFileSync(promptFile, task.prompt, 'utf8');
+  writeFileSync(promptFile, sandboxPrompt(task.prompt), 'utf8');
   try {
     const created = sbx(createArgs({ name, agent, template, tree, commonDir, cpus: opts.sandboxCpus, memory: opts.sandboxMemory }), { timeout: 300_000 });
     if (created.code !== 0) return refuse('rejected', `sbx create failed: ${created.out.trim().split('\n').at(-1)}`);

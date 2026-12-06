@@ -56,7 +56,7 @@ runs remain visible from either side; only external agents are platform-local.
 | `doctor [--json] [--fast]` | Config coherence: registry vs consent, enforced `limits`, expiry, prose-vs-enforced budget, broken relative links in current docs, stale inflight/locks, `core.hooksPath`, `opencode mcp list` (`--fast` skips the network probes it cannot answer honestly). Exit 1 on any `fail` |
 | `run <agent> [--worktree]` | One agent through `hub-acp`; consent checked first |
 | `tasks add\|list\|show\|run\|diff\|done\|block\|cancel\|retry` | The thin work queue (see below) |
-| `jefe [--herdr] [--model opus\|sonnet]` | The project lead: Claude Code that queues, launches and reviews tasks but never accepts them (see below) |
+| `lead [--herdr] [--model opus\|sonnet]` | The project lead: Claude Code that queues, launches and reviews tasks but never accepts them (see below) |
 | `handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]` | Relay a tree to another agent when a pool runs out |
 | `attach <session>` | Continue using the agent's advertised resume or load capability; infers the agent from `runs.jsonl` |
 | `path <path>` | Both Windows and WSL spellings |
@@ -160,13 +160,13 @@ is never retried. `--no-escalate` turns this off for `tasks run` and
 Prints the task worktree's diff against `HEAD`, followed by the list of
 untracked files. Use it to review the work before you accept or reject it.
 
-## jefe — the project lead
+## lead — the project lead
 
 ```powershell
-node hubctl/hubctl.mjs jefe [--herdr] [--model opus|sonnet] [--effort medium]
+node hubctl/hubctl.mjs lead [--herdr] [--model opus|sonnet] [--effort medium]
 ```
 
-Opens Claude Code in [roles/jefe](../../roles/jefe/README.md). The lead splits
+Opens Claude Code in [roles/lead](../../roles/lead/README.md). The lead splits
 a goal into tasks, assigns workers, launches them with `tasks run --sandbox`,
 reviews them through a Haiku reader (or a Sonnet reviewer for risky work), and
 rejects with reasons. It never accepts: it leaves you the

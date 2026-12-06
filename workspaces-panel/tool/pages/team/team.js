@@ -4,7 +4,7 @@
 const TEAM_COPY = {
   es: {
     kicker: 'Organización de agentes', title: 'Equipo',
-    intro: 'El jefe reparte tareas a ejecutores baratos en microVM y revisa con subagentes; el dueño acepta. Datos de roles/jefe, de la cola de hubctl y de logs/runs.jsonl.',
+    intro: 'El jefe reparte tareas a ejecutores baratos en microVM y revisa con subagentes; el dueño acepta. Datos de roles/lead, de la cola de hubctl y de logs/runs.jsonl.',
     commandHint: 'abre al jefe en una pestaña de Herdr.',
     statActive: 'En cola o en marcha', statOwner: 'Esperan al dueño', statEscalated: 'Escaladas', statRuns: 'Ejecuciones ({days} d)',
     orgTitle: 'Organigrama', periodLabel: 'Métricas de los últimos', days: 'días',
@@ -12,7 +12,7 @@ const TEAM_COPY = {
     lead: 'Jefe de proyecto', leadUse: 'Decide qué y cuándo está hecho; no edita ni acepta.', fallback: 'Plan B',
     helpersTitle: 'Subagentes del jefe', workersTitle: 'Ejecutores · microVM sbx',
     ladderNote: 'Cada peldaño tiene 2 intentos; luego la tarea sube al siguiente. Tras Sonnet queda para el dueño. Un bloqueo de consentimiento no se reintenta.',
-    lector: 'Resume informes y diffs', revisor: 'Revisa tareas de riesgo', noHelpers: 'Sin subagentes definidos.',
+    reader: 'Resume informes y diffs', reviewer: 'Revisa tareas de riesgo', noHelpers: 'Sin subagentes definidos.',
     default: 'Por defecto · tarifa plana', mechanical: 'Trabajo mecánico', escalation: 'Escalada y riesgo',
     runs: 'Ejecuciones', outcome: 'OK · fallo · bloqueo', median: 'Mediana', tokens: 'Tokens', cost: 'Coste', listCost: 'Precio de lista',
     noRuns: 'Sin ejecuciones en el periodo.', otherRoles: 'Otras ejecuciones de la cola',
@@ -23,7 +23,7 @@ const TEAM_COPY = {
   },
   en: {
     kicker: 'Agent organisation', title: 'Team',
-    intro: 'The lead hands tasks to cheap workers in microVMs and reviews with subagents; the owner accepts. Data from roles/jefe, the hubctl queue and logs/runs.jsonl.',
+    intro: 'The lead hands tasks to cheap workers in microVMs and reviews with subagents; the owner accepts. Data from roles/lead, the hubctl queue and logs/runs.jsonl.',
     commandHint: 'opens the lead in a Herdr tab.',
     statActive: 'Queued or running', statOwner: 'Waiting on the owner', statEscalated: 'Escalated', statRuns: 'Runs ({days} d)',
     orgTitle: 'Org chart', periodLabel: 'Metrics for the last', days: 'days',
@@ -31,7 +31,7 @@ const TEAM_COPY = {
     lead: 'Project lead', leadUse: 'Decides what and when it is done; never edits or accepts.', fallback: 'Plan B',
     helpersTitle: 'Lead subagents', workersTitle: 'Workers · sbx microVM',
     ladderNote: 'Each rung gets 2 attempts, then the task moves up. After Sonnet it goes to the owner. A consent block is never retried.',
-    lector: 'Summarises reports and diffs', revisor: 'Reviews risky tasks', noHelpers: 'No subagents defined.',
+    reader: 'Summarises reports and diffs', reviewer: 'Reviews risky tasks', noHelpers: 'No subagents defined.',
     default: 'Default · flat rate', mechanical: 'Mechanical work', escalation: 'Escalation and risk',
     runs: 'Runs', outcome: 'OK · failed · blocked', median: 'Median', tokens: 'Tokens', cost: 'Cost', listCost: 'List price',
     noRuns: 'No runs in the period.', otherRoles: 'Other queue runs',

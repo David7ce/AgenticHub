@@ -253,9 +253,9 @@ one file.
   owner reads, edits and diffs: the page is rebuilt by `refresh`, never edited,
   so there is no second copy to keep in sync. Handoff and Journal stay Markdown
   links from Inicio and from the roadmap page.
-- `dist/team.html` (Team) — the agent organisation behind `hubctl jefe`, generated
+- `dist/team.html` (Team) — the agent organisation behind `hubctl lead`, generated
   on every build. The org chart shows the owner, the project lead (its model from
-  `agent-hub/roles/jefe/.claude/settings.json`), the lead's subagents (from
+  `agent-hub/roles/lead/.claude/settings.json`), the lead's subagents (from
   `.claude/agents/*.md`) and the worker ladder of `tasks run --sandbox`
   (OpenCode with the default model in `models.json`, then Claude Haiku, then
   Claude Sonnet). Each worker shows its runs, outcomes, median time, tokens and,

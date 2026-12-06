@@ -1,7 +1,7 @@
 // data.mjs — what the Equipo tab shows, read at build time.
 //
 // Three sources, all owned by agent-hub; nothing here writes to them:
-//   roles      agent-hub/roles/jefe (the lead's settings and its subagents) and
+//   roles      agent-hub/roles/lead (the lead's settings and its subagents) and
 //              models.json (the default OpenCode model);
 //   tasks      `hubctl tasks list --json`, the same queue the lead works;
 //   runs       workspaces-panel/logs/runs.jsonl, the audit line of every run.
@@ -40,20 +40,20 @@ export function defaultModel(catalog, agent) {
 
 /** The org chart: lead, its subagents and the worker ladder, from the role's own files. */
 export function readRoles(hubDir = HUB_DIR) {
-  const jefeDir = join(hubDir, 'roles', 'jefe');
+  const leadDir = join(hubDir, 'roles', 'lead');
   let leadModel = null;
-  try { leadModel = readJson(join(jefeDir, '.claude', 'settings.json')).model ?? null; } catch { /* role not set up */ }
+  try { leadModel = readJson(join(leadDir, '.claude', 'settings.json')).model ?? null; } catch { /* role not set up */ }
   const helpers = [];
   try {
-    for (const name of readdirSync(join(jefeDir, '.claude', 'agents')).filter((n) => n.endsWith('.md')).sort()) {
-      const meta = frontmatter(readFileSync(join(jefeDir, '.claude', 'agents', name), 'utf8'));
+    for (const name of readdirSync(join(leadDir, '.claude', 'agents')).filter((n) => n.endsWith('.md')).sort()) {
+      const meta = frontmatter(readFileSync(join(leadDir, '.claude', 'agents', name), 'utf8'));
       helpers.push({ name: meta.name || basename(name, '.md'), model: meta.model || null, description: meta.description || '' });
     }
   } catch { /* no subagents */ }
   let catalog = null;
   try { catalog = readJson(join(hubDir, 'models.json')); } catch { /* no catalog */ }
   return {
-    available: existsSync(jefeDir),
+    available: existsSync(leadDir),
     lead: { model: leadModel ?? 'opus', fallback: 'sonnet', effort: 'medium' },
     helpers,
     workers: [

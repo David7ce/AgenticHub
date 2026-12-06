@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  agentCommand, createArgs, defaultModel, gitDirOf, parseAgentOutput, pickTemplate, sandboxName, toGuestPath,
+  agentCommand, createArgs, defaultModel, gitDirOf, parseAgentOutput, pickTemplate, sandboxName, sandboxPrompt, toGuestPath,
 } from '../sandbox-run.mjs';
 
 test('a Windows path becomes the path sbx mounts it at; POSIX paths stay', () => {
@@ -85,4 +85,12 @@ test('create mounts the worktree first and the git dir read-only', () => {
   assert.deepEqual(args.slice(-3), ['claude', 'D:/r/.git/agent-worktrees/a', 'D:/r/.git:ro']);
   assert.ok(args.includes('--pull') && args[args.indexOf('--pull') + 1] === 'never');
   assert.equal(args[args.indexOf('--memory') + 1], '4g');
+});
+
+test('a sandbox prompt says not to commit, whatever the template asked', () => {
+  const out = sandboxPrompt('Haz X.\n- un commit por paso lógico\n\n');
+  assert.ok(out.startsWith('Haz X.\n- un commit por paso lógico\n\nModo sandbox:'));
+  assert.match(out, /No hagas commit/);
+  assert.match(out, /python3/);
+  assert.equal(sandboxPrompt(null).trim().startsWith('Modo sandbox:'), true);
 });

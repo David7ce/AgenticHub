@@ -167,5 +167,7 @@ export async function runQueueInHerdr(args) {
   const pane = created.root_pane?.pane_id;
   if (!pane) { process.stderr.write("hubctl: Herdr did not return a pane for the queue tab\n"); process.exitCode = 1; return; }
   herdrJson(["pane", "run", pane, queueCommand(args)]);
-  process.stdout.write(`queue running in Herdr: workspace ${workspace}, tab "${label}"; each agent opens its own tab\n`);
+  // Sandbox runs keep no inflight record, so they show in the queue tab, not in tabs of their own.
+  const where = args.includes("--sandbox") ? "each sandbox run shows in that tab" : "each agent opens its own tab";
+  process.stdout.write(`queue running in Herdr: workspace ${workspace}, tab "${label}"; ${where}\n`);
 }
