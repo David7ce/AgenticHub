@@ -1,4 +1,58 @@
 {
+  // Run with Ctrl+Shift+P -> "Tasks: Run Task". Each opens its own terminal;
+  // "Terminal: Move Terminal into Editor Area" turns it into an editor tab.
   "version": "2.0.0",
-  "tasks": []
+  "tasks": [
+    {
+      "label": "Hub: Herdr",
+      "detail": "Attach to Herdr (agents, queue and lead tabs) inside VS Code",
+      "type": "shell",
+      "command": "herdr",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always", "focus": true }
+    },
+    {
+      "label": "Hub: lead in Herdr",
+      "detail": "Open the project lead (Opus) in a new \"lead\" tab of the running Herdr",
+      "type": "shell",
+      "command": "node agent-hub/hubctl/hubctl.mjs lead --herdr",
+      "problemMatcher": [],
+      "presentation": { "panel": "shared", "reveal": "silent" }
+    },
+    {
+      "label": "Hub: lead here",
+      "detail": "Open the project lead in a VS Code terminal instead of Herdr",
+      "type": "shell",
+      "command": "node agent-hub/hubctl/hubctl.mjs lead",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always", "focus": true }
+    },
+    {
+      "label": "Hub: live",
+      "detail": "Who is working right now (q quits)",
+      "type": "shell",
+      "command": "node agent-hub/hubctl/hubctl.mjs live",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always", "focus": true }
+    },
+    {
+      "label": "Hub: tasks",
+      "detail": "The task queue, newest first",
+      "type": "shell",
+      "command": "node agent-hub/hubctl/hubctl.mjs tasks list",
+      "problemMatcher": [],
+      "presentation": { "panel": "shared", "reveal": "always" }
+    },
+    {
+      "label": "Panel: refresh",
+      "detail": "Rebuild every Workspaces Panel page (Repos, IA, Roadmap, Team)",
+      "type": "shell",
+      "command": "node workspaces-panel/tool/cli.mjs refresh",
+      "problemMatcher": [],
+      "presentation": { "panel": "shared", "reveal": "silent" }
+    }
+  ]
 }

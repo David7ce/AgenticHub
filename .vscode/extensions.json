@@ -1,0 +1,14 @@
+{
+  // What this repo uses in VS Code: the agents, the panel preview, the hub's
+  // SQLite queue, Mermaid in the docs, and the PowerShell tools.
+  "recommendations": [
+    "anthropic.claude-code",
+    "sst-dev.opencode",
+    "ms-vscode.live-server",
+    "qwtel.sqlite-viewer",
+    "bierner.markdown-mermaid",
+    "davidanson.vscode-markdownlint",
+    "ms-vscode.powershell",
+    "ms-azuretools.vscode-containers"
+  ]
+}

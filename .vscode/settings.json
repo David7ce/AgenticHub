@@ -1,0 +1,5 @@
+{
+  // Live Preview ("Live Preview: Show Preview") serves this folder and opens the
+  // Workspaces Panel in an editor tab; links between its pages keep working.
+  "livePreview.defaultPreviewPath": "/workspaces-panel/index.html"
+}
