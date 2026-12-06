@@ -15,14 +15,14 @@ import { DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
 import { syncRepos } from './repos/sync.mjs';
 import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
-import { COSTS_HTML, INDEX_HTML, REPOS_JSON, ROADMAP_HTML, writeSite } from './pages/build.mjs';
+import { COSTS_HTML, INDEX_HTML, REPOS_JSON, ROADMAP_HTML, TEAM_HTML, writeSite } from './pages/build.mjs';
 
 const USAGE = `workspaces-panel — inventory of the git repos under the workspace root
 
   node workspaces-panel/tool/cli.mjs [build] [--root DIR] [--depth N] [--jobs N]
       Scan every repo (state + your commits) and rewrite dist/repos.json,
-      dist/index.html, dist/ai-usage.html and dist/roadmap.html. Offline and
-      read-only.
+      dist/index.html, dist/ai-usage.html, dist/roadmap.html and dist/team.html.
+      Offline and read-only (the Equipo page asks hubctl for the task list).
 
   node workspaces-panel/tool/cli.mjs sync [NAME...] [--fetch] [--dry-run] [--jobs N]
       Fetch and fast-forward repos (no names = all). Uncommitted work, unpushed
@@ -41,7 +41,7 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
       --write also reads the Codex/Go limits through hubctl (asks the Codex account).
 
   node workspaces-panel/tool/cli.mjs refresh [build options]
-      costs --write, then build: updates every page (Repos + IA + Roadmap) in one
+      costs --write, then build: updates every page (Repos + IA + Roadmap + Equipo) in one
       go. This is what agents run when asked to update the Workspaces panel.
 
 Options go before or after names; --help prints this.`;
@@ -120,6 +120,7 @@ async function commandBuild(options, { withStars = false } = {}) {
   console.log(`wrote ${INDEX_HTML}`);
   console.log(`wrote ${COSTS_HTML}`);
   console.log(`wrote ${ROADMAP_HTML}`);
+  console.log(`wrote ${TEAM_HTML}`);
   console.log(`repos: ${rows.length}, working: ${rows.filter((r) => r.working).length}, `
     + `your commits: ${commits} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
   return failed ? 1 : 0;

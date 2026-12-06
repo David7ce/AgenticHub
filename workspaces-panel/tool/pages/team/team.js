@@ -1,0 +1,60 @@
+// team.js — copy for the generated Equipo page. The body is rendered at build
+// time in Spanish; this script only switches the labels and wires the header.
+
+const TEAM_COPY = {
+  es: {
+    kicker: 'Organización de agentes', title: 'Equipo',
+    intro: 'El jefe reparte tareas a ejecutores baratos en microVM y revisa con subagentes; el dueño acepta. Datos de roles/jefe, de la cola de hubctl y de logs/runs.jsonl.',
+    commandHint: 'abre al jefe en una pestaña de Herdr.',
+    statActive: 'En cola o en marcha', statOwner: 'Esperan al dueño', statEscalated: 'Escaladas', statRuns: 'Ejecuciones ({days} d)',
+    orgTitle: 'Organigrama', periodLabel: 'Métricas de los últimos', days: 'días',
+    owner: 'Dueño', ownerUse: 'Decide, amplía permisos y acepta con tasks accept --commit',
+    lead: 'Jefe de proyecto', leadUse: 'Decide qué y cuándo está hecho; no edita ni acepta.', fallback: 'Plan B',
+    helpersTitle: 'Subagentes del jefe', workersTitle: 'Ejecutores · microVM sbx',
+    ladderNote: 'Cada peldaño tiene 2 intentos; luego la tarea sube al siguiente. Tras Sonnet queda para el dueño. Un bloqueo de consentimiento no se reintenta.',
+    lector: 'Resume informes y diffs', revisor: 'Revisa tareas de riesgo', noHelpers: 'Sin subagentes definidos.',
+    default: 'Por defecto · tarifa plana', mechanical: 'Trabajo mecánico', escalation: 'Escalada y riesgo',
+    runs: 'Ejecuciones', outcome: 'OK · fallo · bloqueo', median: 'Mediana', tokens: 'Tokens', cost: 'Coste', listCost: 'Precio de lista',
+    noRuns: 'Sin ejecuciones en el periodo.', otherRoles: 'Otras ejecuciones de la cola',
+    queueTitle: 'Cola de tareas', tasksTotal: 'tareas', tasksError: 'No se pudo leer la cola', noTasks: 'La cola está vacía.',
+    colTask: 'Tarea', colRepo: 'Repo', colWorker: 'Ejecutor', colState: 'Estado', colAttempts: 'Intentos', colCreated: 'Creada',
+    queued: 'En cola', running: 'En marcha', review: 'En revisión', done: 'Hecha', blocked: 'Bloqueada', cancelled: 'Anulada',
+    escalated: 'escalada', needsOwner: 'dueño', generated: 'Generado',
+  },
+  en: {
+    kicker: 'Agent organisation', title: 'Team',
+    intro: 'The lead hands tasks to cheap workers in microVMs and reviews with subagents; the owner accepts. Data from roles/jefe, the hubctl queue and logs/runs.jsonl.',
+    commandHint: 'opens the lead in a Herdr tab.',
+    statActive: 'Queued or running', statOwner: 'Waiting on the owner', statEscalated: 'Escalated', statRuns: 'Runs ({days} d)',
+    orgTitle: 'Org chart', periodLabel: 'Metrics for the last', days: 'days',
+    owner: 'Owner', ownerUse: 'Decides, widens permissions and accepts with tasks accept --commit',
+    lead: 'Project lead', leadUse: 'Decides what and when it is done; never edits or accepts.', fallback: 'Plan B',
+    helpersTitle: 'Lead subagents', workersTitle: 'Workers · sbx microVM',
+    ladderNote: 'Each rung gets 2 attempts, then the task moves up. After Sonnet it goes to the owner. A consent block is never retried.',
+    lector: 'Summarises reports and diffs', revisor: 'Reviews risky tasks', noHelpers: 'No subagents defined.',
+    default: 'Default · flat rate', mechanical: 'Mechanical work', escalation: 'Escalation and risk',
+    runs: 'Runs', outcome: 'OK · failed · blocked', median: 'Median', tokens: 'Tokens', cost: 'Cost', listCost: 'List price',
+    noRuns: 'No runs in the period.', otherRoles: 'Other queue runs',
+    queueTitle: 'Task queue', tasksTotal: 'tasks', tasksError: 'Could not read the queue', noTasks: 'The queue is empty.',
+    colTask: 'Task', colRepo: 'Repo', colWorker: 'Worker', colState: 'State', colAttempts: 'Attempts', colCreated: 'Created',
+    queued: 'Queued', running: 'Running', review: 'In review', done: 'Done', blocked: 'Blocked', cancelled: 'Cancelled',
+    escalated: 'escalated', needsOwner: 'owner', generated: 'Generated',
+  },
+};
+
+(() => {
+  const copy = () => TEAM_COPY[shellLang()];
+  function paintCopy() {
+    const c = copy();
+    document.querySelectorAll('[data-k]').forEach((el) => {
+      const text = c[el.dataset.k];
+      if (text != null) el.textContent = text.replace('{days}', TEAM_META.days);
+    });
+  }
+  initShell({
+    tab: 'team',
+    stamp: () => `${copy().generated}: ${TEAM_META.generatedAt || '—'}`,
+    onLang: paintCopy,
+  });
+  paintCopy();
+})();

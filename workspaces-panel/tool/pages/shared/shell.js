@@ -4,18 +4,18 @@
 
 const SHELL_COPY = {
   es: {
-    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', skip: 'Saltar al contenido',
+    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', tabTeam: 'Equipo', skip: 'Saltar al contenido',
     tabRoadmapTitle: 'Abre la vista del roadmap generada desde ROADMAP.md',
     toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Panel · Inicio', pageRepos: 'Workspaces Panel · Repositorios', pageIa: 'Workspaces Panel · Uso de IA',
-    pageRoadmap: 'Workspaces Panel · Roadmap',
+    pageRoadmap: 'Workspaces Panel · Roadmap', pageTeam: 'Workspaces Panel · Equipo',
   },
   en: {
-    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', skip: 'Skip to content',
+    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', tabTeam: 'Team', skip: 'Skip to content',
     tabRoadmapTitle: 'Opens the roadmap view generated from ROADMAP.md',
     toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Panel · Home', pageRepos: 'Workspaces Panel · Repositories', pageIa: 'Workspaces Panel · AI Usage',
-    pageRoadmap: 'Workspaces Panel · Roadmap',
+    pageRoadmap: 'Workspaces Panel · Roadmap', pageTeam: 'Workspaces Panel · Team',
   },
 };
 
@@ -96,7 +96,7 @@ function initShell({ tab, stamp, onLang }) {
     const copy = SHELL_COPY[lang];
     // A page without the selector has Spanish content: the document stays Spanish.
     root.lang = langEl ? lang : 'es';
-    document.title = tab === 'ia' ? copy.pageIa : tab === 'home' ? copy.pageHome : tab === 'roadmap' ? copy.pageRoadmap : copy.pageRepos;
+    document.title = tab === 'ia' ? copy.pageIa : tab === 'home' ? copy.pageHome : tab === 'roadmap' ? copy.pageRoadmap : tab === 'team' ? copy.pageTeam : copy.pageRepos;
     byId('brandText').textContent = copy.title;
     byId('brandHome').setAttribute('aria-label', copy.homeLabel);
     byId('skipLink').textContent = copy.skip;
@@ -104,6 +104,9 @@ function initShell({ tab, stamp, onLang }) {
     byId('tabIa').textContent = copy.tabIa;
     byId('tabRoadmap').textContent = copy.tabRoadmap;
     byId('tabRoadmap').title = copy.tabRoadmapTitle;
+    // Pages built before the Equipo tab existed have no such link.
+    const team = byId('tabTeam');
+    if (team) team.textContent = copy.tabTeam;
     // Icon only: the action is in the tooltip and the accessible name.
     const dark = effectiveTheme() === 'dark';
     themeBtn.textContent = dark ? copy.iconLight : copy.iconDark;
@@ -131,6 +134,6 @@ function initShell({ tab, stamp, onLang }) {
   // Pages without filters (Inicio) still pass them on.
   const filter = (globalThis.location?.hash ?? '').slice(1).split('&').find((part) => part.startsWith('f='));
   if (filter) setFilterLinks(filter);
-  initTabFocus(['tabRepos', 'tabIa', 'tabRoadmap'].map(byId));
+  initTabFocus(['tabRepos', 'tabIa', 'tabRoadmap', 'tabTeam'].map(byId).filter(Boolean));
   return { paint };
 }

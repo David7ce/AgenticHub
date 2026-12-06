@@ -1,0 +1,179 @@
+// data.mjs — what the Equipo tab shows, read at build time.
+//
+// Three sources, all owned by agent-hub; nothing here writes to them:
+//   roles      agent-hub/roles/jefe (the lead's settings and its subagents) and
+//              models.json (the default OpenCode model);
+//   tasks      `hubctl tasks list --json`, the same queue the lead works;
+//   runs       workspaces-panel/logs/runs.jsonl, the audit line of every run.
+// A missing source leaves its part empty with the reason; the build never fails.
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+
+import { PROJECTS_DIR } from '../../core/paths.mjs';
+
+export const HUB_DIR = join(dirname(PROJECTS_DIR), 'agent-hub');
+export const RUN_LOG = join(PROJECTS_DIR, 'logs', 'runs.jsonl');
+export const TASK_STATES = ['queued', 'running', 'review', 'done', 'blocked', 'cancelled'];
+/** The worker ladder of `hubctl tasks run --sandbox` (task-escalation.mjs): cheap first, Sonnet last. */
+export const WORKER_ROLES = ['opencode', 'haiku', 'sonnet'];
+
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+
+/** `key: value` lines of a Markdown front matter block. */
+export function frontmatter(text) {
+  const match = String(text ?? '').match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return {};
+  const out = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const pair = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+    if (pair) out[pair[1]] = pair[2].trim();
+  }
+  return out;
+}
+
+/** The OpenCode model `--sandbox` uses when a task names none (tier `default`). */
+export function defaultModel(catalog, agent) {
+  return (catalog?.models ?? []).find((m) => m.agent === agent && m.tier === 'default' && m.enabled !== false)?.id ?? null;
+}
+
+/** The org chart: lead, its subagents and the worker ladder, from the role's own files. */
+export function readRoles(hubDir = HUB_DIR) {
+  const jefeDir = join(hubDir, 'roles', 'jefe');
+  let leadModel = null;
+  try { leadModel = readJson(join(jefeDir, '.claude', 'settings.json')).model ?? null; } catch { /* role not set up */ }
+  const helpers = [];
+  try {
+    for (const name of readdirSync(join(jefeDir, '.claude', 'agents')).filter((n) => n.endsWith('.md')).sort()) {
+      const meta = frontmatter(readFileSync(join(jefeDir, '.claude', 'agents', name), 'utf8'));
+      helpers.push({ name: meta.name || basename(name, '.md'), model: meta.model || null, description: meta.description || '' });
+    }
+  } catch { /* no subagents */ }
+  let catalog = null;
+  try { catalog = readJson(join(hubDir, 'models.json')); } catch { /* no catalog */ }
+  return {
+    available: existsSync(jefeDir),
+    lead: { model: leadModel ?? 'opus', fallback: 'sonnet', effort: 'medium' },
+    helpers,
+    workers: [
+      { role: 'opencode', agent: 'opencode', model: defaultModel(catalog, 'opencode'), use: 'default' },
+      { role: 'haiku', agent: 'claude', model: 'haiku', use: 'mechanical' },
+      { role: 'sonnet', agent: 'claude', model: 'sonnet', use: 'escalation' },
+    ],
+  };
+}
+
+/** Which rung a run or task belongs to: OpenCode, or Claude by model family. */
+export function roleOf({ agent, model } = {}) {
+  if (agent !== 'claude') return agent || 'unknown';
+  const family = String(model ?? '').toLowerCase().match(/haiku|sonnet|opus|fable/);
+  return family ? family[0] : 'claude';
+}
+
+/** Queue runs (lines with a taskId) from the last `days` days; bad lines are skipped. */
+export function readRuns(path = RUN_LOG, { now = new Date(), days = 30 } = {}) {
+  let text = '';
+  try { text = readFileSync(path, 'utf8'); } catch { return []; }
+  const since = now.getTime() - days * 86_400_000;
+  const runs = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    let row;
+    try { row = JSON.parse(line); } catch { continue; }
+    const time = Date.parse(row?.time);
+    if (!row?.taskId || !Number.isFinite(time) || time < since) continue;
+    runs.push(row);
+  }
+  return runs;
+}
+
+const median = (values) => {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+};
+
+const OUTCOME = { ok: 'ok', completed: 'ok', failed: 'failed', timeout: 'failed', error: 'failed', denied: 'blocked', rejected: 'blocked' };
+
+/**
+ * Per role: runs, outcomes, median time, tokens and money. Claude on the
+ * subscription logs a list price (`listCostUsd`), which is not money spent, so
+ * it is kept apart from `cost`.
+ */
+export function summarizeRuns(runs) {
+  const byRole = {};
+  for (const run of runs) {
+    const role = roleOf(run);
+    const r = byRole[role] ??= { role, runs: 0, ok: 0, failed: 0, blocked: 0, durations: [], tokens: 0, cost: 0, listCost: 0, lastAt: null };
+    r.runs += 1;
+    const outcome = OUTCOME[run.status];
+    if (outcome) r[outcome] += 1;
+    if (Number.isFinite(run.durationMs)) r.durations.push(run.durationMs);
+    const usage = run.usage ?? {};
+    r.tokens += (Number(usage.input_tokens) || 0) + (Number(usage.output_tokens) || 0);
+    const cost = typeof run.cost === 'number' ? run.cost : run.cost?.amount;
+    if (Number.isFinite(cost)) r.cost += cost;
+    if (Number.isFinite(run.listCostUsd)) r.listCost += run.listCostUsd;
+    if (!r.lastAt || run.time > r.lastAt) r.lastAt = run.time;
+  }
+  for (const r of Object.values(byRole)) {
+    r.medianMs = median(r.durations);
+    delete r.durations;
+  }
+  return byRole;
+}
+
+/** `hubctl tasks list --json`; a failure returns no tasks and the reason. */
+export function readTasks({ hubDir = HUB_DIR, limit = 200, run = spawnSync } = {}) {
+  const hubctl = join(hubDir, 'hubctl', 'hubctl.mjs');
+  if (!existsSync(hubctl)) return { tasks: [], error: 'agent-hub not found' };
+  const result = run(process.execPath, [hubctl, 'tasks', 'list', '--json', '--limit', String(limit)], {
+    cwd: hubDir, encoding: 'utf8', timeout: 15_000, windowsHide: true,
+  });
+  if (result.error || result.status !== 0) {
+    return { tasks: [], error: (result.error?.message || result.stderr || `exit ${result.status}`).trim().split('\n')[0].slice(0, 200) };
+  }
+  try { return { tasks: JSON.parse(result.stdout || '[]'), error: null }; }
+  catch (error) { return { tasks: [], error: `bad JSON from hubctl: ${error.message}` }; }
+}
+
+/**
+ * Counts by state and the newest rows, without prompts: the page names a task,
+ * its repo and its rung, never what was asked.
+ */
+export function summarizeTasks(tasks, { limit = 40 } = {}) {
+  const counts = Object.fromEntries(TASK_STATES.map((s) => [s, 0]));
+  for (const task of tasks) if (task.state in counts) counts[task.state] += 1;
+  const rows = [...tasks]
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+    .slice(0, limit)
+    .map((task) => ({
+      id: task.id,
+      title: String(task.title ?? '').slice(0, 120),
+      repo: basename(String(task.repo ?? '').replace(/[\\/]+$/, '')),
+      role: roleOf(task),
+      state: task.state,
+      attempts: task.attempts ?? 0,
+      escalated: /\n--- Escalada /.test(String(task.prompt ?? '')),
+      needsOwner: task.state === 'blocked' && /^needs owner/.test(String(task.error ?? '')),
+      createdAt: task.created_at ?? null,
+      finishedAt: task.finished_at ?? null,
+    }));
+  const needsOwner = tasks.filter((t) => t.state === 'blocked' && /^needs owner/.test(String(t.error ?? ''))).length;
+  const escalated = tasks.filter((t) => /\n--- Escalada /.test(String(t.prompt ?? ''))).length;
+  return { counts, total: tasks.length, waitingOwner: counts.review + needsOwner, escalated, rows };
+}
+
+/** Everything the page needs, from the real sources. */
+export function readTeam({ hubDir = HUB_DIR, runLog = RUN_LOG, now = new Date(), days = 30 } = {}) {
+  const { tasks, error } = readTasks({ hubDir });
+  return {
+    days,
+    roles: readRoles(hubDir),
+    runs: summarizeRuns(readRuns(runLog, { now, days })),
+    queue: summarizeTasks(tasks),
+    tasksError: error,
+  };
+}

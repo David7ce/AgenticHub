@@ -1,0 +1,151 @@
+// The Equipo tab: roles from roles/jefe, runs per rung, the queue without prompts.
+
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+
+import { frontmatter, readRoles, readRuns, readTasks, roleOf, summarizeRuns, summarizeTasks } from '../pages/team/data.mjs';
+import { formatDuration, renderTeamPage } from '../pages/team/team.mjs';
+
+function fakeHub() {
+  const dir = mkdtempSync(join(tmpdir(), 'team-'));
+  const agents = join(dir, 'roles', 'jefe', '.claude', 'agents');
+  mkdirSync(agents, { recursive: true });
+  writeFileSync(join(dir, 'roles', 'jefe', '.claude', 'settings.json'), JSON.stringify({ model: 'opus' }));
+  writeFileSync(join(agents, 'lector.md'), '---\nname: lector\ndescription: lee\nmodel: haiku\n---\nbody');
+  writeFileSync(join(agents, 'revisor.md'), '---\r\nname: revisor\r\nmodel: sonnet\r\n---\r\n');
+  writeFileSync(join(dir, 'models.json'), JSON.stringify({ models: [
+    { id: 'opencode-go/off', agent: 'opencode', tier: 'default', enabled: false },
+    { id: 'opencode-go/flash', agent: 'opencode', tier: 'default' },
+  ] }));
+  return dir;
+}
+
+test('front matter reads key: value lines with either line ending', () => {
+  assert.deepEqual(frontmatter('---\r\nname: a\r\nmodel: haiku\r\n---\r\n'), { name: 'a', model: 'haiku' });
+  assert.deepEqual(frontmatter('no block'), {});
+});
+
+test('roles come from the role files: lead model, subagents and the enabled default worker', () => {
+  const dir = fakeHub();
+  try {
+    const roles = readRoles(dir);
+    assert.equal(roles.available, true);
+    assert.equal(roles.lead.model, 'opus');
+    assert.deepEqual(roles.helpers.map((h) => [h.name, h.model]), [['lector', 'haiku'], ['revisor', 'sonnet']]);
+    assert.deepEqual(roles.workers.map((w) => [w.role, w.model]), [['opencode', 'opencode-go/flash'], ['haiku', 'haiku'], ['sonnet', 'sonnet']]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const none = readRoles(join(tmpdir(), 'no-such-hub-xyz'));
+  assert.equal(none.available, false);
+  assert.deepEqual(none.helpers, []);
+});
+
+test('a run belongs to OpenCode or to its Claude model family', () => {
+  assert.equal(roleOf({ agent: 'opencode', model: 'x' }), 'opencode');
+  assert.equal(roleOf({ agent: 'claude', model: 'claude-haiku-5-5' }), 'haiku');
+  assert.equal(roleOf({ agent: 'claude', model: 'sonnet' }), 'sonnet');
+  assert.equal(roleOf({ agent: 'claude' }), 'claude');
+});
+
+test('only queue runs inside the window are read; bad lines are skipped', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'team-runs-'));
+  const path = join(dir, 'runs.jsonl');
+  writeFileSync(path, [
+    JSON.stringify({ time: '2026-12-06T10:00:00Z', agent: 'opencode', taskId: 't1', status: 'ok' }),
+    JSON.stringify({ time: '2026-12-06T10:00:00Z', agent: 'opencode', taskId: null, status: 'ok' }),
+    JSON.stringify({ time: '2026-10-01T10:00:00Z', agent: 'opencode', taskId: 't0', status: 'ok' }),
+    '{broken',
+  ].join('\n'));
+  try {
+    const runs = readRuns(path, { now: new Date('2026-12-06T12:00:00Z'), days: 30 });
+    assert.deepEqual(runs.map((r) => r.taskId), ['t1']);
+    assert.deepEqual(readRuns(join(dir, 'missing.jsonl')), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('runs add up per rung; list price stays apart from money', () => {
+  const s = summarizeRuns([
+    { time: '2026-12-06T10:00:00Z', agent: 'opencode', status: 'ok', durationMs: 60_000, usage: { input_tokens: 100, output_tokens: 50 } },
+    { time: '2026-12-06T11:00:00Z', agent: 'opencode', status: 'timeout', durationMs: 20_000 },
+    { time: '2026-12-06T09:00:00Z', agent: 'opencode', status: 'denied' },
+    { time: '2026-12-06T10:00:00Z', agent: 'claude', model: 'haiku', status: 'ok', durationMs: 5000, listCostUsd: 0.01 },
+  ]);
+  assert.deepEqual({ ...s.opencode }, { role: 'opencode', runs: 3, ok: 1, failed: 1, blocked: 1, tokens: 150, cost: 0, listCost: 0, lastAt: '2026-12-06T11:00:00Z', medianMs: 40_000 });
+  assert.equal(s.haiku.listCost, 0.01);
+  assert.equal(s.haiku.cost, 0);
+});
+
+test('the queue summary counts states and never carries prompts', () => {
+  const q = summarizeTasks([
+    { id: 'a', title: 'one', repo: 'D:\\W\\repo-a\\', agent: 'opencode', state: 'review', prompt: 'secret ask', created_at: '2026-12-06T10:00:00Z' },
+    { id: 'b', title: 'two', repo: '/x/repo-b', agent: 'claude', model: 'sonnet', state: 'blocked', attempts: 2,
+      prompt: 'p\n--- Escalada 2026: opencode -> claude sonnet ---\n', error: 'needs owner: failed', created_at: '2026-12-06T11:00:00Z' },
+    { id: 'c', title: 'three', repo: 'r', agent: 'opencode', state: 'done', created_at: '2026-12-05T10:00:00Z' },
+  ]);
+  assert.equal(q.counts.review, 1);
+  assert.equal(q.counts.blocked, 1);
+  assert.equal(q.waitingOwner, 2);
+  assert.equal(q.escalated, 1);
+  assert.deepEqual(q.rows.map((r) => [r.id, r.repo, r.role]), [['b', 'repo-b', 'sonnet'], ['a', 'repo-a', 'opencode'], ['c', 'r', 'opencode']]);
+  assert.equal(q.rows[0].needsOwner, true);
+  assert.ok(!JSON.stringify(q).includes('secret ask'));
+});
+
+test('a failing hubctl leaves the queue empty with the reason', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'team-hub-'));
+  mkdirSync(join(dir, 'hubctl'));
+  writeFileSync(join(dir, 'hubctl', 'hubctl.mjs'), '');
+  try {
+    const failed = readTasks({ hubDir: dir, run: () => ({ status: 1, stderr: 'boom\nmore' }) });
+    assert.deepEqual(failed, { tasks: [], error: 'boom' });
+    const ok = readTasks({ hubDir: dir, run: () => ({ status: 0, stdout: '[{"id":"t"}]' }) });
+    assert.deepEqual(ok, { tasks: [{ id: 't' }], error: null });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.equal(readTasks({ hubDir: join(tmpdir(), 'no-hub-xyz') }).error, 'agent-hub not found');
+});
+
+test('the page renders the org chart, the queue and escapes task titles', () => {
+  const dir = fakeHub();
+  try {
+    const html = renderTeamPage({
+      days: 30,
+      roles: readRoles(dir),
+      runs: summarizeRuns([{ time: '2026-12-06T10:00:00Z', agent: 'opencode', status: 'ok', durationMs: 63_000 }]),
+      queue: summarizeTasks([{ id: 't1', title: '<b>x</b>', repo: 'r', agent: 'opencode', state: 'review', created_at: '2026-12-06T10:00:00Z' }]),
+      tasksError: null,
+    }, { generatedAt: 'now' });
+    assert.match(html, /<a id="tabTeam" href="team\.html" aria-current="page">/);
+    assert.match(html, /data-role="opencode"/);
+    assert.match(html, /<code>flash<\/code>/);
+    assert.match(html, /1 min 03 s/);
+    assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;') && !html.includes('<b>x</b>'));
+    for (const marker of ['<!--TM_', '{{']) assert.ok(!html.includes(marker), marker);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('team copy has the same keys in both languages and covers every label', () => {
+  const source = readFileSync(new URL('../pages/team/team.js', import.meta.url), 'utf8');
+  const context = {};
+  vm.runInNewContext(`${source.replace(/\(\(\) => \{[\s\S]*\}\)\(\);\s*$/, '')}\nthis.TEAM_COPY = TEAM_COPY;`, context);
+  const { es, en } = context.TEAM_COPY;
+  assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());
+  const dir = fakeHub();
+  try {
+    const html = renderTeamPage({
+      days: 30, roles: readRoles(dir), runs: summarizeRuns([{ time: 't', agent: 'opencode', status: 'ok', listCostUsd: 1, cost: 1 }]),
+      queue: summarizeTasks([{ id: 't', title: 't', repo: 'r', agent: 'opencode', state: 'blocked', error: 'needs owner: x', prompt: '\n--- Escalada ', created_at: 'x' }]),
+      tasksError: 'down',
+    });
+    const keys = new Set([...html.matchAll(/data-k="([^"]+)"/g)].map((m) => m[1]));
+    for (const key of keys) assert.ok(key in es, `missing copy for ${key}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('durations read as seconds or minutes', () => {
+  assert.equal(formatDuration(null), '—');
+  assert.equal(formatDuration(9_400), '9 s');
+  assert.equal(formatDuration(125_000), '2 min 05 s');
+});

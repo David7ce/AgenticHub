@@ -13,6 +13,7 @@ import { renderPage } from '../pages/repos/repos.mjs';
 import { renderCostsPage } from '../pages/usage/usage.mjs';
 import { renderHomePage, summarizeHome } from '../pages/home/home.mjs';
 import { renderRoadmapPage } from '../pages/roadmap/roadmap.mjs';
+import { renderTeamPage } from '../pages/team/team.mjs';
 import { SHARED_ASSETS, readShared, sharedAssets, sharedTags, writeSharedAssets } from '../pages/shared/document.mjs';
 
 const shellSource = readFileSync(new URL('../pages/shared/shell.js', import.meta.url), 'utf8');
@@ -144,6 +145,7 @@ const pages = () => ({
   repos: renderPage([], [], META, null),
   ia: renderCostsPage({ schemaVersion: 2, rows: [] }),
   roadmap: renderRoadmapPage({}),
+  team: renderTeamPage({ days: 30, roles: { available: false, lead: { model: 'opus', fallback: 'sonnet', effort: 'medium' }, helpers: [], workers: [] }, runs: {}, queue: { counts: { queued: 0, running: 0, review: 0, done: 0, blocked: 0, cancelled: 0 }, total: 0, waitingOwner: 0, escalated: 0, rows: [] }, tasksError: null }),
 });
 
 test('brand_links_home_with_an_icon_on_all_pages', () => {
@@ -159,6 +161,7 @@ test('home_page_tabs_use_dist_prefix', () => {
   assert.match(html, /<a id="tabRepos" href="dist\/index\.html">/);
   assert.match(html, /<a id="tabIa" href="dist\/ai-usage\.html">/);
   assert.match(html, /<a id="tabRoadmap" href="dist\/roadmap\.html"[^>]*>/);
+  assert.match(html, /<a id="tabTeam" href="dist\/team\.html">/);
 });
 
 test('exactly_one_aria_current_per_page', () => {
@@ -212,10 +215,10 @@ test('skip_link_targets_content_anchor', () => {
   }
 });
 
-test('shell_copy_names_the_three_tabs_and_the_skip_link', () => {
+test('shell_copy_names_the_four_tabs_and_the_skip_link', () => {
   const c = loadShell({ getItem: () => null, setItem: () => {} });
-  assert.deepEqual([c.SHELL_COPY.en.tabRepos, c.SHELL_COPY.en.tabIa, c.SHELL_COPY.en.tabRoadmap], ['Repositories', 'AI Usage', 'Roadmap']);
-  assert.deepEqual([c.SHELL_COPY.es.tabRepos, c.SHELL_COPY.es.tabIa, c.SHELL_COPY.es.tabRoadmap], ['Repositorios', 'Uso de IA', 'Roadmap']);
+  assert.deepEqual([c.SHELL_COPY.en.tabRepos, c.SHELL_COPY.en.tabIa, c.SHELL_COPY.en.tabRoadmap, c.SHELL_COPY.en.tabTeam], ['Repositories', 'AI Usage', 'Roadmap', 'Team']);
+  assert.deepEqual([c.SHELL_COPY.es.tabRepos, c.SHELL_COPY.es.tabIa, c.SHELL_COPY.es.tabRoadmap, c.SHELL_COPY.es.tabTeam], ['Repositorios', 'Uso de IA', 'Roadmap', 'Equipo']);
   assert.ok(c.SHELL_COPY.es.homeLabel && c.SHELL_COPY.en.homeLabel);
   assert.equal(c.SHELL_COPY.es.skip, 'Saltar al contenido');
   assert.equal(c.SHELL_COPY.en.skip, 'Skip to content');
@@ -238,7 +241,7 @@ test('every_page_carries_the_same_icon', () => {
 test('header follows the stored language', () => {
   const nodes = {};
   const element = () => ({ textContent: '', title: '', value: '', addEventListener() {}, setAttribute() {}, getAttribute: () => null });
-  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabRepos', 'tabIa', 'tabRoadmap', 'themeBtn', 'shellStamp', 'lang']) nodes[id] = element();
+  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabRepos', 'tabIa', 'tabRoadmap', 'tabTeam', 'themeBtn', 'shellStamp', 'lang']) nodes[id] = element();
   const root = { lang: '', getAttribute: () => null, setAttribute() {} };
   const context = {
     localStorage: { getItem: (k) => (k === 'lang' ? 'en' : null), setItem() {} },
@@ -248,6 +251,7 @@ test('header follows the stored language', () => {
   vm.runInNewContext(`${shellSource}\nthis.initShell = initShell;`, context);
   context.initShell({ tab: 'repos' });
   assert.equal(nodes.tabRoadmap.textContent, 'Roadmap');
+  assert.equal(nodes.tabTeam.textContent, 'Team');
   assert.equal(nodes.tabRepos.textContent, 'Repositories', 'tabs follow the stored English');
   assert.equal(root.lang, 'en');
 });
