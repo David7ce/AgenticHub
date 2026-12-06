@@ -3,6 +3,9 @@
 Status: OS isolation research, 2026-11-16; OpenCode tool-removal profile added
 2026-11-19 below. No OS sandbox has been configured or verified for Agent Hub.
 Other adapters' restricted ACP dispatches remain blocked.
+Update 2026-12-06: Docker Sandboxes (`sbx`) microVMs passed the boundary
+checks with a shell agent; see the [probe](benchmarks/sbx-probe-2026-12-06.md).
+The hub does not use them yet.
 
 ## Two different guarantees
 
