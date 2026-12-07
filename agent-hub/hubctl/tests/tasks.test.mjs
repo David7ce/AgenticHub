@@ -181,3 +181,39 @@ test('newTaskId is stable in shape and unique', () => {
   const ids = new Set(Array.from({ length: 500 }, () => newTaskId(fixed)));
   assert.equal(ids.size, 500);
 });
+
+test('parseAge reads days, hours and minutes', async () => {
+  const { parseAge } = await import('../tasks.mjs');
+  assert.equal(parseAge('7d'), 7 * 86_400_000);
+  assert.equal(parseAge('12h'), 12 * 3_600_000);
+  assert.equal(parseAge('30m'), 30 * 60_000);
+  assert.throws(() => parseAge('7'), /bad age/);
+});
+
+test('pruneTasks removes old closed tasks of one state and keeps the rest', async () => {
+  const { pruneTasks } = await import('../tasks.mjs');
+  const db = fresh();
+  const old = addTask(db, { repo: 'D:/r', agent: 'a', prompt: 'old' });
+  const recent = addTask(db, { repo: 'D:/r', agent: 'a', prompt: 'recent' });
+  const withTree = addTask(db, { repo: 'D:/r', agent: 'a', prompt: 'tree' });
+  const parent = addTask(db, { repo: 'D:/r', agent: 'a', prompt: 'parent' });
+  addTask(db, { repo: 'D:/r', agent: 'a', prompt: 'child', parent: parent.id });
+  const done = addTask(db, { repo: 'D:/r', agent: 'a', prompt: 'done' });
+  for (const t of [old, recent, withTree, parent]) finishTask(db, t.id, { state: 'cancelled' });
+  finishTask(db, withTree.id, { state: 'cancelled', worktree: 'W' });
+  finishTask(db, done.id, { state: 'done', evidence: 'e' });
+  const set = db.prepare('UPDATE tasks SET finished_at = ? WHERE id = ?');
+  const tenDaysAgo = new Date(Date.now() - 10 * 86_400_000).toISOString();
+  for (const t of [old, withTree, parent, done]) set.run(tenDaysAgo, t.id);
+
+  const opts = { state: 'cancelled', olderMs: 7 * 86_400_000, worktreeExists: (p) => p === 'W' };
+  const dry = pruneTasks(db, { ...opts, dryRun: true });
+  assert.deepEqual(dry.removed.map((t) => t.id), [old.id]);
+  assert.deepEqual(dry.kept.map((k) => k.task.id).sort(), [withTree.id, parent.id].sort());
+  assert.ok(getTask(db, old.id), 'dry run deletes nothing');
+
+  pruneTasks(db, opts);
+  assert.equal(getTask(db, old.id), null);
+  for (const t of [recent, withTree, parent, done]) assert.ok(getTask(db, t.id));
+  assert.throws(() => pruneTasks(db, { ...opts, state: 'review' }), /cancelled, done or blocked/);
+});

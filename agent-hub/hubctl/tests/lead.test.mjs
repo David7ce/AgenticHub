@@ -38,3 +38,27 @@ test('Herdr replies are read from their result envelope', () => {
   assert.deepEqual(herdrResult('not json'), {});
   assert.deepEqual(herdrResult(''), {});
 });
+
+test('--continue resumes the lead conversation', () => {
+  assert.equal(leadCommand(['--continue']).at(-1), '--continue');
+  assert.ok(!leadCommand([]).includes('--continue'));
+});
+
+test('a restored pane is a bare PowerShell prompt; a running one is not', async () => {
+  const { idleShell } = await import('../commands/lead.mjs');
+  assert.equal(idleShell(String.raw`PS D:\Workspaces\AgenticHub\agent-hub\roles\lead>` + '\n\n\n'), true);
+  assert.equal(idleShell(String.raw`PS D:\x> claude --model opus` + '\n╭─ Claude Code ─╮\n│ > │'), false);
+  assert.equal(idleShell('2 review · 0 running · $0.00'), false);
+  assert.equal(idleShell(''), false);
+});
+
+test('findLeadTab finds the lead tab (with or without its state mark) and its panes', async () => {
+  const { findLeadTab } = await import('../commands/lead.mjs');
+  const tabs = { w1: [{ tab_id: 'w1:t1', label: 'cola' }], w8: [{ tab_id: 'w8:t1', label: '1' }, { tab_id: 'w8:t2', label: 'lead ○' }] };
+  const panes = { w1: [], w8: [{ pane_id: 'w8:p1', tab_id: 'w8:t1' }, { pane_id: 'w8:p2', tab_id: 'w8:t2' }, { pane_id: 'w8:p3', tab_id: 'w8:t2' }] };
+  const found = findLeadTab([{ workspace_id: 'w1' }, { workspace_id: 'w8' }], (id) => tabs[id], (id) => panes[id]);
+  assert.equal(found.workspace, 'w8');
+  assert.deepEqual(found.panes.map((p) => p.pane_id), ['w8:p2', 'w8:p3']);
+  assert.equal(findLeadTab([{ workspace_id: 'w1' }], (id) => tabs[id], (id) => panes[id]), null);
+  assert.equal(findLeadTab([{ workspace_id: 'w9' }], () => [{ tab_id: 'x', label: 'leader-board' }], () => []), null);
+});

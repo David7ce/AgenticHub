@@ -200,6 +200,51 @@ export function retryTask(db, id) {
   return getTask(db, id);
 }
 
+const PRUNABLE = new Set(['cancelled', 'done', 'blocked']);
+
+/** '7d', '12h', '30m' -> milliseconds. */
+export function parseAge(text) {
+  const m = /^(\d+)\s*([dhm])$/.exec(String(text ?? '').trim());
+  if (!m) throw new Error(`bad age: ${text} (use e.g. 7d, 12h or 30m)`);
+  return Number(m[1]) * { d: 86_400_000, h: 3_600_000, m: 60_000 }[m[2]];
+}
+
+/**
+ * Delete closed tasks of one state that finished more than `olderMs` ago.
+ * Only rows go: the evidence files and the audit log stay. A task whose
+ * worktree is still on disk is kept (it may hold work), and so is one that a
+ * newer task names as parent while that child is still open.
+ */
+export function pruneTasks(db, { state, olderMs, now = Date.now(), dryRun = false, worktreeExists = () => false }) {
+  if (!PRUNABLE.has(state)) throw new Error(`prune takes cancelled, done or blocked (not ${state})`);
+  if (!Number.isFinite(olderMs) || olderMs < 0) throw new Error('prune needs an age');
+  const rows = db.prepare('SELECT * FROM tasks WHERE state = ? ORDER BY rowid').all(state);
+  const openChild = db.prepare(
+    "SELECT 1 FROM tasks WHERE parent = ? AND state IN ('queued', 'running', 'review') LIMIT 1",
+  );
+  const removed = [];
+  const kept = [];
+  for (const task of rows) {
+    const at = Date.parse(task.finished_at ?? task.created_at);
+    if (!Number.isFinite(at) || now - at < olderMs) continue;
+    if (task.worktree && worktreeExists(task.worktree)) { kept.push({ task, reason: `worktree still on disk: ${task.worktree}` }); continue; }
+    if (openChild.get(task.id)) { kept.push({ task, reason: 'parent of an open task' }); continue; }
+    removed.push(task);
+  }
+  if (!dryRun && removed.length) {
+    const del = db.prepare('DELETE FROM tasks WHERE id = ?');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const task of removed) del.run(task.id);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  return { removed, kept };
+}
+
 export function taskCounts(db) {
   const rows = db.prepare('SELECT state, COUNT(*) AS n FROM tasks GROUP BY state').all();
   return Object.fromEntries(rows.map((row) => [row.state, row.n]));

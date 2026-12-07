@@ -55,7 +55,7 @@ runs remain visible from either side; only external agents are platform-local.
 | `spend [--days N] [--date YYYY-MM-DD] [--by ...] [--json\|--csv]` | Tokens by project and day: OpenCode records, Claude cost-only, Codex rollout tokens/estimated cost |
 | `doctor [--json] [--fast]` | Config coherence: registry vs consent, enforced `limits`, expiry, prose-vs-enforced budget, broken relative links in current docs, stale inflight/locks, `core.hooksPath`, `opencode mcp list` (`--fast` skips the network probes it cannot answer honestly). Exit 1 on any `fail` |
 | `run <agent> [--worktree]` | One agent through `hub-acp`; consent checked first |
-| `tasks add\|list\|show\|run\|diff\|done\|block\|cancel\|retry` | The thin work queue (see below) |
+| `tasks add\|list\|show\|run\|diff\|done\|block\|cancel\|retry\|prune` | The thin work queue (see below) |
 | `lead [--herdr] [--model opus\|sonnet]` | The project lead: Claude Code that queues, launches and reviews tasks but never accepts them (see below) |
 | `line [--watch] [--plain]` | One line for a header: the lead's state (from Herdr) and the queue (running, queued, review, owner). `lead --herdr` shows it in a thin pane under the lead and in the tab title; the Claude Code status line shows it while there is activity |
 | `handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]` | Relay a tree to another agent when a pool runs out |
@@ -161,6 +161,14 @@ is never retried. `--no-escalate` turns this off for `tasks run` and
 Prints the task worktree's diff against `HEAD`, followed by the list of
 untracked files. Use it to review the work before you accept or reject it.
 
+### `tasks prune --state cancelled|done|blocked --older 7d [--dry-run]`
+
+Deletes closed tasks of one state that finished more than the given age ago
+(`7d`, `12h`, `30m`). It keeps a task whose worktree is still on disk and one
+that is the parent of a task still open, and it copies the queue database to
+`hub.db.bak-<stamp>` before deleting. Only rows go: the evidence under
+`logs/tasks/` and the audit log stay. `--dry-run` lists what would go.
+
 ## lead — the project lead
 
 ```powershell
@@ -174,6 +182,16 @@ rejects with reasons. It never accepts: it leaves you the
 `tasks accept ID --commit` line to run. `--herdr` opens it in a new tab of the
 running Herdr. A thin pane under it runs `hubctl line --watch`, and the
 tab title follows the team's state (`lead ● 1 run 2 rev`).
+
+`--herdr --restore` is for after a reboot. Herdr brings its tabs back as bare
+shells, so this reruns the lead in the existing "lead" tab with `--continue`
+(same conversation) and restarts the header. A pane that is not an idle shell
+is left alone, and with no lead tab it opens a new one. The logon task
+**AgenticHub-Herdr** (no admin rights) starts the Herdr server and runs this:
+
+```powershell
+pwsh -NoProfile -File agent-hub/tools/herdr-task.ps1 -Action install   # -NoLead: server only
+```
 
 ## search — history from current source files
 

@@ -4,7 +4,7 @@
  * One SQLite file, one worktree per task, every run through hub-acp so
  * consent, write scope, budget and the audit line stay in one place.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import {
@@ -22,6 +22,8 @@ import {
   getTask,
   listTasks,
   openTaskDb,
+  parseAge,
+  pruneTasks,
   renderTask,
   renderTasks,
   retryTask,
@@ -66,6 +68,10 @@ const TASK_USAGE = `usage: hubctl tasks <command>
   block <id> --reason TEXT
   cancel <id>
   retry <id>
+  prune --state cancelled|done|blocked --older AGE [--dry-run]
+      delete closed tasks that finished more than AGE ago (7d, 12h, 30m); keeps
+      any whose worktree is still on disk; copies hub.db to hub.db.bak-<stamp>
+      first; evidence files and the audit log are not touched
   accept <id> [--commit MSG] [--cmd "TESTS"] [--no-verify] [--copy PATH]...
       test the worktree, fast-forward the main branch to it, copy ignored
       artifacts, remove the worktree and mark the task done with the evidence
@@ -363,6 +369,26 @@ export function runTasks(argv) {
     if (!id) throw new Error("usage: hubctl tasks retry <id>");
     process.stdout.write(`${renderTask(retryTask(db, id))}\n`);
     return;
+  }
+
+  if (sub === "prune") {
+    const state = taskFlag(rest, "--state");
+    const older = taskFlag(rest, "--older");
+    if (!state || !older) throw new Error("usage: hubctl tasks prune --state cancelled|done|blocked --older 7d [--dry-run]");
+    const dryRun = rest.includes("--dry-run");
+    const plan = pruneTasks(db, { state, olderMs: parseAge(older), dryRun: true, worktreeExists: existsSync });
+    for (const { task, reason } of plan.kept) process.stdout.write(`kept     ${task.id}  ${reason}\n`);
+    if (!plan.removed.length) return process.stdout.write(`nothing to prune (${state}, older than ${older})\n`);
+    if (dryRun) {
+      for (const task of plan.removed) process.stdout.write(`would rm ${renderTask(task)}\n`);
+      return process.stdout.write(`${plan.removed.length} task(s) would be removed (dry run)\n`);
+    }
+    const backup = `${TASKS_DB}.bak-${stamp()}`;
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    copyFileSync(TASKS_DB, backup);
+    const { removed } = pruneTasks(db, { state, olderMs: parseAge(older), worktreeExists: existsSync });
+    for (const task of removed) process.stdout.write(`removed  ${renderTask(task)}\n`);
+    return process.stdout.write(`${removed.length} task(s) removed · backup ${backup}\n`);
   }
 
   if (sub === "accept") {

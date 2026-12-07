@@ -61,3 +61,14 @@ test('listTasks recent keeps the newest rows, oldest first', () => {
   assert.deepEqual(listTasks(db, { limit: 2 }).map((t) => t.id), ['t-1', 't-2']);
   assert.deepEqual(listTasks(db, { limit: 2, recent: true }).map((t) => t.id), ['t-2', 't-3']);
 });
+
+test('a long agent summary keeps its start and its end', async () => {
+  const { clipSummary } = await import('../task-report.mjs');
+  const text = `MEDIDAS: 89 s\n${'x'.repeat(6000)}\nVEREDICTO: ok`;
+  const out = clipSummary(text);
+  assert.match(out, /^MEDIDAS: 89 s/);
+  assert.match(out, /VEREDICTO: ok$/);
+  assert.match(out, /characters cut from the middle/);
+  assert.ok(out.length < 4200);
+  assert.equal(clipSummary('short'), 'short');
+});

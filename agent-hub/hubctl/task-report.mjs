@@ -25,6 +25,19 @@ export function gitFacts(tree, base) {
 }
 
 const MAX_TEXT = 4000;
+const HEAD_TEXT = 1500;
+
+/**
+ * Keep the start and the end of a long agent message. The end holds the
+ * verdict; the start often holds the measurements or the plan, and cutting it
+ * lost both (7 Dec: two timing reports arrived without their numbers).
+ */
+export function clipSummary(text, max = MAX_TEXT, head = HEAD_TEXT) {
+  if (text.length <= max) return text;
+  const tail = max - head;
+  const dropped = text.length - max;
+  return `${text.slice(0, head).trimEnd()}\n\n_(… ${dropped} characters cut from the middle …)_\n\n${text.slice(-tail).trimStart()}`;
+}
 
 /**
  * The report, as Markdown. `run` is what hub-acp returned (may be null when it
@@ -55,7 +68,7 @@ export function buildReport({ task, run, code, facts, worktree, seconds }) {
   const text = String(run?.text ?? '').trim();
   lines.push('', '### Agent summary', '');
   if (!text) lines.push('_The agent left no final message._');
-  else lines.push(text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n\n_(cut at ${MAX_TEXT} characters)_` : text);
+  else lines.push(clipSummary(text));
   if (status !== 'ok') lines.push('', `_The turn ended as **${status}**: the summary above may be incomplete._`);
   return `${lines.join('\n')}\n`;
 }
