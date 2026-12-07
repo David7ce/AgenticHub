@@ -8,7 +8,27 @@ ARCH=linux-x64
 NODE_MAJOR="${NODE_MAJOR:-24}"
 
 # The sandbox may run its own apt-get right after it starts: wait for its locks.
-apt_get() { sudo apt-get -o DPkg::Lock::Timeout=300 "$@"; }
+# DPkg::Lock::Timeout covers only dpkg's locks; `apt-get update` fails at once on
+# /var/lib/apt/lists/lock (seen 7 Dec: "held by process 261"), so that case is
+# retried every 10 s for up to 5 min.
+apt_get() {
+  tries=0
+  while :; do
+    rc=0
+    out=$(sudo apt-get -o DPkg::Lock::Timeout=300 "$@" 2>&1) || rc=$?
+    printf '%s\n' "$out"
+    [ "$rc" -eq 0 ] && return 0
+    case "$out" in
+      *"Could not get lock"*)
+        tries=$((tries + 1))
+        [ "$tries" -ge 30 ] && return "$rc"
+        echo "apt lock busy, retry $tries/30 in 10 s"
+        sleep 10
+        ;;
+      *) return "$rc" ;;
+    esac
+  done
+}
 
 if [ "${UPDATE_AGENTS:-0}" = 1 ]; then
   echo "== agent updates (native updaters)"
