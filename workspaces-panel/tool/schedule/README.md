@@ -12,7 +12,7 @@ window and no admin rights. Nothing stays resident between runs.
 
 Each run appends one line (time, exit code, last output lines) to
 `workspaces-panel/logs/refresh.log`, which git ignores and which keeps its last 50 lines. The task does not commit:
-`working/costs.json` goes in with the next normal commit.
+the ledger lives in `logs/costs.json`, outside git, so nothing waits for a commit.
 
 Why hourly: the ledger keeps usage per hour, and Claude Code deletes transcripts
 older than `cleanupPeriodDays` (14 here). Usage not yet written to the ledger is

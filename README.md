@@ -33,7 +33,8 @@ personal or machine-specific is ignored and never reaches it:
 
 | Private                                                     | Where                          | Why it stays out                                  |
 |-------------------------------------------------------------|--------------------------------|---------------------------------------------------|
-| Roadmap, `HANDOFF`, `JOURNAL`, AI costs (`COSTS.md`, `costs.json`) | `workspaces-panel/working/`     | A separate repo with a private remote             |
+| Roadmap, `HANDOFF`, `JOURNAL`                               | `workspaces-panel/working/`     | A separate repo with a private remote             |
+| AI token ledger (`costs.json`, `COSTS.md`), audit log, task queue | `workspaces-panel/logs/` | Local only: rewritten every hour, never versioned |
 | Accounts, workspace paths, overrides, tokens                | `workspaces-panel/local/`      | Per-machine config, read by the panel             |
 | Consent grants and agent executables                        | `agent-hub/consent.json`, `agent-hub/acp/agents.json` | Per-machine; `*.example.json` to copy from |
 | MCP servers of this machine                                 | `opencode.json`                | Per-machine; `opencode.example.json` to copy from |

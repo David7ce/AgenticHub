@@ -35,8 +35,8 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
       raises the limit from 60 to 5,000 requests/hour), then build.
 
   node workspaces-panel/tool/cli.mjs costs [--write] [--root DIR]
-      Reconcile local agent token histories into working/costs.json and
-      working/COSTS.md. Dry-run by default; never stores prompts or responses
+      Reconcile local agent token histories into logs/costs.json and
+      logs/COSTS.md (local, not in git). Dry-run by default; never stores prompts or responses
       (only Claude Code's own short limit-reached records are matched, by time).
       --write also reads the Codex/Go limits through hubctl (asks the Codex account).
 
@@ -150,7 +150,7 @@ async function commandCosts(options) {
   ledger.limits = keepRecords(limitsForRun({ rows: full.rows, write: options.write }), previous.limits);
   if (!options.write) {
     console.log(renderLimitsLine(ledger.limits));
-    console.log('dry-run; add --write to update working/costs.json and working/COSTS.md');
+    console.log('dry-run; add --write to update logs/costs.json and logs/COSTS.md');
     return 0;
   }
   const [goModels, codexActivity] = await Promise.all([readGoModels(), queryCodexActivity()]);
@@ -166,8 +166,8 @@ async function commandCosts(options) {
   };
   console.log(renderLimitsLine(ledger.limits));
   writeCostLedger(ledger);
-  console.log(`wrote ${PROJECTS_DIR}/working/costs.json`);
-  console.log(`wrote ${PROJECTS_DIR}/working/COSTS.md`);
+  console.log(`wrote ${PROJECTS_DIR}/logs/costs.json`);
+  console.log(`wrote ${PROJECTS_DIR}/logs/COSTS.md`);
   return 0;
 }
 

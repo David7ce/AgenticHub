@@ -7,7 +7,7 @@ import { COST_LEDGER_PATH } from './ledger.mjs';
 import { DEFAULT_CACHE_WEIGHT, roomRows } from './limits.mjs';
 import { EMPTY_TOKENS, numeric, TOKEN_FIELDS } from './records.mjs';
 
-const COST_REPORT_PATH = join(PROJECTS_DIR, 'working', 'COSTS.md');
+const COST_REPORT_PATH = join(PROJECTS_DIR, 'logs', 'COSTS.md');
 
 function sumRows(rows) {
   const totals = { ...EMPTY_TOKENS(), observations: 0, sessions: 0 };

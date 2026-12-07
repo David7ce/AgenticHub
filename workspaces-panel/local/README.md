@@ -51,7 +51,7 @@ The environment wins over this file: `AGENTHUB_GITHUB_USER` and
   "some-repo": { "project": "Some Project" },
   "another-repo": { "working": false },
   "third-repo": { "owner": "Upstream-Owner" },
-  "working": { "name": "AgenticHub-private", "ignoreChanges": ["COSTS.md", "costs.json"] }
+  "working": { "name": "AgenticHub-private", "ignoreChanges": ["generated.md"] }
 }
 ```
 

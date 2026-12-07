@@ -6,7 +6,7 @@ import { PROJECTS_DIR } from '../core/paths.mjs';
 import { addObservation, finishGroups, numeric, rowKey, TOKEN_FIELDS } from './records.mjs';
 
 const COST_LEDGER_VERSION = 2;
-export const COST_LEDGER_PATH = join(PROJECTS_DIR, 'working', 'costs.json');
+export const COST_LEDGER_PATH = join(PROJECTS_DIR, 'logs', 'costs.json');
 
 /** Reconcile response-based history with the older aggregate, without adding both. */
 export function subscriptionHistory(ledger) {
