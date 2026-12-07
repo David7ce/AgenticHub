@@ -11,7 +11,7 @@ uses them with `hubctl tasks run --sandbox` (see
 |---|---|
 | `daemon-task.ps1` | Registers the per-user logon task **AgenticHub-Sbx-Daemon**, which runs `sbx daemon start --detach` unless the daemon is already running. No admin rights. |
 | `provision.sh` | Runs inside a sandbox: Node LTS from the official nodejs.org tarball (SHA-256 checked against the `SHASUMS256.txt` file from the same server; no GPG check), `python3` if missing, and removal of sessions and history. `UPDATE_AGENTS=1` first runs `claude update` / `opencode upgrade`. Nothing is installed with npm. Optional: `TOOLCHAIN=android` adds OpenJDK 21 (apt), `unzip`, `libgl1` and the Android SDK (cmdline-tools checked against the SHA-1 in Google's repository index; platform 36 and build-tools 36.0.0 by default) with `JAVA_HOME`/`ANDROID_HOME` in `/etc/sandbox-persistent.sh`. Java needs its own keystore holding the sandbox proxy CA, which differs per sandbox: the image ships without it and the first shell of each sandbox builds it (`update-ca-certificates -f`, about 1 s); `GRADLE_VERSIONS` pre-fills the Gradle wrapper cache (SHA-256 from gradle.org). |
-| `template.ps1` | Rebuilds `agentichub/<agent>:<yyyyMMdd-HHmm>` from the source sandbox `sbx-<agent>`. |
+| `template.ps1` | Rebuilds `agentichub/<agent>:<yyyyMMdd-HHmm>` from the source sandbox `sbx-<agent>`; `-WarmRepo` also fills the Gradle dependency cache from one repo. |
 
 ## One-time setup
 
@@ -41,7 +41,19 @@ rule was needed. The plain `shell` agent has none of them.
     pwsh -NoProfile -File agent-hub/tools/sbx/template.ps1 -Agent claude [-Update]
     # Android/Kotlin repos (Eduka): JDK, SDK and Gradle baked in, so a task does not reinstall them
     pwsh -NoProfile -File agent-hub/tools/sbx/template.ps1 -Agent opencode -Toolchain android -Gradle 8.14.3
+    # ...and Eduka's dependencies already downloaded (about 1 GB more): a task compiles at once
+    pwsh -NoProfile -File agent-hub/tools/sbx/template.ps1 -Agent opencode -Toolchain android -Gradle 8.14.3 `
+      -WarmRepo D:\Workspaces\David7ce-user\Eduka\Eduka-music-app `
+      -WarmTasks ':app:jvmTest :engine:jvmTest :app:compileDebugKotlinAndroid'
     sbx template ls
+
+`-WarmRepo` first saves the plain image, then creates a throwaway sandbox from
+it (`-WarmMemory`, 6 GB by default: a full Android build does not fit in the
+source sandbox's 2 GB), copies in only the repo's committed files
+(`git archive HEAD`), runs the Gradle tasks once, removes the copy, the Gradle
+daemons and the Java keystore, and saves that sandbox as `<tag>-warm`, which
+sorts after the plain tag, so hubctl uses it. Rebuild with it when the repo's
+dependencies change; an image is only as warm as the commit it was built from.
     sbx create --name <name> --cpus 2 --memory 2g -t agentichub/claude:<tag> --pull never claude <worktree>
 
 A template holds a sign-in credential. It stays in the local image store:

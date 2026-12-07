@@ -7,6 +7,9 @@ set -eu
 ARCH=linux-x64
 NODE_MAJOR="${NODE_MAJOR:-24}"
 
+# The sandbox may run its own apt-get right after it starts: wait for its locks.
+apt_get() { sudo apt-get -o DPkg::Lock::Timeout=300 "$@"; }
+
 if [ "${UPDATE_AGENTS:-0}" = 1 ]; then
   echo "== agent updates (native updaters)"
   if command -v claude >/dev/null 2>&1; then claude update 2>&1 | tail -2; fi
@@ -36,7 +39,7 @@ echo "== python3"
 if command -v python3 >/dev/null 2>&1; then
   echo "python3 present: $(command -v python3)"
 else
-  sudo apt-get update -qq && sudo apt-get install -y -qq python3 >/dev/null
+  apt_get update -qq && apt_get install -y -qq python3 >/dev/null
   echo "python3 installed: $(command -v python3)"
 fi
 
@@ -46,11 +49,12 @@ if [ "${TOOLCHAIN:-}" = android ]; then
   # repository index lists (the only checksum Google publishes). The SDK is
   # installed under the agent's home directory, so it needs no sudo.
   ANDROID_PLATFORM="${ANDROID_PLATFORM:-36}"
-  ANDROID_BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-36.0.0}"
+  # Space-separated. AGP 8.13 builds with 35.0.0 and installs it itself if missing.
+  ANDROID_BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-36.0.0 35.0.0}"
   SDK="$HOME/android-sdk"
   echo "== jdk 21 (apt)"
-  sudo apt-get update -qq
-  sudo apt-get install -y -qq openjdk-21-jdk-headless unzip libgl1 >/dev/null
+  apt_get update -qq
+  apt_get install -y -qq openjdk-21-jdk-headless unzip libgl1 >/dev/null
   java -version 2>&1 | head -1
 
   echo "== android sdk (platform $ANDROID_PLATFORM, build-tools $ANDROID_BUILD_TOOLS)"
@@ -95,8 +99,9 @@ PY
   fi
   # sdkmanager verifies each package it downloads against the repository index.
   yes 2>/dev/null | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null || true
-  "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
-    "platform-tools" "platforms;android-$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" | tail -1
+  set -- "platform-tools" "platforms;android-$ANDROID_PLATFORM"
+  for tools in $ANDROID_BUILD_TOOLS; do set -- "$@" "build-tools;$tools"; done
+  "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "$@" | tail -1
   # sbx sources this file in every shell, including the agent's own.
   sudo sh -c "cat > /etc/sandbox-persistent.d-android.sh" <<EOF
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
@@ -146,6 +151,7 @@ echo "== cleanup (sessions and history; sign-in kept)"
 rm -rf "$HOME/.claude/projects" "$HOME/.claude/todos" "$HOME/.claude/shell-snapshots" \
        "$HOME/.claude/sessions" "$HOME/.claude/session-env" "$HOME/.claude/history.jsonl" \
        "$HOME/.local/share/opencode/log" \
+       "$HOME/.gradle/caches" "$HOME/.gradle/daemon" "$HOME/.kotlin" \
        "$HOME/.bash_history" "$HOME/.python_history" 2>/dev/null || true
 sudo apt-get clean >/dev/null 2>&1 || true
 
