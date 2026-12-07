@@ -103,9 +103,21 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 export ANDROID_HOME=$SDK
 export ANDROID_SDK_ROOT=$SDK
 EOF
+  # Java does not read the system PEM bundle: it needs its own keystore, which
+  # must hold the sandbox's HTTPS proxy CA. That CA differs in every sandbox,
+  # so the image ships without the keystore and the first shell of each sandbox
+  # builds it (update-ca-certificates and its jks-keystore hook, about 1 s).
+  sudo sh -c "cat >> /etc/sandbox-persistent.d-android.sh" <<'EOF'
+if [ ! -s /etc/ssl/certs/java/cacerts ] && mkdir /tmp/.java-cacerts.lock 2>/dev/null; then
+  sudo -n update-ca-certificates -f >/dev/null 2>&1 || true
+  rmdir /tmp/.java-cacerts.lock
+fi
+EOF
   sudo touch /etc/sandbox-persistent.sh
   grep -q sandbox-persistent.d-android /etc/sandbox-persistent.sh ||
     echo '. /etc/sandbox-persistent.d-android.sh' | sudo tee -a /etc/sandbox-persistent.sh >/dev/null
+  # Built here with this sandbox's proxy CA, so it must not go into the image.
+  sudo rm -f /etc/ssl/certs/java/cacerts
 fi
 
 for version in ${GRADLE_VERSIONS:-}; do
