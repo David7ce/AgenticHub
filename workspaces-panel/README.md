@@ -96,7 +96,7 @@ and [agent-hub/docs/reference/agent-contract.md](../agent-hub/docs/reference/age
 
 Node 22+, from any shell (PowerShell, Git Bash, WSL):
 
-    node workspaces-panel/tool/cli.mjs refresh           # costs --write + build: every page at once
+    node workspaces-panel/tool/cli.mjs refresh           # tidy the hub queue + costs --write + build: every page at once
     node workspaces-panel/tool/cli.mjs build             # scan + rewrite dist/ (~9 s)
     node workspaces-panel/tool/cli.mjs build --root DIR --depth 6 --jobs 8
     node workspaces-panel/tool/cli.mjs sync [NAME...]    # fetch + fast-forward clean repos
@@ -108,7 +108,10 @@ Node 22+, from any shell (PowerShell, Git Bash, WSL):
     node --test "workspaces-panel/tool/test/*.test.mjs"
 
 `refresh` is the one to run (or to ask an agent for) when you want the panel up to
-date. An optional hourly task runs it too: see [tool/schedule/](tool/schedule/README.md).
+date; before rebuilding, it tidies the hub queue with `hubctl` (closed rows older
+than a day, or a week while work is open, plus clean agent worktrees; evidence,
+the audit log and tasks with a worktree stay) and `--no-tidy` skips that. An
+optional hourly task runs `refresh` too: see [tool/schedule/](tool/schedule/README.md).
 Inicio, [index.html](index.html), opens the panel straight from disk
 (`file:///D:/Workspaces/AgenticHub/workspaces-panel/index.html`); its Roadmap tab
 opens the generated `dist/roadmap.html`, rebuilt from `working/ROADMAP.md`. The
@@ -260,13 +263,17 @@ one file.
   (OpenCode with the default model in `models.json`, then Claude Haiku, then
   Claude Sonnet). Each worker shows its runs, outcomes, median time, tokens and,
   for Claude, the list price over the last 30 days, from the queue lines of
-  `logs/runs.jsonl`. Below it are the task queue's counts by state and its newest
-  40 tasks, from `hubctl tasks list --json`, without prompts. The lead's own
+  `logs/runs.jsonl`. Below it are the task queue's counts by state and its open
+  tasks plus the ones closed in the last day, from `hubctl tasks list --json`,
+  without prompts; older closed rows are gone from the page (the history stays in
+  `hub.db`, the evidence files and the Journal). The lead's own
   sessions are not in that log: the lead and each subagent card show sessions,
   messages and tokens (without cache, and cache reads apart) from the lead's
   Claude Code transcripts (`~/.claude/projects/<roles/lead folder>`, subagents
   named by their `.meta.json`), reading only the usage fields. Pro plan, so
-  tokens, not money; the same tokens also count in AI Usage. If hubctl fails,
+  tokens, not money; the same tokens also count in AI Usage. The lead is stored
+  but not used (`leadParked` in `local/config.json`): the page marks it as parked
+  and says the queue runs without it. If hubctl fails,
   the queue part shows the reason and the rest of the build carries on.
 
 ## Code layout

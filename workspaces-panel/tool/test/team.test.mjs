@@ -84,14 +84,28 @@ test('the queue summary counts states and never carries prompts', () => {
     { id: 'b', title: 'two', repo: '/x/repo-b', agent: 'claude', model: 'sonnet', state: 'blocked', attempts: 2,
       prompt: 'p\n--- Escalada 2026: opencode -> claude sonnet ---\n', error: 'needs owner: failed', created_at: '2026-12-06T11:00:00Z' },
     { id: 'c', title: 'three', repo: 'r', agent: 'opencode', state: 'done', created_at: '2026-12-05T10:00:00Z' },
-  ]);
+  ], { now: new Date('2026-12-06T00:00:00Z') });
   assert.equal(q.counts.review, 1);
   assert.equal(q.counts.blocked, 1);
   assert.equal(q.waitingOwner, 2);
   assert.equal(q.escalated, 1);
+  assert.deepEqual([q.shown, q.hiddenClosed], [3, 0]);
   assert.deepEqual(q.rows.map((r) => [r.id, r.repo, r.role]), [['b', 'repo-b', 'sonnet'], ['a', 'repo-a', 'opencode'], ['c', 'r', 'opencode']]);
   assert.equal(q.rows[0].needsOwner, true);
   assert.ok(!JSON.stringify(q).includes('secret ask'));
+});
+
+test('a closed row leaves the page after a day; open and blocked work stays', () => {
+  const now = new Date('2026-12-08T12:00:00Z');
+  const q = summarizeTasks([
+    { id: 'old-done', title: 'old', repo: 'r', agent: 'opencode', state: 'done', finished_at: '2026-12-07T11:59:00Z' },
+    { id: 'new-done', title: 'new', repo: 'r', agent: 'opencode', state: 'done', finished_at: '2026-12-07T12:01:00Z' },
+    { id: 'old-blocked', title: 'stuck', repo: 'r', agent: 'opencode', state: 'blocked', finished_at: '2026-12-01T10:00:00Z' },
+    { id: 'queued', title: 'next', repo: 'r', agent: 'opencode', state: 'queued', created_at: '2026-11-01T10:00:00Z' },
+  ], { now });
+  assert.deepEqual(q.rows.map((r) => r.id).sort(), ['new-done', 'old-blocked', 'queued']);
+  assert.deepEqual([q.total, q.shown, q.hiddenClosed], [4, 3, 1]);
+  assert.equal(q.counts.done, 2);
 });
 
 test('a failing hubctl leaves the queue empty with the reason', () => {
@@ -123,6 +137,23 @@ test('the page renders the org chart, the queue and escapes task titles', () => 
     assert.match(html, /1 min 03 s/);
     assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;') && !html.includes('<b>x</b>'));
     for (const marker of ['<!--TM_', '{{']) assert.ok(!html.includes(marker), marker);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a parked lead is marked and closed rows leave the queue after a day', () => {
+  const dir = fakeHub();
+  try {
+    const html = renderTeamPage({
+      days: 30, leadParked: true, roles: readRoles(dir), runs: {},
+      queue: summarizeTasks([
+        { id: 'a', title: 't', repo: 'r', agent: 'opencode', state: 'done', finished_at: '2026-12-01T00:00:00Z' },
+      ], { now: new Date('2026-12-08T00:00:00Z') }),
+      tasksError: null,
+    });
+    assert.match(html, /data-parked/);
+    assert.match(html, /data-k="leadParked"/);
+    assert.match(html, /data-k="closedHidden"/);
+    assert.match(html, /La cola está vacía/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

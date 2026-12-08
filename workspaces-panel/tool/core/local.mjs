@@ -50,6 +50,8 @@ export const AUTHOR = config.authorName || config.githubUser || 'local-user';
 /** Billing groups hidden from the spend pages (`hiddenAgents` in config.json), e.g. `["zen"]`. */
 export const HIDDEN_AGENTS = new Set((Array.isArray(config.hiddenAgents) ? config.hiddenAgents : [])
   .map((agent) => String(agent ?? '').trim()).filter(Boolean));
+/** The project lead is stored, not used (`leadParked` in config.json): the queue runs without it. */
+export const LEAD_PARKED = config.leadParked === true;
 /** Per-repo `owner` / `project` / `name` / `working` / `ignoreChanges` exceptions, keyed by folder name. */
 export const OVERRIDES = readLocalJson('overrides.json', {});
 /** Top-level folder -> user, `*` for any other; see local/README.md. */

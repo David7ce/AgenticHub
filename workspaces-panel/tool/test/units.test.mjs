@@ -127,6 +127,8 @@ test('parseArgs: build is the default; names belong to sync only', () => {
 test('parseArgs: refresh is a command and takes no repo names', () => {
   assert.equal(parseArgs(['refresh']).command, 'refresh');
   assert.throws(() => parseArgs(['refresh', 'x']), /does not take repo names/);
+  assert.equal(parseArgs(['refresh']).tidy, true);
+  assert.equal(parseArgs(['refresh', '--no-tidy']).tidy, false);
 });
 
 test('refresh_runs_build_when_costs_fails', async () => {
@@ -143,6 +145,32 @@ test('refresh_runs_build_when_costs_fails', async () => {
   assert.equal(await commandRefresh({ root: 'R' }, ok), 0);
   assert.deepEqual([seen.write, seen.root], [true, 'R']);
   assert.equal(await commandRefresh({}, { costs: () => 0, build: async () => 1 }), 1);
+});
+
+test('refresh tidies the queue first; --no-tidy skips it and a tidy failure is not fatal', async () => {
+  const calls = [];
+  const steps = {
+    tidy: () => { calls.push('tidy'); return 0; },
+    costs: () => { calls.push('costs'); return 0; },
+    build: async () => { calls.push('build'); return 0; },
+  };
+  assert.equal(await commandRefresh({}, steps), 0);
+  assert.deepEqual(calls, ['tidy', 'costs', 'build']);
+
+  calls.length = 0;
+  assert.equal(await commandRefresh({ tidy: false }, steps), 0);
+  assert.deepEqual(calls, ['costs', 'build']);
+
+  calls.length = 0;
+  const locked = { ...steps, tidy: () => { calls.push('tidy'); throw new Error('database is locked'); } };
+  const error = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(await commandRefresh({}, locked), 0);
+  } finally {
+    console.error = error;
+  }
+  assert.deepEqual(calls, ['tidy', 'costs', 'build']);
 });
 
 test('parseArgs: typos and removed commands are errors, not a silent build', () => {

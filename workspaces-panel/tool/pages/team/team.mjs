@@ -93,10 +93,11 @@ export function renderOrg(team) {
     <article class="tm-node tm-owner"><header><h4 data-k="owner">Dueño</h4></header>
       <p class="tm-use" data-k="ownerUse">Decide, amplía permisos y acepta con tasks accept --commit</p></article>
     <div class="tm-link" aria-hidden="true"></div>
-    <article class="tm-node tm-lead tm-claude"${roles.available ? '' : ' data-missing'}>
-      <header><h4 data-k="lead">Jefe de proyecto</h4><span class="tm-badge">${esc(roles.lead.model)} · ${esc(roles.lead.effort)}</span></header>
+    <article class="tm-node tm-lead tm-claude"${roles.available ? '' : ' data-missing'}${team.leadParked ? ' data-parked' : ''}>
+      <header><h4 data-k="lead">Jefe de proyecto</h4><span class="tm-badge">${esc(roles.lead.model)} · ${esc(roles.lead.effort)}${team.leadParked ? ' · <span data-k="parked">aparcado</span>' : ''}</span></header>
       <p class="tm-use" data-k="leadUse">Decide qué y cuándo está hecho; no edita ni acepta.</p>
       <p class="note"><span data-k="fallback">Plan B</span>: <code>${esc(roles.lead.fallback)}</code> · <code>hubctl lead --herdr</code></p>
+      ${team.leadParked ? '<p class="note" data-k="leadParked">Aparcado desde el 7 dic: la cola funciona sin jefe. Se retoma con hubctl lead --herdr.</p>' : ''}
       ${usageMetrics(spend.lead)}
       <p class="note" data-k="planNote">Plan Pro: tokens de sus sesiones, no dinero; cada subagente, en su tarjeta.</p>
     </article>
@@ -146,10 +147,13 @@ export function renderQueue(team) {
     <td class="num">${esc(String(r.createdAt ?? '').replace('T', ' ').replace(/:\d\dZ$/, ''))}</td>
   </tr>`).join('')}</tbody></table></div>`
     : '<p class="empty" data-k="noTasks">La cola está vacía.</p>';
+  const hidden = q.hiddenClosed
+    ? `<p class="note tm-quiet"><b>${q.hiddenClosed}</b> <span data-k="closedHidden">cerradas hace más de un día; el historial sigue en hub.db, en las evidencias y en el JOURNAL.</span></p>`
+    : '';
   return `<section class="card tm-queue" aria-labelledby="tmQueueTitle">
-  <div class="section-head"><h2 id="tmQueueTitle" data-k="queueTitle">Cola de tareas</h2><span class="note">${q.total} <span data-k="tasksTotal">tareas</span></span></div>
+  <div class="section-head"><h2 id="tmQueueTitle" data-k="queueTitle">Cola de tareas</h2><span class="note">${q.shown ?? q.total} <span data-k="tasksTotal">tareas</span></span></div>
   <div class="tm-states">${chips}</div>
-  ${error}${body}
+  ${error}${body}${hidden}
 </section>`;
 }
 

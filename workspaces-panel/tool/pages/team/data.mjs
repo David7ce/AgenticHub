@@ -14,11 +14,15 @@ import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import { PROJECTS_DIR } from '../../core/paths.mjs';
+import { LEAD_PARKED } from '../../core/local.mjs';
 
 export const HUB_DIR = join(dirname(PROJECTS_DIR), 'agent-hub');
 export const RUN_LOG = join(PROJECTS_DIR, 'logs', 'runs.jsonl');
 export const CLAUDE_PROJECTS = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects');
 export const TASK_STATES = ['queued', 'running', 'review', 'done', 'blocked', 'cancelled'];
+/** Open states stay on the page until closed; closed rows only for a day. */
+export const OPEN_STATES = ['queued', 'running', 'review', 'blocked'];
+export const CLOSED_WINDOW_MS = 24 * 3_600_000;
 /** The worker ladder of `hubctl tasks run --sandbox` (task-escalation.mjs): cheap first, Sonnet last. */
 export const WORKER_ROLES = ['opencode', 'haiku', 'sonnet'];
 
@@ -143,13 +147,21 @@ export function readTasks({ hubDir = HUB_DIR, limit = 200, run = spawnSync } = {
 }
 
 /**
- * Counts by state and the newest rows, without prompts: the page names a task,
- * its repo and its rung, never what was asked.
+ * Counts by state and the rows worth showing, without prompts: the page names a
+ * task, its repo and its rung, never what was asked. Open work is always listed;
+ * a closed row only while it is fresh, so the tab reads clean after a run and
+ * the history stays in hub.db, the evidence files and the JOURNAL.
  */
-export function summarizeTasks(tasks, { limit = 40 } = {}) {
+export function summarizeTasks(tasks, { limit = 40, now = new Date(), closedWithinMs = CLOSED_WINDOW_MS } = {}) {
   const counts = Object.fromEntries(TASK_STATES.map((s) => [s, 0]));
   for (const task of tasks) if (task.state in counts) counts[task.state] += 1;
-  const rows = [...tasks]
+  const since = now.getTime() - closedWithinMs;
+  const closedAt = (task) => {
+    const at = Date.parse(task.finished_at ?? task.created_at);
+    return Number.isFinite(at) ? at : null;
+  };
+  const visible = tasks.filter((task) => OPEN_STATES.includes(task.state) || (closedAt(task) ?? -Infinity) >= since);
+  const rows = [...visible]
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
     .slice(0, limit)
     .map((task) => ({
@@ -166,7 +178,15 @@ export function summarizeTasks(tasks, { limit = 40 } = {}) {
     }));
   const needsOwner = tasks.filter((t) => t.state === 'blocked' && /^needs owner/.test(String(t.error ?? ''))).length;
   const escalated = tasks.filter((t) => /\n--- Escalada /.test(String(t.prompt ?? ''))).length;
-  return { counts, total: tasks.length, waitingOwner: counts.review + needsOwner, escalated, rows };
+  return {
+    counts,
+    total: tasks.length,
+    shown: visible.length,
+    hiddenClosed: tasks.length - visible.length,
+    waitingOwner: counts.review + needsOwner,
+    escalated,
+    rows,
+  };
 }
 
 /** Claude Code's folder name for a working directory: every non-alphanumeric becomes `-`. */
@@ -242,14 +262,15 @@ export function readLeadUsage({ hubDir = HUB_DIR, projectsDir = CLAUDE_PROJECTS,
 }
 
 /** Everything the page needs, from the real sources. */
-export function readTeam({ hubDir = HUB_DIR, runLog = RUN_LOG, projectsDir = CLAUDE_PROJECTS, now = new Date(), days = 30 } = {}) {
+export function readTeam({ hubDir = HUB_DIR, runLog = RUN_LOG, projectsDir = CLAUDE_PROJECTS, now = new Date(), days = 30, leadParked = LEAD_PARKED } = {}) {
   const { tasks, error } = readTasks({ hubDir });
   return {
     days,
     roles: readRoles(hubDir),
+    leadParked,
     runs: summarizeRuns(readRuns(runLog, { now, days })),
     leadUsage: readLeadUsage({ hubDir, projectsDir, now, days }),
-    queue: summarizeTasks(tasks),
+    queue: summarizeTasks(tasks, { now }),
     tasksError: error,
   };
 }

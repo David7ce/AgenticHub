@@ -2,6 +2,8 @@
 // cli.mjs — inventory of the git repos under the workspace root.
 
 import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { AUTHOR, readUsageExclusions } from './core/local.mjs';
@@ -40,9 +42,13 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
       (only Claude Code's own short limit-reached records are matched, by time).
       --write also reads the Codex/Go limits through hubctl (asks the Codex account).
 
-  node workspaces-panel/tool/cli.mjs refresh [build options]
-      costs --write, then build: updates every page (Repos + IA + Roadmap + Equipo) in one
-      go. This is what agents run when asked to update the Workspaces panel.
+  node workspaces-panel/tool/cli.mjs refresh [build options] [--no-tidy]
+      tidy the hub queue, then costs --write, then build: updates every page
+      (Repos + IA + Roadmap + Equipo) in one go. This is what agents run when
+      asked to update the Workspaces panel. The hourly task runs it too, so the
+      panel cleans and refreshes itself: with no open tasks, closed rows older
+      than a day go; with work open, older than a week (evidence files, the
+      audit log and tasks with a worktree stay); clean agent worktrees go too.
 
 Options go before or after names; --help prints this.`;
 
@@ -51,7 +57,7 @@ const COMMANDS = new Set(['build', 'sync', 'stars', 'costs', 'refresh']);
 export function parseArgs(argv) {
   const options = {
     command: 'build', commandSet: false, names: [], root: null, depth: DEFAULT_DEPTH, jobs: 8, jobsSet: false,
-    fetch: false, dryRun: false, refresh: false, write: false, maxAge: 7,
+    fetch: false, dryRun: false, refresh: false, write: false, maxAge: 7, tidy: true,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -67,6 +73,7 @@ export function parseArgs(argv) {
       case '--fetch': options.fetch = true; break;
       case '--dry-run': options.dryRun = true; break;
       case '--refresh': options.refresh = true; break;
+      case '--no-tidy': options.tidy = false; break;
       case '--write': options.write = true; break;
       case '--max-age': options.maxAge = Number(value()); break;
       default:
@@ -171,9 +178,55 @@ async function commandCosts(options) {
   return 0;
 }
 
+const HUBCTL = join(dirname(PROJECTS_DIR), 'agent-hub', 'hubctl', 'hubctl.mjs');
+/** With no open tasks, closed rows older than a day go; with work open, older than a week. */
+const TIDY_OLDER = { quiet: '1d', busy: '7d' };
+
+function hubctl(args, timeoutMs = 30_000) {
+  return spawnSync(process.execPath, [HUBCTL, ...args], {
+    cwd: dirname(HUBCTL), encoding: 'utf8', timeout: timeoutMs, windowsHide: true,
+  });
+}
+
+/**
+ * The hub's own cleaning, run by refresh so the panel tidies itself: closed
+ * queue rows older than a day (a week while there is work) and clean agent
+ * worktrees. Evidence files, the audit log and any task with a worktree stay;
+ * hubctl copies hub.db first. Never throws: the page must still build when
+ * agent-hub is missing or its queue is locked.
+ */
+export function commandTidy({ log = console.log } = {}) {
+  if (!existsSync(HUBCTL)) { log('tidy: agent-hub not found, skipped'); return 0; }
+  try {
+    let open = 0;
+    const list = hubctl(['tasks', 'list', '--json', '--limit', '500']);
+    if (list.status === 0) {
+      open = JSON.parse(list.stdout || '[]')
+        .filter((task) => ['queued', 'running', 'review'].includes(task.state)).length;
+    }
+    const older = open ? TIDY_OLDER.busy : TIDY_OLDER.quiet;
+    const parts = [];
+    for (const state of ['done', 'cancelled']) {
+      const result = hubctl(['tasks', 'prune', '--state', state, '--older', older]);
+      const removed = /(\d+) task\(s\) removed/.exec(result.stdout || '');
+      if (removed) parts.push(`${removed[1]} ${state}`);
+    }
+    const clean = hubctl(['clean', '--yes']);
+    const trees = /worktrees\s+removed (\d+)/.exec(clean.stdout || '');
+    if (trees) parts.push(`${trees[1]} worktree(s)`);
+    log(`tidy: ${parts.length ? parts.join(', ') : 'nothing to clean'} (closed older than ${older}; ${open} open)`);
+  } catch (error) {
+    log(`tidy: skipped (${error.message})`);
+  }
+  return 0;
+}
+
 /** costs --write, then build. Build runs even if costs fails, so Repos stays fresh. */
-export async function commandRefresh(options, steps = { costs: commandCosts, build: commandBuild }) {
+export async function commandRefresh(options, steps = { tidy: commandTidy, costs: commandCosts, build: commandBuild }) {
   let failed = false;
+  if (options.tidy !== false && steps.tidy) {
+    try { steps.tidy({ log: console.log }); } catch (error) { console.error(`refresh: tidy failed: ${error.message}`); }
+  }
   try {
     if ((await steps.costs({ ...options, write: true })) !== 0) failed = true;
   } catch (error) {

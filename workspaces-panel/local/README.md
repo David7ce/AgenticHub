@@ -41,6 +41,9 @@ them counts. Matching is literal, not a regex.
 ledger. Valid values are the groups the AI Usage page knows: `claude`,
 `opencode`, `codex`, `zen` and `other`.
 
+`leadParked` marks the project lead as stored, not used (`"leadParked": true`):
+the Equipo page shows it as parked and says the queue runs without it.
+
 The environment wins over this file: `AGENTHUB_GITHUB_USER` and
 `AGENTHUB_AUTHOR` (comma-separated for several emails).
 
