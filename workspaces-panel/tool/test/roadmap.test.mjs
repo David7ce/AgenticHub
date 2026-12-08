@@ -149,3 +149,11 @@ test('a project without its own priority line takes the one in its group heading
   assert.equal(uno.priority, 'P2');
   assert.equal(dos.priority, 'P1');
 });
+
+test('a heading with an aside after the path keeps the name and the path apart', () => {
+  const model = parseRoadmapPage('# ROADMAP\n\n## Mejoras (P2)\n\n### Eduka Music (`Eduka\app`; la web queda congelada)\n\n- **Estado:** algo.\n');
+  const [project] = model.projects;
+  assert.equal(project.name, 'Eduka Music');
+  assert.equal(project.path, 'Eduka\app');
+  assert.equal(project.aside, 'la web queda congelada');
+});

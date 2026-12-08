@@ -125,8 +125,9 @@ function parseBody(lines) {
 const DEADLINE = /\b(?:antes del?|hasta(?: el)?|vence(?: el)?|cierre(?: el)?|fecha(?: límite)?)\s*:?\s+(\d{4}-\d{2}-\d{2})\b/i;
 
 function titleParts(raw) {
-  const [, name, path] = /^(.*?)\s*(?:\(`([^`]+)`\))?\s*$/.exec(raw) ?? [];
-  return { name: plain(name ?? raw), path: path ?? null };
+  // `Name (`path`)` or `Name (`path`; aside)`: the aside is context, not part of the name.
+  const [, name, path, aside] = /^(.*?)\s*(?:\(`([^`]+)`(?:\s*[;,]\s*([^)]*))?\))?\s*$/.exec(raw) ?? [];
+  return { name: plain(name ?? raw), path: path ?? null, aside: aside ? plain(aside) : '' };
 }
 
 /** Split the roadmap into its introduction, sections and project cards. */
@@ -166,7 +167,7 @@ export function parseRoadmapPage(markdown) {
   const projects = [];
   const sections = groups.map((entry, index) => {
     const items = entry.projects.map((rawProject) => {
-      const { name, path } = titleParts(rawProject.title);
+      const { name, path, aside } = titleParts(rawProject.title);
       const body = parseBody(rawProject.lines);
       const priorityItem = body.items.find((item) => item.priority);
       const rawPriority = priorityItem ? plain(priorityItem.value) : '';
@@ -186,6 +187,7 @@ export function parseRoadmapPage(markdown) {
         id,
         name,
         path,
+        aside,
         priority,
         summary,
         owner: body.items.some((item) => item.owner),
@@ -287,6 +289,7 @@ function renderProject(project, rows, root) {
       <div class="rm-project-title">
         <h3><a href="#${escapeHtml(project.id)}">${inline(project.name)}</a></h3>
         ${path}
+        ${project.aside ? `<span class="rm-aside">${escapeHtml(project.aside)}</span>` : ''}
       </div>
       <div class="rm-project-badges">${badges}${repoLinks(project, rows, root)}</div>
     </header>
@@ -329,7 +332,8 @@ function renderPriorityChips(model) {
     `<button type="button" class="rm-chip" data-priority="${value}" aria-pressed="${value === 'all'}"><span${key ? ` data-k="${key}"` : ''}>${text}</span> <span class="rm-chip-count">${count}</span></button>`).join('');
 }
 
-function renderNav(model) {  const links = model.groups.filter((group) => group.projects.length).map((group) =>
+function renderNav(model) {
+  const links = model.groups.filter((group) => group.projects.length).map((group) =>
     `<a href="#${escapeHtml(group.id)}">${inline(group.title || 'Proyectos')} <span data-nav-count>${group.projects.length}</span></a>`);
   return links.length ? `<nav class="rm-nav" aria-label="Proyectos">${links.join('')}</nav>` : '';
 }
