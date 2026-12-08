@@ -96,12 +96,24 @@ const HOME_COPY = {
     return li;
   }
 
+  /** The subscriptions the IA page has not removed or hidden in this browser. */
+  function selectedUsage(items) {
+    let hidden = [];
+    try {
+      const stored = JSON.parse(readStored('usage.hiddenSubscriptions'));
+      if (Array.isArray(stored)) hidden = stored;
+    } catch { /* nothing hidden */ }
+    return items.filter((item) => readStored(`usage.plan.${item.agent}`) !== 'off'
+      && !hidden.includes(item.agent === 'zen' ? 'opencode' : item.agent));
+  }
+
   function paint() {
     const t = copy();
     document.querySelectorAll('[data-k]').forEach((el) => { el.textContent = t[el.dataset.k]; });
     const values = { reposTotal: paintRepos(t), roadmapOpen: HOME.roadmap.open };
     document.querySelectorAll('[data-v]').forEach((el) => { el.textContent = formatNumber(values[el.dataset.v], shellLang()); });
-    $('meters').replaceChildren(...(HOME.usage.length ? HOME.usage.map((item) => meter(item, t)) : [make('li', '', t.noData)]));
+    const usage = selectedUsage(HOME.usage);
+    $('meters').replaceChildren(...(usage.length ? usage.map((item) => meter(item, t)) : [make('li', '', t.noData)]));
     const roadmapFacts = HOME.roadmap.projects.map((p) => {
       const li = make('li', '');
       const link = make('a', '');

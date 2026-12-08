@@ -62,9 +62,10 @@ test('each subscription carries its quota reading and its tokens per project', (
     subscription: { goModels: [], goManual: null },
   };
   const { usage } = summarizeHome({ usageRows: rows, limits, now });
-  assert.deepEqual(usage.map((i) => [i.agent, i.plan, i.period]), [['codex', 'plus', 'week'], ['claude', 'pro', 'week'], ['opencode', 'go', 'month'], ['zen', null, 'week']]);
-  const [codex, claude, go] = usage;
-  assert.equal(codex.window.pct, 0.29);
+  // The glance keeps the subscriptions the owner watches: Codex is left out.
+  assert.deepEqual(usage.map((i) => [i.agent, i.plan, i.period]), [['claude', 'pro', 'week'], ['opencode', 'go', 'month'], ['zen', null, 'week']]);
+  const [claude, go, zen] = usage;
+  assert.equal(zen.agent, 'zen');
   assert.equal(claude.window, null);
   assert.deepEqual(claude.estimate, { pct: 0.2, kind: 'reference' });
   assert.deepEqual(claude.by, [{ user: 'Ana', project: 'Web App', week: 161, total: 1161 }, { user: 'Ana', project: 'Eduka', week: 3, total: 3 }]);

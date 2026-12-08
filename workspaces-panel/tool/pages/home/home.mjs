@@ -44,8 +44,8 @@ function subscriptions(rows, limits, now, view) {
     groups.set(key, group);
   }
   const configuredGo = view?.configuredPlans?.opencode ?? limits?.goPlan ?? null;
+  // The glance shows the subscriptions the owner watches; Codex is not one of them.
   const plans = {
-    codex: view?.detectedPlans?.codex ?? limits?.codex?.plan ?? null,
     claude: view?.configuredPlans?.claude ?? limits?.claude?.plan ?? null,
     opencode: configuredGo === 'zen' ? null : configuredGo,
     zen: null,
