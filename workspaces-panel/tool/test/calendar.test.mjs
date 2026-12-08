@@ -82,3 +82,39 @@ test('createCalendar renders, selects and takes new days without missing names',
   cal.clear();
   assert.equal(selected, null);
 });
+
+test('selectPeriod selects today inside the requested granularity', () => {
+  const context = {
+    Intl, Map, Date, Math, Number, String, Array, JSON, Object, URLSearchParams,
+    location: { search: '' }, window: { innerWidth: 1200 }, document: stub(),
+    readStored: () => null, writeStored: () => {}, shellLang: () => 'es',
+  };
+  vm.runInNewContext(`${source}\nthis.createCalendar = createCalendar;`, context);
+  const calls = [];
+  const cal = context.createCalendar({
+    root: stub(), days: new Map([['2026-11-02', 3]]),
+    countText: String, titleText: () => 'Actividad', yearText: (total, year) => `${total} ${year}`,
+    onSelect: (range, from) => calls.push([range, from]),
+  });
+  cal.render();
+  assert.ok(calls.every(([, from]) => from === 'render'), 'a re-render never looks like a user pick');
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const monday = new Date(`${todayIso}T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const monthStart = `${todayIso.slice(0, 7)}-01`;
+
+  calls.length = 0;
+  cal.selectPeriod('month');
+  assert.equal(calls.at(-1)[0].join(' '), `${monthStart} ${lastDayOf(todayIso)}`);
+  assert.equal(calls.at(-1)[1], 'user');
+  calls.length = 0;
+  cal.selectPeriod('week');
+  assert.equal(calls.at(-1)[1], 'user');
+  assert.equal(calls.at(-1)[0][0], monday.toISOString().slice(0, 10));
+});
+
+function lastDayOf(iso) {
+  const [year, month] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+}

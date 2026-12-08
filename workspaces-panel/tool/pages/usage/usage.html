@@ -11,6 +11,10 @@
   <main class="wrap">
     <!--SHELL-->
 
+    <details class="card cal" id="usageCalendar" open>
+<!--CALENDAR-->
+    </details>
+
     <div id="filters"></div>
 
     <section class="card usage-overview" aria-labelledby="overviewTitle">
@@ -43,15 +47,9 @@
           <label class="filter"><span id="metricLabel"></span><select id="metric"></select></label>
         </div>
       </div>
-      <div class="chart-wrap"><svg id="dailyChart" role="img"></svg></div>
+      <div class="chart-wrap" id="dailyWrap"><svg id="dailyChart" role="img"></svg></div>
       <div class="legend" id="dailyLegend"></div>
-    </section>
-
-    <section class="card" id="hourlyCard" hidden>
-      <div class="section-head">
-        <div><h2 id="hourlyTitle"></h2><p class="note" id="hourlyHint"></p></div>
-      </div>
-      <div class="chart-wrap"><svg id="hourlyChart" role="img"></svg></div>
+      <div class="chart-wrap" id="hourlyWrap" hidden><svg id="hourlyChart" role="img"></svg></div>
       <div class="legend" id="hourlyLegend"></div>
       <p class="unknown" id="unknownHour" hidden></p>
     </section>
@@ -68,14 +66,12 @@
       <p class="note recommendation" id="modelRecommendation"></p>
     </section>
 
-    <details class="card" id="agentDetails">
-      <summary id="agentsTitle"></summary>
+    <section class="card" id="agentDetails">
+      <div class="section-head">
+        <div><h2 id="agentsTitle"></h2></div>
+      </div>
       <section class="agent-grid" id="agents" aria-labelledby="agentsTitle"></section>
-    </details>
-
-    <details class="card cal" id="usageCalendar">
-<!--CALENDAR-->
-    </details>
+    </section>
 
     <footer id="footer"></footer>
   </main>

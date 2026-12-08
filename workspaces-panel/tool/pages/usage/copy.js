@@ -1,7 +1,7 @@
 // copy.js — the texts of the IA page in both languages.
 const USAGE_COPY = {
   en: {
-    periods: { 1: 'Today', 7: '7 days', 30: '30 days', all: 'All' }, period: 'Period',
+    periods: { day: 'Today', week: 'This week', month: 'This month', all: 'All' }, period: 'Period',
     change: '{pct} vs the previous period', no_change: 'no whole previous period to compare',
     by: 'Group by', by_agent: 'Subscription', by_project: 'Project', by_user: 'User', rest: 'Rest',
     agents_title: 'Detail per subscription: peak day and streaks', pick: 'Show only {name}',
@@ -77,7 +77,7 @@ const USAGE_COPY = {
     hourly_claude_note: 'Claude messages, Codex calls and OpenCode replies at their own hour; OpenCode session totals only have a start time and are left out.',
   },
   es: {
-    periods: { 1: 'Hoy', 7: '7 días', 30: '30 días', all: 'Todo' }, period: 'Periodo',
+    periods: { day: 'Hoy', week: 'Esta semana', month: 'Este mes', all: 'Todo' }, period: 'Periodo',
     change: '{pct} respecto al periodo anterior', no_change: 'sin periodo anterior completo para comparar',
     by: 'Agrupar por', by_agent: 'Suscripción', by_project: 'Proyecto', by_user: 'Usuario', rest: 'Resto',
     agents_title: 'Detalle por suscripción: día pico y rachas', pick: 'Ver solo {name}',

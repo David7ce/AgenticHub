@@ -37,8 +37,27 @@
     return rows.filter((row) => active.has(row.agent) && filter.matches(row));
   };
   const METRICS = ['work_tokens', 'cache_read_tokens', 'cache_write_tokens', 'input_tokens', 'output_tokens', 'reasoning_tokens', 'unknown_tokens'];
-  const state = { lang: shellLang(), metric: 'work_tokens', by: 'agent', period: '7', range: null };
+  const state = { lang: shellLang(), metric: 'work_tokens', by: 'agent', range: null };
   const today = () => new Date().toISOString().slice(0, 10);
+  const addDaysIso = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const weekStartIso = (iso) => addDaysIso(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+  /** The dates a preset covers: today, this calendar week or this calendar month. */
+  function presetRange(period) {
+    if (period === 'all') return null;
+    const now = today();
+    if (period === 'day') return [now, now];
+    if (period === 'week') {
+      const start = weekStartIso(now);
+      return [start, addDaysIso(start, 6)];
+    }
+    const [year, month] = now.split('-').map(Number);
+    return [`${now.slice(0, 7)}-01`, new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)];
+  }
+  /** The preset a range matches exactly; null for a hand-picked calendar block. */
+  function presetOf(range) {
+    if (!range) return 'all';
+    return ['day', 'week', 'month'].find((period) => presetRange(period).join() === range.join()) ?? null;
+  }
   const rows = billedRows(LEDGER.rows ?? [], VIEW.openAiViaChatGpt);
   const firstDate = rows.map((row) => row.date).filter(Boolean).sort()[0];
   // Colours follow the entity: the largest projects of all history and the users keep theirs
@@ -95,7 +114,7 @@
     return node;
   };
 
-  state.range = lastDaysRange(today(), 7);
+  state.range = presetRange('week');
   const filter = createFilter({ root: $('filters'), catalog: CATALOG, onChange: applyScope });
 
   /** Amounts per series for each key, with the models behind every one for its tooltip. */
@@ -164,9 +183,9 @@
     $('overviewTotal').replaceChildren(num(selected.reduce((sum, row) => sum + work(row), 0)));
     $('overviewMetric').textContent = t('work_tokens');
     const change = periodChange(visibleRows(), state.range, firstDate);
-    $('overviewDelta').textContent = !state.range || state.period === '1' ? '' : change === null ? t('no_change')
+    $('overviewDelta').textContent = !state.range || state.range[0] === state.range[1] ? '' : change === null ? t('no_change')
       : fill(t('change'), { pct: new Intl.NumberFormat(state.lang, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(change) });
-    for (const button of $('periods').children) button.setAttribute('aria-pressed', String(button.value === state.period));
+    for (const button of $('periods').children) button.setAttribute('aria-pressed', String(button.value === presetOf(state.range)));
     $('overviewPeriod').textContent = state.range
       ? fill(t('period_range'), { start: dateLabel(state.range[0]), end: dateLabel(state.range[1]) })
       : t('period_all');
@@ -667,8 +686,7 @@
     $('dailyTitle').textContent = copy.daily_title;
     $('dailyHint').textContent = copy.daily_hint;
     $('metricLabel').textContent = copy.metric;
-    $('hourlyTitle').textContent = copy.hourly_title;
-    $('hourlyHint').textContent = copy.hourly_claude_note;
+    $('hourlyChart').setAttribute('aria-label', copy.hourly_title);
     $('roomTitle').textContent = copy.room_title;
     $('roomHint').textContent = copy.room_hint;
     paintNative();
@@ -686,7 +704,7 @@
     $('by').replaceChildren(...['agent', 'project', 'user'].map((by) => make('option', { value: by }, copy[`by_${by}`])));
     $('by').value = state.by;
     $('periods').setAttribute('aria-label', copy.period);
-    $('periods').replaceChildren(...['1', '7', '30', 'all'].map((period) => {
+    $('periods').replaceChildren(...['day', 'week', 'month', 'all'].map((period) => {
       const button = make('button', { type: 'button', value: period }, copy.periods[period]);
       button.onclick = () => choosePeriod(period);
       return button;
@@ -699,20 +717,24 @@
     $('footer').textContent = `${copy.generated.replace('{date}', LEDGER.generatedAt || '—')} ${copy.source}`;
   }
 
-  /** Cards, chart and tables follow the calendar: a day shows hours, a week or month its days. */
+  /** Cards, chart and tables follow the calendar: a day shows its hours, a week or month its days. */
   function paintRange() {
     const agents = visibleAgents();
     const empty = !agents.length;
     // A single day reads better by hour; every source with per-step times is drawn.
     const hourly = !empty && Boolean(state.range) && state.range[0] === state.range[1];
     $('usageCalendar').hidden = empty;
-    $('dailyCard').hidden = empty || hourly;
-    $('hourlyCard').hidden = !hourly;
+    $('dailyCard').hidden = empty;
+    $('dailyWrap').hidden = hourly;
+    $('dailyLegend').hidden = hourly;
+    $('hourlyWrap').hidden = !hourly;
+    $('hourlyLegend').hidden = !hourly;
+    $('dailyTitle').textContent = hourly ? `${t('daily_title')} · ${dateLabel(state.range[0])}` : t('daily_title');
+    $('dailyHint').textContent = t('daily_hint');
     $('spenders').hidden = empty;
-    if (hourly) {
-      $('hourlyTitle').textContent = `${t('hourly_title')} · ${dateLabel(state.range[0])}`;
-      paintHourly();
-    } else if (!empty) paintDaily();
+    $('agentDetails').hidden = empty;
+    if (hourly) paintHourly();
+    else if (!empty) paintDaily();
     paintSpenders();
   }
 
@@ -723,21 +745,23 @@
     titleText: () => t('cal_title'),
     yearText: (total, year) => fill(t('cal_year'), { total: `<b>${short(total)}</b>`, year }),
     hintText: () => t('cal_hint'),
-    onSelect: (range) => {
-      // The calendar also reports an empty selection when its days change: the period stays.
-      if (!range && state.period) return;
-      // A block of the calendar replaces the period; letting go of it shows everything.
+    onSelect: (range, from) => {
+      // Re-renders report the block again (or nothing): only the user moves the range.
+      if (from === 'render') return;
       state.range = range;
-      state.period = range ? null : 'all';
       paintRange();
     },
     storageKey: 'usageCalendar',
   });
   function choosePeriod(period) {
-    calendar.clear();
-    state.period = period;
-    state.range = period === 'all' ? null : lastDaysRange(today(), Number(period));
-    paintRange();
+    if (period === 'all') {
+      calendar.clear();
+      state.range = null;
+      paintRange();
+      return;
+    }
+    state.range = presetRange(period);
+    calendar.selectPeriod(period);
   }
   $('by').addEventListener('change', () => { state.by = $('by').value; paintRange(); });
   $('metric').addEventListener('change', () => { state.metric = $('metric').value; paintRange(); });

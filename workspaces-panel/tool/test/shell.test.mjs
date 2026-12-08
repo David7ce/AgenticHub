@@ -69,10 +69,10 @@ test('renderCostsPage: shared shell with the IA tab current', () => {
   assert.match(html, /<a id="tabIa" href="ai-usage\.html" aria-current="page">/);
   assert.match(html, /<a id="tabRepos" href="index\.html">/);
   assert.match(html, /<section class="card usage-overview" aria-labelledby="overviewTitle">/);
-  const order = ['filters', 'periods', 'overviewTotal', 'room', 'dailyCard', 'spenders', 'agentDetails', 'usageCalendar'].map((id) => html.indexOf(`id="${id}"`));
+  const order = ['usageCalendar', 'filters', 'periods', 'overviewTotal', 'room', 'dailyCard', 'spenders', 'agentDetails'].map((id) => html.indexOf(`id="${id}"`));
   assert.ok(order[0] > 0);
-  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'filters, total, quota, chart, breakdown, then the folded parts');
-  assert.match(html, /<details class="card cal" id="usageCalendar">/, 'the calendar starts folded');
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'history, filters, total, quota, chart, breakdown, then the detail');
+  assert.match(html, /<details class="card cal" id="usageCalendar" open>/, 'the calendar starts open');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(() => new Function(script));
 });

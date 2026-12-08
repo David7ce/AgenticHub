@@ -131,7 +131,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     return selection ? periodRange(selection.granularity, selection.key) : null;
   }
 
-  function select(next) {
+  function select(next, from = 'user') {
     selection = next;
     for (const el of weeksEl.querySelectorAll('button.day')) {
       const on = Boolean(selection && selection.key === el.dataset.key);
@@ -145,7 +145,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
       label.textContent = selection.label;
       part('selectionText').replaceChildren(label, ` · ${countText(selection.count)}`);
     }
-    onSelect(range());
+    onSelect(range(), from);
   }
 
   function showTip(x, y, text) {
@@ -280,7 +280,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     const buttons = [...weeksEl.querySelectorAll('button.day')];
     const oldFocus = buttons.find((button) => button.dataset.date === focusedDate);
     setTabStop(oldFocus || buttons.find((button) => button.dataset.date === (keep || today())) || buttons[0]);
-    select(keep ? period(keep, granularity) : null);
+    select(keep ? period(keep, granularity) : null, 'render');
     oldFocus?.focus({ preventScroll: true });
   }
 
@@ -297,5 +297,18 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     tabStop?.focus();
   });
 
-  return { render, range, clear() { if (selection) select(null); }, setDays(nextDays) { replaceDays(nextDays, yearEl.value); render(); } };
+  return {
+    render, range,
+    clear() { if (selection) select(null); },
+    setDays(nextDays) { replaceDays(nextDays, yearEl.value); render(); },
+    /** Selects today's block at one granularity, for the page's period presets. */
+    selectPeriod(granularity) {
+      const target = today();
+      if (granularityEl.value !== granularity) granularityEl.value = granularity;
+      const year = years.find((item) => item.start <= target && target <= item.end);
+      if (year && yearEl.value !== year.start) yearEl.value = year.start;
+      render();
+      select(period(target, granularity));
+    },
+  };
 }

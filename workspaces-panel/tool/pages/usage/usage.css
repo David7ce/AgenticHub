@@ -164,7 +164,8 @@ td.rank-name { white-space: normal; min-width: 0; word-break: break-word; }
 :root[data-theme="dark"] { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; }
 .rank-pick { padding: 0; color: inherit; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; position: relative; }
 .rank-pick:hover, .rank-pick:focus-visible { color: var(--accent); text-decoration: underline; }
-#agentDetails > summary { cursor: pointer; font-weight: 600; }
+/* The legend is a flex box, so [hidden] needs its own rule to win. */
+.legend[hidden] { display: none; }
 #agentDetails .agent-grid { margin-top: 12px; }
 
 /* Native client readings are comparisons; they never add to the ledger. */

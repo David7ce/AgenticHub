@@ -218,11 +218,14 @@ one file.
     The visible page re-reads locally published figures once a minute: Claude from
     the status line and other providers when the regular refresh publishes new data.
     This does not query providers from the browser or start a service.
-  - **Period** (today, 7 days, 30 days, all), total and change against the equally long
-    stretch before it. The folded **calendar** picks any other day, week or month.
+  - **Period** (today, this week, this month, all): the presets move the **calendar**
+    at the top of the page, which is open by default and picks any other day, week or
+    month; a hand-picked block leaves the presets unpressed. Totals and change follow
+    it (no change line for a single day), and a single day draws the hourly chart in
+    place of the daily bars.
   - Chart grouped by subscription, project (the six largest of all history keep their
     colour; the rest go together) or user. A project in the table filters the page.
-  - Folded detail per subscription: peak day and streaks.
+  - Detail per subscription (peak day and streaks), always visible.
   - Codex account statistics, if supplied, are kept separate from local counters.
   - Daily bars split by the subscription that served the model, not the harness.
     OpenCode's response metadata supplies the provider and model where available;
