@@ -68,8 +68,7 @@ test('renderCostsPage: shared shell with the IA tab current', () => {
   for (const p of placeholders) assert.ok(!html.includes(p), `${p} replaced`);
   assert.match(html, /<a id="tabIa" href="ai-usage\.html" aria-current="page">/);
   assert.match(html, /<a id="tabRepos" href="index\.html">/);
-  assert.match(html, /<section class="card usage-overview" aria-labelledby="overviewTitle">/);
-  const order = ['usageCalendar', 'filters', 'periods', 'overviewTotal', 'room', 'dailyCard', 'spenders', 'agentDetails'].map((id) => html.indexOf(`id="${id}"`));
+  const order = ['filters', 'room', 'usageCalendar', 'dailyCard', 'spenders', 'agentDetails'].map((id) => html.indexOf(`id="${id}"`));
   assert.ok(order[0] > 0);
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'history, filters, total, quota, chart, breakdown, then the detail');
   assert.match(html, /<details class="card cal" id="usageCalendar" open>/, 'the calendar starts open');

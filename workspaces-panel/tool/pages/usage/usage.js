@@ -180,15 +180,17 @@
   function paintCards(selected) {
     const totals = totalsByAgent(selected);
     const visible = visibleAgents();
-    $('overviewTotal').replaceChildren(num(selected.reduce((sum, row) => sum + work(row), 0)));
-    $('overviewMetric').textContent = t('work_tokens');
+    // The range, its total and the change live with the chart, not in a summary of their own.
+    const total = short(selected.reduce((sum, row) => sum + work(row), 0));
     const change = periodChange(visibleRows(), state.range, firstDate);
-    $('overviewDelta').textContent = !state.range || state.range[0] === state.range[1] ? '' : change === null ? t('no_change')
-      : fill(t('change'), { pct: new Intl.NumberFormat(state.lang, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(change) });
-    for (const button of $('periods').children) button.setAttribute('aria-pressed', String(button.value === presetOf(state.range)));
-    $('overviewPeriod').textContent = state.range
+    const single = !state.range || state.range[0] === state.range[1];
+    const parts = [state.range
       ? fill(t('period_range'), { start: dateLabel(state.range[0]), end: dateLabel(state.range[1]) })
-      : t('period_all');
+      : t('period_all'), fill(t('period_total'), { amount: total })];
+    if (!single) parts.push(change === null ? t('no_change')
+      : fill(t('change'), { pct: new Intl.NumberFormat(state.lang, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(change) }));
+    $('dailySummary').textContent = parts.join(' · ');
+    for (const button of $('periods').children) button.setAttribute('aria-pressed', String(button.value === presetOf(state.range)));
     const days = (n) => new Intl.NumberFormat(state.lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
     // OpenCode's card holds Go and Zen; the charts keep them apart because only Go spends the allowance.
     const cards = visible.filter((agent) => agent !== 'zen' || !visible.includes('opencode'));
@@ -682,9 +684,6 @@
 
   function translate() {
     const copy = USAGE_COPY[state.lang];
-    $('overviewTitle').textContent = copy.overview_title;
-    $('dailyTitle').textContent = copy.daily_title;
-    $('dailyHint').textContent = copy.daily_hint;
     $('metricLabel').textContent = copy.metric;
     $('hourlyChart').setAttribute('aria-label', copy.hourly_title);
     $('roomTitle').textContent = copy.room_title;
@@ -729,8 +728,9 @@
     $('dailyLegend').hidden = hourly;
     $('hourlyWrap').hidden = !hourly;
     $('hourlyLegend').hidden = !hourly;
-    $('dailyTitle').textContent = hourly ? `${t('daily_title')} · ${dateLabel(state.range[0])}` : t('daily_title');
-    $('dailyHint').textContent = t('daily_hint');
+    $('dailyTitle').textContent = hourly ? `${t('usage_day')} · ${dateLabel(state.range[0])}`
+      : presetOf(state.range) === 'week' ? t('usage_week')
+        : presetOf(state.range) === 'month' ? t('usage_month') : t('daily_title');
     $('spenders').hidden = empty;
     $('agentDetails').hidden = empty;
     if (hourly) paintHourly();

@@ -8,13 +8,6 @@
   color: var(--ink); background: var(--panel);
 }
 
-/* The primary usage summary. */
-.overview-head { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 14px; }
-.overview-head h2 { margin: 0; }
-.overview-total { display: grid; justify-items: end; flex: none; }
-.overview-total strong { font-size: clamp(24px, 4vw, 34px); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
-.overview-total > span { margin-top: 4px; color: var(--muted); font-size: 11px; }
-
 /* Agent cards: the card look plus the colour stripe on the left. */
 .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; }
 .agent-card { padding: 16px; position: relative; overflow: hidden;
@@ -155,7 +148,7 @@ td.rank-name { white-space: normal; min-width: 0; word-break: break-word; }
 .segmented button:first-child { border-radius: 6px 0 0 6px; }
 .segmented button:last-child { border-radius: 0 6px 6px 0; }
 .segmented button[aria-pressed="true"] { color: var(--panel); background: var(--accent); border-color: var(--accent); }
-.chart-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.chart-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 10px; }
 .usage-overview { overflow-x: visible; }
 :root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17; }
 @media (prefers-color-scheme: dark) {
