@@ -64,14 +64,16 @@ export function quotaStatus({ window, estimate, period, now }) {
   const resetsAt = Date.parse(window?.resetsAt);
   const expired = resetsAt <= now;
   const old = now - Date.parse(window?.measuredAt) > 6 * 3600_000;
-  const measured = expired ? null : window?.pct ?? null;
+  // An account reading older than six hours gives way to the local estimate, marked as such.
+  const stale = old && Boolean(estimate);
+  const measured = expired || stale ? null : window?.pct ?? null;
   const guess = measured == null && !expired ? estimate ?? null : null;
   const pct = measured ?? guess?.pct ?? null;
   return {
     pct,
     estimated: Boolean(guess),
     state: old || guess ? 'soft' : pct >= .8 ? 'high' : 'ok',
-    note: expired ? 'expired' : old ? 'old' : measured != null ? 'measured' : guess?.kind ?? 'missing',
+    note: expired ? 'expired' : stale ? 'estimate_old' : old ? 'old' : measured != null ? 'measured' : guess?.kind ?? 'missing',
     elapsed: periodElapsed(period, window?.resetsAt, now),
   };
 }

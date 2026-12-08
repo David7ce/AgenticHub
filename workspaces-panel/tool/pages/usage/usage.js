@@ -468,7 +468,7 @@
       const { pct: shown, estimated, state, note: why, elapsed } = quotaStatus({ window: r, estimate: estimateOf(agent, period), period, now });
       const reset = r?.resetsAt && fill(t('resets'), { date: stamp(r.resetsAt) });
       const date = r?.measuredAt && fill(t('reading'), { date: stamp(r.measuredAt) });
-      const detail = { expired: t('reset_done'), old: t('quota_old'), measured: reset, record: t('est_record'),
+      const detail = { expired: t('reset_done'), old: t('quota_old'), estimate_old: t('estimate_old'), measured: reset, record: t('est_record'),
         reference: t('est_reference'), go: t('est_go'), missing: t(agent === 'codex' ? 'quota_not_reported' : 'quota_missing') }[why];
       const pctLabel = Number.isFinite(shown) ? (estimated ? `≈ ${pctText(shown)}` : pctText(shown)) : '—';
 

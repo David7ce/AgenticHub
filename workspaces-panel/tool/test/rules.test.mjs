@@ -217,6 +217,9 @@ test('a quota reads the same everywhere: measured, estimated, old or already res
   assert.ok(ok.elapsed > .8 && ok.elapsed < .9);
   assert.equal(read({ pct: .8, measuredAt: at(-1), resetsAt: at(24) }).state, 'high');
   assert.deepEqual([read({ pct: .9, measuredAt: at(-7), resetsAt: at(24) }).state, read({ pct: .9, measuredAt: at(-7) }).note], ['soft', 'old']);
+  // An old account reading gives way to the estimate, and says why.
+  const stale = read({ pct: .03, measuredAt: at(-30), resetsAt: at(24) }, { pct: .4, kind: 'go' });
+  assert.deepEqual([stale.pct, stale.estimated, stale.state, stale.note], [.4, true, 'soft', 'estimate_old']);
   const gone = read({ pct: .9, measuredAt: at(-1), resetsAt: at(-1) }, guess);
   assert.deepEqual([gone.pct, gone.note, gone.elapsed], [null, 'expired', null]);
   const est = read(null, guess);
