@@ -28,7 +28,9 @@ test('quota display uses the subscription-specific period', () => {
   const c = load();
   assert.equal(c.quotaPeriod('claude'), 'week');
   assert.equal(c.quotaPeriod('codex'), 'week');
-  assert.equal(c.quotaPeriod('opencode'), 'week');
+  // Go publishes a monthly window; a week would read as "no reading".
+  assert.equal(c.quotaPeriod('opencode'), 'month');
+  assert.equal(rules.quotaPeriod('opencode'), 'month');
 });
 
 test('the pace mark is the share of the quota period already gone', () => {

@@ -13,9 +13,9 @@ export const PLANS = {
 const RANGE_AGENTS = ['claude', 'opencode', 'codex', 'zen', 'other'];
 const RANGE_FIELDS = ['input_tokens', 'cache_write_tokens', 'cache_read_tokens', 'output_tokens', 'reasoning_tokens', 'unknown_tokens'];
 
-/** Compare the same weekly period across subscriptions. */
+/** The quota window each subscription publishes: Claude and Codex weekly, OpenCode Go monthly. */
 export function quotaPeriod(agent) {
-  return 'week';
+  return agent === 'opencode' ? 'month' : 'week';
 }
 
 /** Share of a quota period already gone (0..1), from its next reset: the pace mark on the

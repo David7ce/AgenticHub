@@ -131,12 +131,25 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     return selection ? periodRange(selection.granularity, selection.key) : null;
   }
 
+  const EDGE = {
+    top: 'inset 0 2px 0 0 var(--accent)', bottom: 'inset 0 -2px 0 0 var(--accent)',
+    left: 'inset 2px 0 0 0 var(--accent)', right: 'inset -2px 0 0 0 var(--accent)',
+  };
+  // Week and month blocks are many cells: ring the outer edges of the block, not each cell.
+  function paintBlock(el, on) {
+    const box = el.dataset.shadow || '';
+    if (!on || el.dataset.mode === 'day') { el.style.boxShadow = box; return; }
+    const edges = (el.dataset.edges || '').split(' ').filter(Boolean).map((side) => EDGE[side]);
+    el.style.boxShadow = [box, ...edges].filter(Boolean).join(', ');
+  }
+
   function select(next, from = 'user') {
     selection = next;
     for (const el of weeksEl.querySelectorAll('button.day')) {
       const on = Boolean(selection && selection.key === el.dataset.key);
       el.classList.toggle('is-selected', on);
       el.setAttribute('aria-pressed', String(on));
+      paintBlock(el, on);
     }
     weeksEl.classList.toggle('has-selection', Boolean(selection));
     part('selection').hidden = !selection;
@@ -227,6 +240,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
 
     const dayOffset = (iso) => offset + Math.round((calDate(iso) - calDate(start)) / 86400000);
     const monthKeys = cells.map((iso) => iso && iso.slice(0, 7));
+    const keyOf = cells.map((iso) => (iso ? period(iso, granularity).key : null));
     cells.forEach((iso, i) => {
       if (!iso) {
         const blank = document.createElement('span');
@@ -242,6 +256,14 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
       el.dataset.level = String(p.level);
       el.dataset.key = p.key;
       el.dataset.date = iso;
+      el.dataset.mode = granularity;
+      // Block limits: which sides of this cell border a different day, week or month.
+      const edges = [];
+      if (i % 7 === 0 || keyOf[i - 1] !== keyOf[i]) edges.push('top');
+      if (i % 7 === 6 || keyOf[i + 1] !== keyOf[i]) edges.push('bottom');
+      if (i < 7 || keyOf[i - 7] !== keyOf[i]) edges.push('left');
+      if (keyOf[i + 7] !== keyOf[i]) edges.push('right');
+      el.dataset.edges = edges.join(' ');
       el.setAttribute('aria-label', p.tip);
       el.addEventListener('click', () => select(selection?.key === p.key ? null : p));
       el.addEventListener('mouseenter', (e) => showTip(e.clientX, e.clientY, p.tip));
@@ -258,7 +280,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
         const color = `var(--heat-${p.level})`;
         const shadows = [right && `2px 0 0 0 ${color}`, below && `0 2px 0 0 ${color}`,
           right && below && `2px 2px 0 0 ${color}`].filter(Boolean);
-        if (shadows.length) el.style.boxShadow = shadows.join(', ');
+        if (shadows.length) el.dataset.shadow = shadows.join(', ');
       }
       weeksEl.append(el);
     });

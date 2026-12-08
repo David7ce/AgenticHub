@@ -432,9 +432,12 @@
     }
     const estimateOf = (agent, period) => quotaEstimate(VIEW, agent, period, currentPlan(agent));
     // One short hint under the row it belongs to, instead of a paragraph under the table.
-    const hintOf = (agent) => {
+    const hintOf = (agent, why) => {
       if (agent === 'claude' && !hasCurrent('claude')) return t('claude_setup');
-      if (agent === 'opencode') return [t('daily_cap_unmeasured'), !hasCurrent('opencode') && t('go_manual')].filter(Boolean).join(' ');
+      if (agent === 'opencode') {
+        return [t('daily_cap_unmeasured'), (!hasCurrent('opencode') || why === 'old') && t('go_manual')]
+          .filter(Boolean).join(' ');
+      }
       if (agent === 'codex') {
         return [VIEW.limitsError && fill(t('limits_error'), { error: VIEW.limitsError }),
           VIEW.openAiViaChatGpt && t('billing_hint')].filter(Boolean).join(' ');
@@ -494,7 +497,7 @@
         make('strong', { class: 'quota-pct' }, pctLabel),
         make('span', { class: 'quota-note' }, [note, pace].filter(Boolean).join(' · ')),
       );
-      const info = infoOf(hintOf(agent));
+      const info = infoOf(hintOf(agent, why));
       if (info) li.append(info);
       meters.append(li);
       if (agent === 'opencode' && visible.includes('zen')) meters.append(zenRow());
@@ -753,6 +756,9 @@
     },
     storageKey: 'usageCalendar',
   });
+  // Start with the block the presets show, so the grid and the chart agree on load.
+  const startPreset = presetOf(state.range);
+  if (startPreset && startPreset !== 'all') calendar.selectPeriod(startPreset);
   function choosePeriod(period) {
     if (period === 'all') {
       calendar.clear();

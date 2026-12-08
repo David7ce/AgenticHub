@@ -32,6 +32,8 @@
 .cal button.day:hover { outline-color: var(--faint); }
 .cal .weeks.has-selection .day { opacity: .35; }
 .cal .weeks.has-selection .day.is-selected { opacity: 1; }
+/* Day mode: a ring on the cell. Week and month modes draw the block border in JS. */
+.cal .weeks:not(.mode-week):not(.mode-month) .day.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 2; }
 /* Week and Month merge each group into one solid block. */
 .cal .weeks.mode-week { row-gap: 0; }
 .cal .weeks.mode-month { gap: 2px; }
