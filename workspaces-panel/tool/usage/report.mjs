@@ -46,6 +46,12 @@ const tokenCells = (totals) => [
   number(totals.unknown_tokens),
 ].join(' | ');
 
+/** Aviso para una lectura de cuenta de más de 6 h respecto al momento de [now]; vacío si es reciente. */
+function staleReading(row, now) {
+  const age = Date.parse(now) - Date.parse(row.measuredAt);
+  return Number.isFinite(age) && age > 6 * 3600_000 ? ` (lectura de hace ${Math.round(age / 3600_000)} h: actualiza)` : '';
+}
+
 export function renderCostsMarkdown(ledger) {
   const totals = sumRows(ledger.rows);
   const rows = (groups, label) => {
@@ -77,7 +83,7 @@ Lectura de ${limits.measuredAt}${limits.error ? ` (Codex/Go: ${limits.error})` :
 ${[
     ...(limits.codex?.windows ?? []).map((w) => `| Codex · ${w.label} | ${w.usedPercent}% | medido | reinicia ${w.resetsAt ?? '—'} |`),
     ...roomRows(limits, new Date(limits.measuredAt)).filter((r) => r.agent === 'opencode' || (r.agent === 'claude' && r.source === 'measured'))
-      .map((r) => `| ${r.agent === 'opencode' ? 'OpenCode Go' : 'Claude'} · ${{ week: 'semanal', month: 'mensual', '7d': 'semanal' }[r.label] ?? r.label} | ${r.source === 'free' ? 'gratis' : percent(r.pct)} | ${{ measured: 'medido', manual: 'copiado de consola', unavailable: 'sin lectura' }[r.source] ?? 'estimado'} | ${r.resetsAt ? `reinicia ${r.resetsAt}` : r.limit ? `$${(r.used ?? 0).toFixed(2)} de $${r.limit}` : ''} |`),
+      .map((r) => `| ${r.agent === 'opencode' ? 'OpenCode Go' : 'Claude'} · ${{ week: 'semanal', month: 'mensual', '7d': 'semanal' }[r.label] ?? r.label} | ${r.source === 'free' ? 'gratis' : percent(r.pct)} | ${{ measured: 'medido', manual: 'copiado de consola', unavailable: 'sin lectura' }[r.source] ?? 'estimado'}${staleReading(r, limits.measuredAt)} | ${r.detail === 'from-month' ? 'equivalente semanal calculado desde la lectura mensual (ritmo del mes contra el tope semanal, la mitad del mensual)' : r.resetsAt ? `reinicia ${r.resetsAt}` : r.limit ? `$${(r.used ?? 0).toFixed(2)} de $${r.limit}` : ''} |`),
     ...[['5 h', limits.claude.window5h, limits.claude.record5h, limits.claude.reference?.window5h],
       ['7 días', limits.claude.week, limits.claude.recordWeek, limits.claude.reference?.week]].map(([label, used, record, ref]) =>
       `| Claude · ${label} | ${ref ? percent(used.quota / ref) : '—'} | ${ref ? 'estimado' : 'récord'} | ${number(used.tokens)} de trabajo + caché a peso ${limits.claude.quota?.weight ?? DEFAULT_CACHE_WEIGHT} = ${number(used.quota)} de cuota; ${record.tokens ? `${percent(used.tokens / record.tokens)} del récord` : 'sin récord'} |`),

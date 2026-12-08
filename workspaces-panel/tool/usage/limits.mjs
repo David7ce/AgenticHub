@@ -309,6 +309,26 @@ function roomState(pct, resetsAt, now) {
   return pct >= HIGH ? 'high' : 'ok';
 }
 
+/** El tope semanal de OpenCode Go es la mitad del mensual (ver `goShare`). */
+const GO_WEEK_OF_MONTH = 0.5;
+
+/**
+ * Equivalente semanal de una lectura mensual de Go, para cuando no hay lectura semanal: el ritmo
+ * medio de lo gastado desde que empezó el mes (un mes natural antes de [resetsAt]) llevado a 7
+ * días y medido contra el tope semanal. Mejor que dividir entre 4: tiene en cuenta cuánto del mes
+ * había pasado en la lectura. Con menos de un día transcurrido no hay ritmo fiable (null).
+ */
+export function goWeekFromMonth(monthPct, resetsAt, measuredAt) {
+  const end = Date.parse(resetsAt);
+  const at = Date.parse(measuredAt);
+  if (!Number.isFinite(monthPct) || !Number.isFinite(end) || !Number.isFinite(at) || at >= end) return null;
+  const start = new Date(end);
+  start.setUTCMonth(start.getUTCMonth() - 1);
+  const days = (at - start.getTime()) / 86_400_000;
+  if (days < 1) return null;
+  return Math.min(1, (monthPct * 7 / days) / GO_WEEK_OF_MONTH);
+}
+
 export function roomRows(limits, now) {
   if (!limits) return [];
   const rows = [];
@@ -339,6 +359,17 @@ export function roomRows(limits, now) {
       const manual = limits.subscription.goManual;
       const w = manual?.windows?.find((window) => window.label === label);
       rows.push(accounted('opencode', label, w, manual?.measuredAt, 'manual'));
+    }
+    // Sin lectura semanal, la mensual da un equivalente aproximado (estimado, no de cuenta).
+    const weekRow = rows.find((r) => r.agent === 'opencode' && r.label === 'week');
+    const monthRow = rows.find((r) => r.agent === 'opencode' && r.label === 'month' && r.pct != null);
+    const weekPct = weekRow?.source === 'unavailable' && monthRow
+      ? goWeekFromMonth(monthRow.pct, monthRow.resetsAt, monthRow.measuredAt) : null;
+    if (weekPct !== null) {
+      Object.assign(weekRow, {
+        pct: weekPct, source: 'estimated', measuredAt: monthRow.measuredAt, state: weekPct >= HIGH ? 'high' : 'ok',
+        detail: 'from-month',
+      });
     }
   }
   const go = new Map();

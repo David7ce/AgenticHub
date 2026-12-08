@@ -555,7 +555,8 @@
     }
     for (const [key, w] of snapshot) {
       const expired = Number.isFinite(Date.parse(w.resetsAt)) && Date.parse(w.resetsAt) <= Date.now();
-      claudeLines.push(`${t(key)}: ${expired ? t('reset_done') : pctText(w.pct)} · ${t('reading').replace('{date}', nativeTime(w.measuredAt))}`);
+      const old = !expired && Date.now() - Date.parse(w.measuredAt) > 6 * 3600 * 1000;
+      claudeLines.push(`${t(key)}: ${expired ? t('reset_done') : pctText(w.pct)} · ${t('reading').replace('{date}', nativeTime(w.measuredAt))}${old ? ` · ${t('reading_old')}` : ''}`);
     }
     if (!claudeLines.length) claudeLines.push(t('native_missing'));
     claudeLines.push(t('native_claude_hint'));

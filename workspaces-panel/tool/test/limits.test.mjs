@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import { buildCostsView } from '../pages/usage/view.mjs';
-import { cacheWeight, claudeReference, claudeWindows, collectLimits, DEFAULT_CACHE_WEIGHT, findLimitHits, fitCacheWeight } from '../usage/limits.mjs';
+import { cacheWeight, claudeReference, claudeWindows, collectLimits, DEFAULT_CACHE_WEIGHT, findLimitHits, fitCacheWeight, goWeekFromMonth } from '../usage/limits.mjs';
 import { workTokens } from '../usage/rules.mjs';
 
 const USAGE = {
@@ -268,4 +268,14 @@ test('limits survive a failing hubctl', () => {
   assert.equal(limits.go, null);
   assert.match(limits.error, /hubctl not found/);
   assert.equal(limits.claude.window5h.tokens, 40);
+});
+
+test('Go: el equivalente semanal sale del ritmo del mes, no de dividir entre 4', () => {
+  // 15,5 % del mes tras 12 días de un mes de 30: 15,5 × 7/12 = 9,04 % del mensual por semana = 18 % del tope semanal.
+  const pct = goWeekFromMonth(0.155, '2026-12-26T00:00:00Z', '2026-12-08T00:00:00Z');
+  assert.ok(Math.abs(pct - 0.1808) < 0.002, String(pct));
+  // Con el mes casi gastado el ritmo se corta en el 100 %; recién empezado no hay ritmo fiable.
+  assert.equal(goWeekFromMonth(0.9, '2026-12-26T00:00:00Z', '2026-12-08T00:00:00Z'), 1);
+  assert.equal(goWeekFromMonth(0.05, '2026-12-26T00:00:00Z', '2026-11-26T10:00:00Z'), null);
+  assert.equal(goWeekFromMonth(null, '2026-12-26T00:00:00Z', '2026-12-08T00:00:00Z'), null);
 });
