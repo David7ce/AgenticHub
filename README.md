@@ -14,6 +14,12 @@ it, every attempt is logged, and the project runs no server or cloud service.
 - [`workspaces-panel/`](workspaces-panel/): the dashboard. Generated static HTML
   pages with the inventory of every repository under your workspace root.
 
+![AgenticHub in its environment: Git, VS Code and Herdr on the left; the hub with its consent gate, audit log and task queue in the middle; Claude Code, OpenCode and Codex on the right, linked by MCP and ACP; Node.js, the dashboard and Docker Sandboxes below; Windows, macOS and Linux at the bottom.](assets/agentichub-environment.svg)
+
+*Logos belong to their owners and only identify the tools; Herdr, the hub and the
+dashboard have no public logo, so they use generic glyphs. Tags show what is
+required, optional, the author's own setup, or supported on a best-effort basis.*
+
 ## Why AgenticHub?
 
 Running several coding agents across several repositories raises problems no single
