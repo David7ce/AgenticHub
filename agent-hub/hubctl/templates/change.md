@@ -1,15 +1,15 @@
 {{prompt}}
 
-Criterio de aceptación: {{acceptance}}
+Acceptance criterion: {{acceptance}}
 
-Cómo trabajar:
-- Trabaja solo en tu copia de trabajo (el directorio actual). No escribas fuera de ella.
-- Lee primero AGENTS.md / README.md del repo si existen y sigue sus convenciones.
-- Cambios pequeños y coherentes. No hagas commit: deja los cambios en la copia de trabajo; David hace commit al aceptar.
-- Ejecuta los tests del repo antes de terminar; si no hay, di cómo lo comprobaste.
-- No toques secretos (.env*), no hagas push, no cambies la configuración de git.
+How to work:
+- Work only in your working copy (the current directory). Do not write outside it.
+- Read the repo's AGENTS.md / README.md first if they exist and follow their conventions.
+- Small, coherent changes. Do not commit: leave the changes in the working copy; the owner commits on accept.
+- Run the repo's tests before finishing; if there are none, say how you checked.
+- Do not touch secrets (.env*), do not push, do not change git configuration.
 
-Al terminar, responde con:
-1. Qué cambiaste (archivos y por qué).
-2. Cómo lo verificaste (comando y resultado).
-3. Qué queda pendiente o dudoso.
+When done, reply with:
+1. What you changed (files and why).
+2. How you verified it (command and result).
+3. What is left pending or doubtful.

@@ -46,7 +46,7 @@ export function applyTemplate(name, { prompt, acceptance, vars = {}, dir = TEMPL
   const file = join(dir, `${name}.md`);
   if (!existsSync(file)) throw new Error(`no template "${name}" (have: ${listTemplates(dir).join(', ') || 'none'})`);
   return renderTemplate(readFileSync(file, 'utf8'), {
-    acceptance: 'el cambio funciona, los tests pasan y el informe final lo explica',
+    acceptance: 'the change works, the tests pass and the final report explains it',
     ...vars,
     prompt,
     ...(acceptance ? { acceptance } : {}),

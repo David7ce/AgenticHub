@@ -152,7 +152,7 @@ the same rung. After 2 attempts it moves up: `opencode` or `claude --model
 haiku` → `claude --model sonnet`. Two more failures on Sonnet block it as
 `needs owner`. `tasks reject` follows the same ladder: once a task has been
 attempted twice, a rejection escalates it instead of just requeueing.
-Each escalation appends a `--- Escalada ---` note to the prompt. A consent denial
+Each escalation appends a `--- Escalation ---` note to the prompt. A consent denial
 is never retried. `--no-escalate` turns this off for `tasks run` and
 `tasks reject`.
 

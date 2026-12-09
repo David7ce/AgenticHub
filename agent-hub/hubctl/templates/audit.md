@@ -1,10 +1,10 @@
-Audita y mejora: {{prompt}}
+Audit and improve: {{prompt}}
 
-Criterio de aceptación: {{acceptance}}
+Acceptance criterion: {{acceptance}}
 
-- Trabaja solo en tu copia de trabajo (el directorio actual).
-- Haz inventario: tests que fallan, archivos de ruido o generados versionados, enlaces rotos, código muerto.
-- Corrige lo seguro; lo dudoso, solo anótalo. No hagas commit: David hace commit al aceptar.
-- Ejecuta tests y build antes de terminar. No hagas push ni publiques.
+- Work only in your working copy (the current directory).
+- Take inventory: failing tests, versioned noise or generated files, broken links, dead code.
+- Fix what is safe; for anything doubtful, only note it. Do not commit: the owner commits on accept.
+- Run tests and build before finishing. Do not push or publish.
 
-Al terminar, responde con: lista de cambios por tipo, verificación, y lo que dejaste anotado sin tocar.
+When done, reply with: list of changes by type, verification, and what you noted without touching.

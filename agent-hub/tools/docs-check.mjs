@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline file-link validation for the repository's human documentation.
+// Offline file-link and heading-anchor validation for the repository's human documentation.
 // Templates contain installation-time paths and are exercised by init tests.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve, relative, join } from 'node:path';
@@ -18,6 +18,21 @@ export function documentationFiles(root = ROOT) {
   }
   walk(join(root, 'docs'));
   return files.sort();
+}
+
+/** GitHub's heading slug: lowercase, drop punctuation, spaces to hyphens, -1/-2 for repeats. */
+export function anchorsOf(markdown) {
+  const seen = new Map();
+  const out = new Set();
+  const body = markdown.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '');
+  for (const m of body.matchAll(/^ {0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/gm)) {
+    const base = m[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, '').toLowerCase()
+      .replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    out.add(n ? `${base}-${n}` : base);
+  }
+  return out;
 }
 
 export function checkDocumentation(root = ROOT, files = documentationFiles(root)) {
@@ -51,6 +66,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.stderr.write(result.errors.join('\n') + '\n');
     process.exitCode = 1;
   } else {
-    process.stdout.write(`ok  documentation links (${result.files} files; relative file links only)\n`);
+    process.stdout.write(`ok  documentation links and anchors (${result.files} files)\n`);
   }
 }

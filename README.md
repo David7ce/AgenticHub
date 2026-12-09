@@ -1,6 +1,6 @@
 # AgenticHub — control room for AI agents
 
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](agent-hub/LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 
 AgenticHub is a local **control room** for AI coding agents. It lets agents such as
 Claude Code, OpenCode and Codex delegate work to each other through one consent

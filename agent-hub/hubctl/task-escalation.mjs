@@ -28,8 +28,8 @@ export function escalateTask(db, id, rung, why, { now = new Date() } = {}) {
   const task = getTask(db, id);
   if (!task) throw new Error(`no such task: ${id}`);
   const stamp = now.toISOString().slice(0, 16).replace('T', ' ');
-  const prompt = `${task.prompt.trimEnd()}\n\n--- Escalada ${stamp}: ${rungLabel(task)} -> ${rungLabel(rung)} ---\n` +
-    `${why}\nRevisa lo que ya hay en tu copia: continúalo si sirve o rehazlo si no.\n`;
+  const prompt = `${task.prompt.trimEnd()}\n\n--- Escalation ${stamp}: ${rungLabel(task)} -> ${rungLabel(rung)} ---\n` +
+    `${why}\nReview what is already in your copy: continue it if it helps, redo it if not.\n`;
   db.prepare(
     `UPDATE tasks SET agent = ?, model = ?, prompt = ?, attempts = 0, state = 'queued',
             started_at = NULL, finished_at = NULL, error = NULL WHERE id = ?`,

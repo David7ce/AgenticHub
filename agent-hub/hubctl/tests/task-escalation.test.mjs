@@ -37,7 +37,7 @@ test('a failure is retried once on the same rung, then escalated with a note', (
   assert.equal(task.model, 'sonnet');
   assert.equal(task.attempts, 0);
   assert.equal(task.state, 'queued');
-  assert.match(task.prompt, /Escalada .*opencode -> claude \(sonnet\)/);
+  assert.match(task.prompt, /Escalation .*opencode -> claude \(sonnet\)/);
 });
 
 test('two failures on the top rung leave the task for the owner', () => {

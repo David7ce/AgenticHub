@@ -136,8 +136,8 @@ export function rejectTask(db, id, reason, { now = new Date(), escalate = false 
   if (!task) throw new Error(`no such task: ${id}`);
   if (!['review', 'blocked'].includes(task.state)) throw new Error(`only a task in review or blocked can be rejected (is ${task.state})`);
   const stamp = now.toISOString().slice(0, 16).replace('T', ' ');
-  const prompt = `${task.prompt.trimEnd()}\n\n--- Revisión ${stamp} (intento ${task.attempts}) ---\n` +
-    `${text}\nContinúa desde el trabajo ya hecho en tu copia; no empieces de cero.\n`;
+  const prompt = `${task.prompt.trimEnd()}\n\n--- Review ${stamp} (attempt ${task.attempts}) ---\n` +
+    `${text}\nContinue from the work already done in your copy; do not start over.\n`;
   db.prepare('UPDATE tasks SET prompt = ? WHERE id = ?').run(prompt, id);
   if (escalate) {
     const moved = escalationOnReject(db, getTask(db, id), text);

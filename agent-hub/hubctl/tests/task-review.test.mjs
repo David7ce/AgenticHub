@@ -90,7 +90,7 @@ test('reject appends the review, requeues, and keeps the worktree on the row', (
   const task = rejectTask(box.db, box.id, 'falta el test de b', { now: new Date('2026-12-04T10:00:00Z') });
   assert.equal(task.state, 'queued');
   assert.equal(task.worktree, box.tree);
-  assert.match(task.prompt, /^do it\n\n--- Revisión 2026-12-04 10:00 \(intento 1\) ---\nfalta el test de b\n/);
+  assert.match(task.prompt, /^do it\n\n--- Review 2026-12-04 10:00 \(attempt 1\) ---\nfalta el test de b\n/);
   assert.throws(() => rejectTask(box.db, box.id, 'x'), /review or blocked/);
   assert.throws(() => rejectTask(box.db, box.id, ''), /--reason/);
 });
