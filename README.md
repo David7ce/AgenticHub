@@ -15,11 +15,11 @@ Point your coding agents at one folder and keep the whole workspace in view. Day
 
 1. **Open a terminal** in `D:\Workspaces` (or any project repo) and start Claude Code, OpenCode or Codex.
 2. **Describe what you want.** The agent reads [`AGENTS.md`](AGENTS.md), puts the result in the right repo and, if it needs another agent, delegates through the hub's consent gate (everything is logged).
-3. **Refresh the panel** with `node workspaces-panel/tool/cli.mjs refresh` (a scheduled task does it hourly) and open `workspaces-panel/dist/index.html`: your commit calendar, every repository with its state, AI usage, the roadmap and the team's task queue, all offline.
+3. **Refresh the panel** with `node workspaces-panel/tool/cli.mjs refresh` (a scheduled task does it hourly) and open `workspaces-panel/index.html`: AI usage, repositories and roadmap at a glance, with tabs for your commit calendar and the state of every repository, the roadmap and the team's task queue, all offline.
 
-![The Workspaces Panel: commit calendar and one table with the state of every repository](workspaces-panel/assets/panel-demo.png)
+![The Workspaces Panel home: AI usage, repositories and roadmap at a glance](workspaces-panel/assets/panel-home.png)
 
-*The Repositories tab, shown here with a made-up demo workspace (six sample repos); yours is generated from your own folders. Use the Uso de IA, Roadmap and Equipo tabs for spend, open work and the agent queue.*
+*The home page, shown here with a made-up demo workspace (six sample repos, invented usage and roadmap); yours is generated from your own folders.*
 
 ## Layout
 
