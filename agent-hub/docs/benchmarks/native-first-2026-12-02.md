@@ -15,7 +15,7 @@ review, not a head-to-head performance benchmark. No live model call was made.
 - The [previous SDK measurement](../decisions.md) found that adopting the
   then-current ACP and MCP SDKs would leave the hub's control logic in place,
   add dependencies and increase fixture startup time. It is not evidence about
-  later versions. The [prior orchestration comparison](comparativa-orquestacion-2026-11-16.md)
+  later versions. The [prior orchestration comparison](orchestration-comparison-2026-11-16.md)
   was small and did not establish a general winner.
 - On 2026-12-03, a synthetic 7.32 MB transcript with 120,000 records was read
   on Windows: the previous whole-history read took 227.4 ms and increased the

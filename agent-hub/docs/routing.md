@@ -1,141 +1,139 @@
-# Routing — qué agente, qué modelo, qué topología
+# Routing — which agent, which model, which topology
 
-STATUS: actual (2026-11-08)
+STATUS: current (2026-11-08)
 
-Principio: **menos es más**. El hub no reparte trabajo entre todos los agentes
-disponibles; elige el conjunto mínimo que resuelve la tarea. Por defecto, uno.
+Principle: **less is more**. The hub does not spread work across every available
+agent; it picks the smallest set that solves the task. By default, one.
 
 ## Workers
 
-| Worker                | Estado                                      | Rol                                           | Evidencia                                                                                                |
-|-----------------------|---------------------------------------------|-----------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| **OpenCode**          | activo, consentido                          | defecto: código, tools, revisión barata       | 2/2 fixes, 1/1 construct, revisión 8 s, $0                                                               |
-| **Claude** (`sonnet`) | activo, consentido                          | escalado: multi-módulo, alto riesgo, revisión | 2/2 fixes, 1/1 construct en 68 s, $0,25                                                                  |
-| **Codex**             | registrado, consentido; probado 2026-11-09  | Terra defecto, Sol escalado, Luna lote        | `@agentclientprotocol/codex-acp@2.6.0`; el viejo `@zed-industries/codex-acp@0.16.0` fallaba con `-32603` |
+| Worker                | State                                       | Role                                          | Evidence                                                                                                  |
+|-----------------------|---------------------------------------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| **OpenCode**          | active, consented                           | default: code, tools, cheap review            | 2/2 fixes, 1/1 construct, review in 8 s, $0                                                               |
+| **Claude** (`sonnet`) | active, consented                           | escalation: multi-module, high risk, review   | 2/2 fixes, 1/1 construct in 68 s, $0.25                                                                   |
+| **Codex**             | registered, consented; tested 2026-11-09    | Terra default, Sol escalation, Luna batch     | `@agentclientprotocol/codex-acp@2.6.0`; the old `@zed-industries/codex-acp@0.16.0` failed with `-32603`   |
 
-Detalle medido en [`../docs/benchmarks/workflow.md`](benchmarks/workflow.md).
+Measured detail in [`benchmarks/workflow.md`](benchmarks/workflow.md).
 
-## Catálogo
+## Catalogue
 
-[`../models.json`](../models.json) es la fuente de verdad de proveedores y
-modelos. Campos que importan al router:
+[`../models.json`](../models.json) is the source of truth for providers and
+models. Fields the router cares about:
 
 - `tier`: `default`, `strong`, `review`, `light`, `fallback`, `capacity`,
-  `free-text` y `frontier`. **`frontier` nunca se elige automáticamente**
-  (el router lo filtra aunque esté `enabled`); solo con `--model` explícito.
+  `free-text` and `frontier`. **`frontier` is never chosen automatically** (the
+  router filters it out even when `enabled`); only with an explicit `--model`.
 - `capabilities`: `code`, `review`, `text`, `tools` (1–5).
-- `context` y `costPerMillion`.
-- `retention`: `zero`, `unknown` o `may-train`.
-- `enabled`: un modelo documentado pero no usable no se enruta.
+- `context` and `costPerMillion`.
+- `retention`: `zero`, `unknown` or `may-train`.
+- `enabled`: a model that is documented but not usable is not routed.
 
-No se importan rankings de benchmarks online: cambian, no miden herramientas y
-no conocen este hub. Los tiers son una decisión local; la latencia, los fallos
-y el coste salen de `hubctl report`.
+Online benchmark rankings are not imported: they change, they do not measure
+tools and they do not know this hub. Tiers are a local decision; latency,
+failures and cost come from `hubctl report`.
 
-## Codex: modelos y adaptador
+## Codex: models and adapter
 
-Capacidad: **Astra > Sol > Terra > Luna**. Política (2026-11-08):
+Capability: **Astra > Sol > Terra > Luna**. Policy (2026-11-08):
 
-| Modelo                    | Versión | Uso                                                  | Automático                      |
-|---------------------------|---------|------------------------------------------------------|---------------------------------|
-| **Terra** `gpt-6.1-terra` | 6.1     | defecto de Codex: día a día, revisión, texto, visión | sí                              |
-| **Sol** `gpt-6.1-sol`     | 6.1     | coding duro, terminal, tareas largas                 | sí, como escalado               |
-| **Luna** `gpt-6-luna`     | 6.0     | volumen, extracción, resúmenes                       | sí, como último recurso         |
-| **Astra** `gpt-6-astra`   | 6.0     | trabajos excepcionales                               | **solo explícito** (`frontier`) |
-| **Opus 5.5** (Claude)     | —       | trabajos excepcionales                               | **solo explícito** (`frontier`) |
+| Model                     | Version | Use                                                  | Automatic                      |
+|---------------------------|---------|------------------------------------------------------|--------------------------------|
+| **Terra** `gpt-6.1-terra` | 6.1     | Codex default: day to day, review, text, vision     | yes                            |
+| **Sol** `gpt-6.1-sol`     | 6.1     | hard coding, terminal, long tasks                    | yes, as escalation             |
+| **Luna** `gpt-6-luna`     | 6.0     | volume, extraction, summaries                        | yes, as a last resort          |
+| **Astra** `gpt-6-astra`   | 6.0     | exceptional work                                     | **explicit only** (`frontier`) |
+| **Opus 5.5** (Claude)     | —       | exceptional work                                     | **explicit only** (`frontier`) |
 
-"Última versión" sale de `~/.codex/models_cache.json`: la más alta de cada
-familia. `hubctl models --codex` la muestra y `doctor` avisa si `models.json` se
-queda atrás; ninguno reescribe el fichero.
+"Latest version" comes from `~/.codex/models_cache.json`: the highest in each
+family. `hubctl models --codex` shows it and `doctor` warns when `models.json`
+falls behind; neither rewrites the file.
 
-Adaptador: `@agentclientprotocol/codex-acp@2.6.0`, con la versión fijada. Está
-mantenido, habla ACP v1 y v2 y arranca Codex App Server con `@openai/codex ^0.166.0`.
-El anterior, `@zed-industries/codex-acp@0.16.0`, está congelado, embebe Codex 0.137
-y falla con `-32603` en modelos 6.x. `doctor` falla si vuelve a aparecer.
-**No hay shim propio**: un puente casero sería otro adaptador que mantener y
-auditar, justo lo que el paquete mantenido ya hace. Si 2.6.0 no negocia ACP v1,
-se para y se reporta.
+Adapter: `@agentclientprotocol/codex-acp@2.6.0`, with the version pinned. It is
+maintained, speaks ACP v1 and v2 and starts the Codex App Server with
+`@openai/codex ^0.166.0`. The previous one, `@zed-industries/codex-acp@0.16.0`, is
+frozen, embeds Codex 0.137 and fails with `-32603` on 6.x models. `doctor` fails
+if it reappears. **There is no home-made shim**: a homegrown bridge would be
+another adapter to maintain and audit, which is exactly what the maintained
+package already does. If 2.6.0 does not negotiate ACP v1, stop and report.
 
-Consentimiento: `allow-all` solo bajo `D:/Workspaces/AgenticHub` o el temp del
-bench, con 0,50 USD por llamada. Retención: `unknown`.
+Consent: `allow-all` only under `D:/Workspaces/AgenticHub` or the bench temp
+directory, at $0.50 per call. Retention: `unknown`.
 
-## Entrada y salida del router
+## Router input and output
 
 ```
-route({ tarea, riesgo, presupuesto, sensibilidad })
-  -> { agente, modelo, topología, motivo, fallbacks }
+route({ task, risk, budget, sensitivity })
+  -> { agent, model, topology, reason, fallbacks }
 ```
 
-Reglas, en orden:
+Rules, in order:
 
-1. **Filtrar** por capacidad, contexto, retención y `enabled`.
-2. **Riesgo**: alcance o consecuencia → `strong`.
-3. **Coste**: si el modelo fuerte supera el límite diario, no escalar.
-4. **Salud**: un agente con fallos/timeouts recientes pierde prioridad.
-5. **Empate**: gana el más barato y rápido.
-6. **Fallbacks**: cadena de modelos del agente, luego el otro agente si hay
-   cuota agotada.
+1. **Filter** by capability, context, retention and `enabled`.
+2. **Risk**: scope or consequence → `strong`.
+3. **Cost**: if the strong model exceeds the daily limit, do not escalate.
+4. **Health**: an agent with recent failures or timeouts loses priority.
+5. **Tie**: the cheapest and fastest wins.
+6. **Fallbacks**: the agent's model chain, then the other agent if the quota is
+   exhausted.
 
-La primera versión es **advisory**: `route --explain` explica la elección; no
-lanza fan-out ni gasta. El `run` sigue siendo explícito.
+The first version is **advisory**: `route --explain` explains the choice; it
+launches no fan-out and spends nothing. `run` stays explicit.
 
-## Topologías
+## Topologies
 
-| Nivel  | Topología                                    | Cuándo                                           |
-|--------|----------------------------------------------|--------------------------------------------------|
-| **L0** | OpenCode solo                                | defecto; la mayoría del trabajo                  |
-| **L1** | Claude `sonnet` solo                         | multi-módulo, alto riesgo, o L0 falló            |
-| **L2** | OpenCode implementa + Claude revisa          | el fallo es caro; revisión read-only             |
-| **L3** | OpenCode + Hermes (texto) + Claude sintetiza | ideas/resúmenes ambiguos; nunca código en Hermes |
+| Level  | Topology                                        | When                                              |
+|--------|-------------------------------------------------|---------------------------------------------------|
+| **L0** | OpenCode alone                                  | default; most of the work                         |
+| **L1** | Claude `sonnet` alone                           | multi-module, high risk, or L0 failed             |
+| **L2** | OpenCode implements + Claude reviews            | failure is expensive; read-only review            |
+| **L3** | OpenCode + Hermes (text) + Claude synthesizes   | ambiguous ideas or summaries; never code in Hermes |
 
-La revisión L2 no se usa por defecto: en la prueba sembrada OpenCode ya encontró
-el bug en 8 s. Se paga cuando el cambio toca permisos, dinero, secretos o varios
-módulos.
+L2 review is not used by default: in the seeded test OpenCode already found the
+bug in 8 s. It is worth paying for when the change touches permissions, money,
+secrets or several modules.
 
-## Esfuerzo de razonamiento (`effort`)
+## Reasoning effort (`effort`)
 
-`hub-acp --effort`, y el parámetro `effort` de `ask_agent`/`fanout` en MCP, se
-traducen a la opción propia de cada agente: `effort` en OpenCode y
-`reasoning_effort` en Codex (ver `"effort"` en `acp/agents.json`). Claude no
-declara ninguna opción y el hub avisa e ignora el parámetro.
+`hub-acp --effort`, and the `effort` parameter of `ask_agent`/`fanout` in MCP, are
+translated to each agent's own option: `effort` in OpenCode and `reasoning_effort`
+in Codex (see `"effort"` in `acp/agents.json`). Claude declares no option, so the
+hub warns and ignores the parameter.
 
-| Tarea | `effort` |
+| Task | `effort` |
 |---|---|
-| Texto, documentación, resúmenes, revisión de un diff pequeño, ediciones mecánicas | `low` |
-| Código normal | sin indicar (el defecto del agente) |
-| Depurar algo difícil o un cambio entre varios módulos | `high` |
+| Text, documentation, summaries, review of a small diff, mechanical edits | `low` |
+| Normal code | not set (the agent's default) |
+| Debugging something hard, or a change across several modules | `high` |
 
-Medido el 2026-11-08 en OpenCode (DeepSeek V4.1 Flash): reescribir el ROADMAP con
-el esfuerzo por defecto tardó 314 s, de los que 296 s fueron de razonamiento
-(21 000 tokens de razonamiento para 4 300 de texto). Con la misma tarea corta, `low`
-bajó el razonamiento de 319 a 16 tokens. Para lo que es solo texto, `low` es el
-defecto razonable.
+Measured on 2026-11-08 in OpenCode (DeepSeek V4.1 Flash): rewriting the ROADMAP
+with the default effort took 314 s, of which 296 s was reasoning (21,000 reasoning
+tokens for 4,300 of text). With the same short task, `low` cut reasoning from 319
+to 16 tokens. For text-only work, `low` is the sensible default.
 
-## Límites
+## Limits
 
-- Aplicados por `consent.json` `limits`: Claude y OpenCode a 2 USD por llamada
-  y 5 USD/día por agente; Codex a 0,50 USD por llamada y 5 USD/día. Recortan el presupuesto
-  que pida el caller, incluido el defecto de 3 USD del MCP.
-- El `--daily-ceiling` del router (3 USD) es solo consultivo: deja de escalar,
-  pero no bloquea nada.
-- OpenRouter: proveedor y modelo `openrouter/auto` documentados, `enabled:false`.
-  La clave va en `OPENROUTER_API_KEY`; no se hacen llamadas sin saldo.
-- Los modelos `:free` no reciben secretos ni `.env`.
+- Enforced by `consent.json` `limits`: Claude and OpenCode at $2 per call and
+  $5/day per agent; Codex at $0.50 per call and $5/day. They clamp the budget the
+  caller asks for, including the MCP default of $3.
+- The router's `--daily-ceiling` ($3) is advisory only: it stops escalating but
+  blocks nothing.
+- OpenRouter: provider and model `openrouter/auto` documented, `enabled:false`.
+  The key goes in `OPENROUTER_API_KEY`; no calls are made without a balance.
+- `:free` models receive no secrets or `.env`.
 
-## Ejemplos de decisión
+## Decision examples
 
-| Pregunta                                      | Decisión                            |
+| Question                                      | Decision                            |
 |-----------------------------------------------|-------------------------------------|
-| “Arregla este test que falla en un módulo”    | L0 OpenCode                         |
-| “Renombra esta API en 6 paquetes”             | L1 Claude                           |
-| “Revisa este diff antes de publicar”          | L2 OpenCode + Claude                |
-| “Resume estas notas y propone nombres”        | L0 OpenCode o Hermes manual (texto) |
-| “Necesito otro proveedor porque no hay cuota” | OpenRouter, solo con saldo          |
+| "Fix this failing test in one module"         | L0 OpenCode                         |
+| "Rename this API across 6 packages"           | L1 Claude                           |
+| "Review this diff before publishing"          | L2 OpenCode + Claude                |
+| "Summarize these notes and suggest names"     | L0 OpenCode or manual Hermes (text) |
+| "I need another provider because there is no quota" | OpenRouter, only with a balance |
 
-## Lo que no hace
+## What it does not do
 
-- No elige cuatro agentes porque existan.
-- No manda fan-out automático.
-- No sustituye un `--model` explícito.
-- No usa un modelo `enabled:false`.
-
+- It does not pick four agents because they exist.
+- It does not send automatic fan-out.
+- It does not override an explicit `--model`.
+- It does not use a model with `enabled:false`.

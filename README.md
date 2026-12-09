@@ -205,8 +205,6 @@ Details: [Platform support](agent-hub/docs/platform-support.md).
 | Workspaces Panel | [workspaces-panel/README.md](workspaces-panel/README.md) |
 | Agents working here | [AGENTS.md](AGENTS.md), [agent-hub/AGENTS.md](agent-hub/AGENTS.md) |
 
-Some design-history pages (for example `harness.md`) are in Spanish.
-
 ## Reference setup
 
 The author's environment, not a requirement: Windows 11, PowerShell 7 and Git Bash,

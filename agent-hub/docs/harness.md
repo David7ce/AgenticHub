@@ -1,85 +1,88 @@
-# Qué interfaz de chat usar (decisión 2026-11-11, revisada 2026-11-15)
+# Which chat interface to use (decision 2026-11-11, revised 2026-11-15)
 
-STATUS: implementación actual y evidencia histórica; la preferencia de dos interfaces
-queda sustituida por [Target workflow](target-workflow.md), actualizado el 2026-11-15.
-El objetivo ahora es una CLI centralizada y, cuando sea viable, un arnés compartido.
-No se ha aprobado ni ejecutado una migración. Las mediciones siguientes no prueban
-el comportamiento de las versiones actuales de otras herramientas.
+STATUS: current implementation and historical evidence; the two-interface
+preference is superseded by [Target workflow](target-workflow.md), updated on
+2026-11-15. The goal is now a centralized CLI and, when viable, a shared harness.
+No migration has been approved or run. The measurements below do not prove the
+behavior of current versions of other tools.
 
-## Decisión
+## Decision
 
-Centralizar **el gobierno y la orquestación** (el hub: consentimiento, auditoría, topes,
-enrutado), no meter todos los modelos en una sola interfaz. Quedan **dos interfaces**, cada
-una por lo que la otra no puede dar:
+Centralize **governance and orchestration** (the hub: consent, audit, caps,
+routing), not put every model behind a single interface. **Two interfaces** remain,
+each for what the other cannot give:
 
-| | Interfaz | Para qué | Por qué es la única que lo da |
+| | Interface | What for | Why it is the only one that gives it |
 |---|---|---|---|
-| **A** | **OpenCode** (terminal y escritorio) | El sitio de trabajo diario: se habla con el modelo y él llama a Claude y a Codex con las herramientas MCP del hub (`ask_agent`, `fanout`, `route`) | Es el único con los modelos del plan plano `opencode-go` (DeepSeek V4.1, GPT-6 Luna de 1,05M, MiMo, MiniMax), y desde ahí se llega a todo lo demás |
-| **B** | **Claude Code** (CLI o extensión) | Trabajo difícil, revisión, orquestar | Es el único sitio donde Claude va con tu suscripción y con su arnés completo (skills, hooks, plugins, subagentes). Tiene las mismas herramientas del hub |
+| **A** | **OpenCode** (terminal and desktop) | The daily workplace: you talk to the model and it calls Claude and Codex through the hub's MCP tools (`ask_agent`, `fanout`, `route`) | It is the only one with the models of the flat `opencode-go` plan (DeepSeek V4.1, GPT-6 Luna with 1.05M context, MiMo, MiniMax), and from there everything else is reachable |
+| **B** | **Claude Code** (CLI or extension) | Hard work, review, orchestration | It is the only place where Claude runs on your subscription with its full harness (skills, hooks, plugins, subagents). It has the same hub tools |
 
-Claude Code, Codex, OpenCode y Hermes siguen siendo **motores** alcanzables por el hub; Codex y
-Hermes no necesitan una interfaz propia que mantener.
+Claude Code, Codex, OpenCode and Hermes remain **engines** reachable by the hub;
+Codex and Hermes do not need an interface of their own to maintain.
 
-**Cómo se usa: hablando, no lanzando comandos.** En OpenCode se le pide al modelo en lenguaje
-natural («empecemos con el roadmap; consulta a Claude y a Codex»). Las instrucciones del servidor
-MCP del hub le dicen qué herramienta usar en cada caso; nadie tiene que escribir un comando. La
-terminal (`hub status`, `hub live`, `hub doctor`) es solo para mirar.
+**How it is used: by talking, not by launching commands.** In OpenCode you ask the
+model in natural language ("let's start with the roadmap; consult Claude and
+Codex"). The hub's MCP server instructions tell it which tool to use in each case;
+nobody has to type a command. The terminal (`hub status`, `hub live`, `hub doctor`)
+is only for looking.
 
-## Retirado el 2026-11-15: la ventana de Agents de VS Code sobre AHP
+## Retired on 2026-11-15: the VS Code Agents window over AHP
 
-Pasó su prueba (6/6 el 2026-11-11) y funcionaba, pero era el camino más largo y más frágil del
-repositorio: VS Code → WebSocket → un gateway de terceros en versión preliminar y con parches
-propios → un proxy → el agente, y el único proceso en segundo plano. El dueño trabaja en OpenCode,
-que llega a los mismos agentes por tuberías locales y sin nada que mantener vivo. `ahp/`, los
-lanzadores del gateway y `tools/ui-automation/` salieron del árbol; siguen en el historial de git
-(último commit que los tiene: `04d3bf6`). Detalle en [`decisions.md`](decisions.md).
+It passed its test (6/6 on 2026-11-11) and worked, but it was the longest and most
+fragile path in the repository: VS Code → WebSocket → a preview third-party
+gateway with local patches → a proxy → the agent, and the only background process.
+The owner works in OpenCode, which reaches the same agents through local pipes with
+nothing to keep alive. `ahp/`, the gateway launchers and `tools/ui-automation/`
+left the tree; they remain in git history (last commit that has them: `04d3bf6`).
+Details in [`decisions.md`](decisions.md).
 
-## Lo medido (2026-11-11)
+## What was measured (2026-11-11)
 
-| Dato | Valor |
+| Datum | Value |
 |---|---|
-| Ventana de contexto | Claude 1M, OpenCode 1M, GPT-6 Luna 1,05M, Codex 828K efectivos (techo propio de 872K); medido por el propio agente (`usage_update`) |
-| Arranque por turno | Claude 13,7K-45K tokens según lo que cargue; OpenCode 13-16K; Codex 18-20K |
-| Coste de un turno trivial de Claude | 0,01-0,17 USD, casi todo por el arranque |
+| Context window | Claude 1M, OpenCode 1M, GPT-6 Luna 1.05M, Codex 828K effective (own ceiling of 872K); measured by the agent itself (`usage_update`) |
+| Startup per turn | Claude 13.7K-45K tokens depending on what it loads; OpenCode 13-16K; Codex 18-20K |
+| Cost of a trivial Claude turn | $0.01-0.17, almost all from startup |
 
-## Reglas de uso
+## Usage rules
 
-1. **Empieza en A.** Si la tarea es mecánica, cabe en un árbol y tiene tests, la hace el modelo
-   barato. Si falla dos veces o pide juicio, que escale a Claude o a Codex (`ask_agent`, o `route`
-   para que elija el hub).
-2. **Usa B** para diseño, revisión, trabajo que toca varios repos, y siempre que quieras el arnés
-   de Claude. Desde B se delega lo barato con `ask_agent` en un worktree, en segundo plano si
-   pasa de unos minutos.
-3. **Un escritor por árbol.** El hub ya lo impone; no abras A y B escribiendo en el mismo árbol.
-4. **Nada de claves por la puerta de atrás.** No se enruta Claude Code por una pasarela con
-   credencial: dejaría de usar la suscripción y se facturaría por token.
+1. **Start in A.** If the task is mechanical, fits in one tree and has tests, the
+   cheap model does it. If it fails twice or needs judgment, escalate to Claude or
+   Codex (`ask_agent`, or `route` to let the hub choose).
+2. **Use B** for design, review, work touching several repos, and whenever you
+   want Claude's harness. From B, delegate the cheap work with `ask_agent` in a
+   worktree, in the background if it takes more than a few minutes.
+3. **One writer per tree.** The hub already enforces it; do not open A and B
+   writing in the same tree.
+4. **No keys through the back door.** Do not route Claude Code through a gateway
+   with a credential: it would stop using the subscription and be billed per token.
 
-## Acceso y ejecución: lo medido (2026-11-11)
+## Access and execution: what was measured (2026-11-11)
 
-Los agentes corren con **tus derechos de Windows, sin contenedor**: el acceso ya es total. Lo que es
-fino es la *ejecución controlada*:
+Agents run with **your Windows rights, without a container**: access is already
+total. What is fine-grained is *controlled execution*:
 
-| Agente | Cómo actúa hoy | Control que hay |
+| Agent | How it acts today | Control in place |
 |---|---|---|
-| Claude Code (nativo) | Modo por defecto: **pregunta** antes de editar y de ejecutar | 3 reglas deny globales (Raindrop) y 7 de proyecto (`.env`) |
-| Claude por el adaptador ACP (hub) | Arranca en modo `auto`, más abierto que el nativo | `writeTrees` |
-| Codex | `approval_policy = "never"` (tu decisión del 2026-11-09) y sandbox de Windows `unelevated` | `writeTrees` y topes del hub; **sin** regla `.env` |
-| OpenCode | Modo `build`: edita y ejecuta sin preguntar | Reglas `.env` globales y `writeTrees` del hub |
-| Hub (ejecuciones desatendidas) | `writeTrees`, presupuesto, tiempo, auditoría, worktrees | La puerta de `consent.json` |
+| Claude Code (native) | Default mode: **asks** before editing and running | 3 global deny rules (Raindrop) and 7 project rules (`.env`) |
+| Claude via the ACP adapter (hub) | Starts in `auto` mode, more open than native | `writeTrees` |
+| Codex | `approval_policy = "never"` (your decision of 2026-11-09) and the Windows `unelevated` sandbox | `writeTrees` and hub caps; **no** `.env` rule |
+| OpenCode | `build` mode: edits and runs without asking | Global `.env` rules and the hub's `writeTrees` |
+| Hub (unattended runs) | `writeTrees`, budget, time, audit, worktrees | The `consent.json` gate |
 
-Red: salida permitida por política aceptada (`tools/egress-posture.mjs`: sin avisos).
+Network: egress allowed by accepted policy (`tools/egress-posture.mjs`: no warnings).
 
-**Distinción que manda:** en ejecución *desatendida* (el hub) no se puede preguntar a nadie, así que el
-control es el confinamiento (árbol, worktree, presupuesto, auditoría); en ejecución *atendida*
-(OpenCode, Claude Code) sí se puede preguntar por lo arriesgado. Cambiar `approval_policy` de Codex o
-añadir reglas `ask` globales a OpenCode haría que las ejecuciones del hub se queden esperando una
-respuesta: por eso la política atendida va en la configuración de cada interfaz, no en la global de
-los agentes.
+**The distinction that rules:** in *unattended* execution (the hub) nobody can be
+asked, so the control is confinement (tree, worktree, budget, audit); in
+*attended* execution (OpenCode, Claude Code) risky things can be asked about.
+Changing Codex's `approval_policy` or adding global `ask` rules to OpenCode would
+make hub runs wait for an answer: that is why attended policy goes in each
+interface's configuration, not in the agents' global one.
 
-## Riesgos y revisión
+## Risks and review
 
-- `writeTrees` es una regla que el hub aplica por protocolo; el sistema operativo no la impone. Un
-  agente con permiso de escritura corre con tus derechos.
-- Si Anthropic cambiara el soporte de modelos no Claude en Claude Code, se reevalúa la regla 4.
-- Revisión de esta decisión: febrero de 2027.
-
+- `writeTrees` is a rule the hub applies by protocol; the operating system does not
+  enforce it. An agent with write permission runs with your rights.
+- If Anthropic changed its support for non-Claude models in Claude Code, rule 4 is
+  re-evaluated.
+- Review of this decision: February 2027.
