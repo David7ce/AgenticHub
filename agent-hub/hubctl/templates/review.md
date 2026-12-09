@@ -1,8 +1,8 @@
-Revisa, sin modificar ningún archivo: {{prompt}}
+Review, without modifying any file: {{prompt}}
 
-Criterio: {{acceptance}}
+Criterion: {{acceptance}}
 
-- Busca errores de corrección primero (casos límite, rutas, codificación, concurrencia), luego claridad.
-- Cada hallazgo con archivo:línea, escenario concreto que falla y la corrección propuesta.
-- Ordena por gravedad. Si algo no lo puedes confirmar, dilo.
-- No edites, no hagas commit.
+- Look for correctness errors first (edge cases, paths, encoding, concurrency), then clarity.
+- Give each finding with file:line, the concrete scenario that fails and the proposed fix.
+- Order by severity. If you cannot confirm something, say so.
+- Do not edit, do not commit.
