@@ -133,10 +133,19 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     return selection && selection.granularity !== 'all' ? periodRange(selection.granularity, selection.key) : null;
   }
 
+  /** Todo: desde el primer día con datos hasta hoy. */
+  function allSpan() {
+    const first = [...levels.day.keys()].sort()[0] ?? today();
+    return { from: first < today() ? first : today(), to: today() };
+  }
+
   function allSelection(iso) {
     let count = 0;
     for (const entry of levels.day.values()) count += entry.count;
-    return { iso, key: 'all', count, level: 0, label: say('all'), tip: say('all'), granularity: 'all' };
+    const { from, to } = allSpan();
+    const day = fmt({ month: 'short', day: 'numeric', year: 'numeric' });
+    const label = `${say('all')} · ${day.format(calDate(from))} – ${day.format(calDate(to))}`;
+    return { iso, key: 'all', count, level: 4, label, tip: label, granularity: 'all' };
   }
 
   /** Sale del modo Todo y vuelve a dibujar los recuadros sueltos. */
@@ -155,7 +164,8 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   // Week and month blocks are many cells: ring the outer edges of the block, not each cell.
   function paintBlock(el, on) {
     const box = el.dataset.shadow || '';
-    if (!on || el.dataset.mode === 'day') { el.style.boxShadow = box; return; }
+    // Todo es un bloque sólido: sin contorno (cortaría los huecos que rellena), lo resalta el resto atenuado.
+    if (!on || el.dataset.mode === 'day' || el.dataset.mode === 'all') { el.style.boxShadow = box; return; }
     const edges = (el.dataset.edges || '').split(' ').filter(Boolean).map((side) => EDGE[side]);
     el.style.boxShadow = [box, ...edges].filter(Boolean).join(', ');
   }
@@ -243,9 +253,9 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     weeksEl.classList.toggle('mode-week', granularity === 'week');
     weeksEl.classList.toggle('mode-month', granularity === 'month');
     weeksEl.classList.toggle('mode-all', allMode);
-    monthsEl.style.columnGap = allMode ? '0px' : granularity === 'month' ? '2px' : '3px';
+    monthsEl.style.columnGap = granularity === 'month' ? '2px' : '3px';
     const labels = part('weekdayLabels');
-    labels.classList.toggle('compact', granularity === 'week' || allMode);
+    labels.classList.toggle('compact', granularity === 'week');
     labels.classList.toggle('compact-month', granularity === 'month');
     const weekday = fmt({ weekday: 'short' });
     labels.replaceChildren(document.createElement('span'), ...Array.from({ length: 7 }, (_, i) => {
@@ -258,7 +268,9 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
 
     const dayOffset = (iso) => offset + Math.round((calDate(iso) - calDate(start)) / 86400000);
     const monthKeys = cells.map((iso) => iso && iso.slice(0, 7));
-    const keyOf = cells.map((iso) => (iso ? (allMode ? 'all' : period(iso, granularity).key) : null));
+    const span = allMode ? allSpan() : null;
+    const inAll = (iso) => Boolean(span && iso && iso >= span.from && iso <= span.to);
+    const keyOf = cells.map((iso) => (!iso ? null : inAll(iso) ? 'all' : period(iso, granularity).key));
     cells.forEach((iso, i) => {
       if (!iso) {
         const blank = document.createElement('span');
@@ -271,10 +283,12 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
       el.type = 'button';
       el.tabIndex = -1;
       el.className = 'day';
-      el.dataset.level = String(p.level);
-      el.dataset.key = allMode ? 'all' : p.key;
+      const solid = inAll(iso);
+      // Todo es un único bloque: un solo nivel (el más alto, como cualquier bloque único) y el mismo tono en todas sus celdas.
+      el.dataset.level = String(solid ? 4 : p.level);
+      el.dataset.key = solid ? 'all' : p.key;
       el.dataset.date = iso;
-      el.dataset.mode = allMode ? 'all' : granularity;
+      el.dataset.mode = solid ? 'all' : granularity;
       // Block limits: which sides of this cell border a different day, week or month.
       const edges = [];
       if (i % 7 === 0 || keyOf[i - 1] !== keyOf[i]) edges.push('top');
@@ -282,10 +296,15 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
       if (i < 7 || keyOf[i - 7] !== keyOf[i]) edges.push('left');
       if (keyOf[i + 7] !== keyOf[i]) edges.push('right');
       el.dataset.edges = edges.join(' ');
-      if (allMode) {
-        // Solo las esquinas del contorno exterior son redondas.
+      if (solid) {
+        // Solo las esquinas del contorno exterior son redondas, y los huecos entre celdas del bloque se rellenan.
         const has = (a, b) => (edges.includes(a) && edges.includes(b) ? '3px' : '0');
         el.style.borderRadius = [has('top', 'left'), has('top', 'right'), has('bottom', 'right'), has('bottom', 'left')].join(' ');
+        const right = keyOf[i + 7] === 'all';
+        const below = i % 7 < 6 && keyOf[i + 1] === 'all';
+        const shadows = [right && '3px 0 0 0 var(--heat-4)', below && '0 3px 0 0 var(--heat-4)',
+          right && below && '3px 3px 0 0 var(--heat-4)'].filter(Boolean);
+        if (shadows.length) el.dataset.shadow = shadows.join(', ');
       }
       el.setAttribute('aria-label', p.tip);
       el.addEventListener('click', () => {

@@ -33,16 +33,15 @@
 .cal .weeks.has-selection .day { opacity: .35; }
 .cal .weeks.has-selection .day.is-selected { opacity: 1; }
 /* Day mode: a ring on the cell. Week and month modes draw the block border in JS. */
-.cal .weeks:not(.mode-week):not(.mode-month) .day.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 2; }
+.cal .weeks:not(.mode-week):not(.mode-month):not(.mode-all) .day.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 2; }
 /* Week and Month merge each group into one solid block. */
 .cal .weeks.mode-week { row-gap: 0; }
 .cal .weeks.mode-month { gap: 2px; }
 .cal .weeks.mode-week .day, .cal .weeks.mode-month .day { outline: none; border-radius: 0; }
 .cal .weeks.mode-week .day:nth-child(7n + 1) { border-radius: 3px 3px 0 0; }
 .cal .weeks.mode-week .day:nth-child(7n) { border-radius: 0 0 3px 3px; }
-/* Todo: toda la rejilla es una sola forma; el contorno lo dibuja JS y las esquinas exteriores se redondean en línea. */
-.cal .weeks.mode-all { gap: 0; }
-.cal .weeks.mode-all .day { outline: none; }
+/* Todo: desde el primer día con datos hasta hoy, un solo bloque sólido; JS rellena los huecos, dibuja el contorno y redondea las esquinas exteriores. */
+.cal .weeks .day[data-mode="all"] { outline: none; }
 .cal .weeks .day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 2; }
 .cal .legend { display: flex; align-items: center; gap: 6px; margin: 14px 0 0 auto; font-size: 11px; color: var(--faint); }
 .cal .selection { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
