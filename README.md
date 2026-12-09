@@ -93,70 +93,46 @@ flowchart TD
 
 ## Core capabilities
 
-Status labels: **implemented** = code exists and is covered by the offline test
-suite; **manual** = exercised by hand on the author's machine, not in CI.
+**Implemented** means the code exists and the offline tests cover it. **Manual**
+means it was exercised by hand on the author's machine, not in CI. Detail lives in
+the linked references.
 
-**Agent orchestration and delegation.** `hub ask`, `hub fanout` (several agents in
-parallel) and `hub route` (the router picks an agent using cost, health and the
-audit log, with quota failover) run agents over ACP. The same operations are
-exposed as MCP tools so a chat client can delegate in natural language.
-Implemented. Automatic fallback to another model or agent is off unless the
-registry entry opts in, and each fallback still needs its own grant. Real agent
-runs are manual: CI uses a fake ACP agent.
-
-**Consent and permission management.** `agent-hub/consent.json` holds one grant
-per agent: `enabled`, `overseerAck`, expiry and `limits` (`maxPermission`,
-`writeTrees`, `maxBudgetUsd`, `maxDailyUsd`, `maxDailyTokens`,
-`maxContextTokens`). No grant, no run. Implemented. Limits are enforced by the hub
-protocol, not by the operating system.
-
-**Task queue and ownership.** `hubctl tasks` is a thin queue in one embedded
-SQLite file (`workspaces-panel/logs/hub.db`). Claiming a task is a single
-`BEGIN IMMEDIATE` transaction, so two workers never take the same row. It is not a
-workflow engine: there is no dependency graph. Implemented.
-
-**ACP adapters and MCP tools.** The hub drives agents as an ACP client over stdio
-and serves 15 MCP tools (`ask_agent`, `fanout`, `route`, `sessions`, `brief`,
-`search`, `status`, background-job tools and others). Implemented. See
-[Agent clients](#architecture-and-stack) for per-client status.
-
-**Git worktree integration.** `tasks run`, `run --worktree` and `fanout --worktree`
-give each writer its own detached checkout under `.git/agent-worktrees/`. A tree
-lock also rejects a second managed writer in the same checkout.
-Implemented. A worktree separates edits, not privileges (see below).
-
-**Optional isolated execution.** `tasks run --sandbox` runs each task in a fresh
-Docker Sandboxes (`sbx`) microVM: the worktree is mounted read-write and the Git
-directory read-only. Supported for `claude` and `opencode` only, on Windows only,
-and only after the one-time setup in [`agent-hub/tools/sbx/`](agent-hub/tools/sbx/README.md).
-Manual-tested (probe dated 2026-12-06); not exercised in CI.
-
-**Verification and review.** `hubctl verify` runs the repository's own tests
-(package script, pytest, .NET, Cargo or Go). `tasks accept` tests the worktree,
-fast-forwards the main branch and records the evidence; `tasks reject` requeues
-with the review appended and escalates up a model ladder after two failed tries.
-`hubctl lead` can run a Claude Code project lead that reviews but never accepts;
-the panel's configuration currently marks that lead as parked.
-
-**Audit logs and task evidence.** Every attempt appends a JSON line to
-`workspaces-panel/logs/runs.jsonl` (rotated at 10 MB, never deleted). Queued runs
-carry a `taskId`, and the full result is kept under `logs/tasks/<id>.json`.
-`hubctl search` indexes logs, notes and commit messages into a disposable SQLite
-full-text index. The log is a record, not tamper-proof storage.
-
-**Usage and cost tracking.** `hubctl report`, `spend` and `usage` read the audit
-log and the agents' local histories (OpenCode database, Claude cost records, Codex
-rollouts). `cli.mjs costs --write` keeps a local token ledger for the panel. Codex
-dollar figures appear only when a price is configured; none is invented. Costs
-from subscriptions are tokens or list-price estimates, not invoices.
-
-**Handoff, journal and roadmap.** `hubctl brief` starts a session (health, dirty
-repos, last runs, spend, open roadmap projects), `hubctl wrap` drafts the journal
-line, and `hubctl handoff <agent>` relays a tree to another agent when one runs
-out of quota. `ROADMAP.md`, `HANDOFF.md` and `JOURNAL.md` are the owner's private
-notes in `workspaces-panel/working/`; a public clone does not contain them.
-
-**Workspace inventory and dashboard.** See [Workspaces Panel](#workspaces-panel).
+- **Delegation.** `hub ask`, `fanout` (parallel) and `route` (picks an agent by
+  cost, health and the audit log, with quota failover) run agents over ACP; the
+  same operations are MCP tools for chat clients. Implemented. Fallback to another
+  model or agent is off unless the registry opts in. Real agent runs are manual; CI
+  uses a fake ACP agent.
+- **Consent.** `agent-hub/consent.json` holds one grant per agent: `enabled`,
+  `overseerAck`, expiry and `limits` (permission level, `writeTrees`, budget and
+  token caps). No grant, no run. Implemented; enforced by the hub, not the OS.
+- **Task queue.** `hubctl tasks` is a thin queue in one embedded SQLite file
+  (`workspaces-panel/logs/hub.db`); claims are atomic, so two workers never take
+  the same task. No dependency graph. Implemented.
+- **ACP and MCP.** The hub is an ACP client over stdio and serves 15 MCP tools
+  (`ask_agent`, `fanout`, `route`, `sessions`, `brief`, `search`, `status`, job
+  tools and more). Implemented. See [reference/mcp.md](agent-hub/docs/reference/mcp.md).
+- **Worktrees.** Each task, and each `--worktree` run, gets its own checkout under
+  `.git/agent-worktrees/`; a tree lock rejects a second managed writer. Implemented.
+  This separates edits, not privileges.
+- **Isolated execution (optional).** `tasks run --sandbox` runs a task in a Docker
+  Sandboxes microVM. `claude` and `opencode` only, Windows only, one-time setup in
+  [tools/sbx](agent-hub/tools/sbx/README.md). Manual (probe, 2026-12-06); not in CI.
+- **Verification and review.** `hubctl verify` runs the repo's own tests. Tasks end
+  in `review`; the owner runs `tasks accept` (tests, fast-forward, evidence) or
+  `tasks reject`, which escalates up a model ladder after two failed tries.
+  `hubctl lead` (a Claude Code reviewer that never accepts) is currently parked.
+- **Audit and evidence.** Every attempt, denied ones included, appends a line to
+  `workspaces-panel/logs/runs.jsonl`; queued runs keep their full result under
+  `logs/tasks/`. `hubctl search` indexes logs, notes and commits. Not tamper-proof.
+- **Usage and cost.** `hubctl report`, `spend` and `usage`, plus the panel's
+  `costs --write` ledger, read the audit log and agents' local histories. Figures
+  for subscriptions are tokens or list-price estimates, not invoices; Codex dollars
+  appear only when a price is configured.
+- **Handoff, journal, roadmap.** `hubctl brief` starts a session, `wrap` drafts the
+  journal line, `handoff <agent>` relays a tree when a quota runs out. The roadmap,
+  `HANDOFF.md` and `JOURNAL.md` are private notes in `workspaces-panel/working/`,
+  absent from a public clone.
+- **Inventory and dashboard.** See [Workspaces Panel](#workspaces-panel).
 
 ## Architecture and stack
 
