@@ -26,11 +26,18 @@ function writeStored(key, value) { try { localStorage.setItem(key, value); } cat
 // can be blocked, and every part of the page (calendar included) asks shellLang().
 let chosenLang = null;
 
-/** The current language: this page's choice, else the stored one, else Spanish. */
+/** The current language: this page's choice, else the stored one, else the browser's (Spanish or English; Spanish if unknown). */
+function browserLang() {
+  try {
+    const tag = String(navigator.language || '').toLowerCase();
+    return tag && !tag.startsWith('es') ? 'en' : 'es';
+  } catch { return 'es'; }
+}
+
 function shellLang() {
   if (chosenLang) return chosenLang;
   const saved = readStored('lang');
-  return saved === 'en' || saved === 'es' ? saved : 'es';
+  return saved === 'en' || saved === 'es' ? saved : browserLang();
 }
 
 function rememberLang(lang) {

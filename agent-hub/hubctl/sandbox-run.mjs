@@ -56,7 +56,7 @@ export function gitDirOf(tree, read = readFileSync) {
   const text = read(join(tree, '.git'), 'utf8');
   const match = /^gitdir:\s*(.+?)\s*$/m.exec(text);
   if (!match) throw new Error(`${tree} is not a linked worktree (no gitdir line in .git)`);
-  return isAbsolute(match[1]) ? match[1] : resolve(tree, match[1]);
+  return isAbsolute(match[1]) || /^[A-Za-z]:[\\/]/.test(match[1]) ? match[1] : resolve(tree, match[1]);
 }
 
 /** The default model of an agent in models.json (tier "default", enabled), or null. */

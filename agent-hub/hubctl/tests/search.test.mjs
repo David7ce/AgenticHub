@@ -5,7 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { openIndex, indexRuns, indexNotes, reindex, search, splitSections, toMatch } from "../search.mjs";
+import { fts5Available, openIndex, indexRuns, indexNotes, reindex, search, splitSections, toMatch } from "../search.mjs";
+
+const dbTest = (name, fn) => test(name, { skip: !fts5Available() && "SQLite without FTS5" }, fn);
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "search-"));
@@ -38,7 +40,7 @@ test("splitSections splits on level-2 headings", () => {
   assert.deepEqual(s.map((x) => x.heading), ["", "A", "B"]);
 });
 
-test("search finds runs, notes and git, diacritic-insensitive, and filters", () => {
+dbTest("search finds runs, notes and git, diacritic-insensitive, and filters", () => {
   const { root, dirs } = fixture();
   const db = openIndex(join(root, "logs", "index.db"));
   reindex(db, dirs);
@@ -54,7 +56,7 @@ test("search finds runs, notes and git, diacritic-insensitive, and filters", () 
   db.close();
 });
 
-test("reindexing is idempotent and picks up appended runs", () => {
+dbTest("reindexing is idempotent and picks up appended runs", () => {
   const { root, dirs } = fixture();
   const db = openIndex(join(root, "logs", "index.db"));
   reindex(db, dirs);
@@ -87,7 +89,7 @@ function rewrite(file, text) {
 }
 const runLine = (output) => JSON.stringify({ time: "2026-11-15T00:00:00Z", agent: "a", status: "ok", output }) + "\n";
 
-test("rotation preserves old hits once and indexes a larger replacement from its first line", (t) => {
+dbTest("rotation preserves old hits once and indexes a larger replacement from its first line", (t) => {
   const { logs, db } = indexFixture(t);
   const live = join(logs, "runs.jsonl");
   writeFileSync(live, runLine("oldmarker"));
@@ -99,7 +101,7 @@ test("rotation preserves old hits once and indexes a larger replacement from its
   assert.equal(indexRuns(db, logs), 0);
 });
 
-test("same-size and shorter rewrites replace stale indexed rows", (t) => {
+dbTest("same-size and shorter rewrites replace stale indexed rows", (t) => {
   const { logs, db } = indexFixture(t);
   const live = join(logs, "runs.jsonl");
   writeFileSync(live, runLine("oldmarker"));
@@ -114,7 +116,7 @@ test("same-size and shorter rewrites replace stale indexed rows", (t) => {
   assert.equal(search(db, "short").length, 1);
 });
 
-test("a partial final record is indexed once when completed", (t) => {
+dbTest("a partial final record is indexed once when completed", (t) => {
   const { logs, db } = indexFixture(t);
   const live = join(logs, "runs.jsonl");
   const line = runLine("multibyte café completion");
@@ -127,7 +129,7 @@ test("a partial final record is indexed once when completed", (t) => {
   assert.equal(search(db, "cafe").length, 1);
 });
 
-test("deleted run sources disappear without changing records from other files", (t) => {
+dbTest("deleted run sources disappear without changing records from other files", (t) => {
   const { logs, db } = indexFixture(t);
   const archive = join(logs, "runs-archive.jsonl");
   writeFileSync(archive, runLine("archivemarker"));
@@ -142,7 +144,7 @@ test("deleted run sources disappear without changing records from other files", 
   assert.equal(search(db, "livemarker").length, 0);
 });
 
-test("deleted and renamed notes are reconciled without touching git history", (t) => {
+dbTest("deleted and renamed notes are reconciled without touching git history", (t) => {
   const { working, db } = indexFixture(t);
   const handoff = join(working, "HANDOFF.md");
   writeFileSync(handoff, "## State\nremovedmarker\n");
@@ -159,14 +161,14 @@ test("deleted and renamed notes are reconciled without touching git history", (t
   assert.equal(search(db, "gitmarker").length, 1);
 });
 
-test("the roadmap is searchable as a note", (t) => {
+dbTest("the roadmap is searchable as a note", (t) => {
   const { working, db } = indexFixture(t);
   writeFileSync(join(working, "ROADMAP.md"), "# R\n\n## Uno\n\n### Proyecto\n\nroadmapmarker\n");
   indexNotes(db, working);
   assert.equal(search(db, "roadmapmarker", { source: "notes" }).length, 1);
 });
 
-test("note filenames containing SQL wildcard characters do not erase neighboring files", (t) => {
+dbTest("note filenames containing SQL wildcard characters do not erase neighboring files", (t) => {
   const { working, db } = indexFixture(t);
   const first = join(working, "history", "a_.md");
   writeFileSync(first, "## First\nfirstmarker\n");
@@ -179,7 +181,7 @@ test("note filenames containing SQL wildcard characters do not erase neighboring
   assert.equal(search(db, "secondmarker").length, 1);
 });
 
-test("an interrupted refresh rolls back rows and offsets so retry loses no records", (t) => {
+dbTest("an interrupted refresh rolls back rows and offsets so retry loses no records", (t) => {
   const { logs, db } = indexFixture(t);
   const live = join(logs, "runs.jsonl");
   writeFileSync(live, runLine("oldmarker"));
@@ -196,7 +198,7 @@ test("an interrupted refresh rolls back rows and offsets so retry loses no recor
   assert.equal(search(db, "newmarker").length, 1);
 });
 
-test("legacy caches rebuild once without modifying source logs", async (t) => {
+dbTest("legacy caches rebuild once without modifying source logs", async (t) => {
   const { DatabaseSync } = await import("node:sqlite");
   const root = mkdtempSync(join(tmpdir(), "search-upgrade-"));
   const logs = join(root, "logs"), working = join(root, "working");
@@ -228,7 +230,7 @@ test("legacy caches rebuild once without modifying source logs", async (t) => {
   assert.equal(search(db, "originalmarker").length, 1);
 });
 
-test("invalid JSON and non-record values do not prevent later run records from being indexed", (t) => {
+dbTest("invalid JSON and non-record values do not prevent later run records from being indexed", (t) => {
   const { logs, db } = indexFixture(t);
   writeFileSync(join(logs, "runs.jsonl"), 'not json\nnull\n[]\n42\nfalse\n' + runLine("validmarker"));
   assert.equal(indexRuns(db, logs), 1);

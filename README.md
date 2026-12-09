@@ -13,7 +13,7 @@ project state lives in each project repository, and scripts live in a toolbox.
 
 Point your coding agents at one folder and keep the whole workspace in view. Day to day it looks like this:
 
-1. **Open a terminal** in your workspace folder (`D:\Workspaces` on the author's Windows machine; any folder works) or in any project repo and start Claude Code, OpenCode or Codex.
+1. **Open a terminal** in your workspace folder (for example `~/Workspaces`, or `D:\Workspaces` on the author's Windows machine) or in any project repo and start Claude Code, OpenCode or Codex.
 2. **Describe what you want.** The agent reads [`AGENTS.md`](AGENTS.md), puts the result in the right repo and, if it needs another agent, delegates through the hub's consent gate (everything is logged).
 3. **Refresh the panel** with `node workspaces-panel/tool/cli.mjs refresh` (a scheduled task does it hourly) and open `workspaces-panel/index.html`: AI usage, repositories and roadmap at a glance, with tabs for your commit calendar and the state of every repository, the roadmap and the team's task queue, all offline.
 
@@ -33,14 +33,14 @@ Deliberately small and CLI-first. Nothing here needs a server, a database or a b
 | Source code tracker | Git (GitHub) |
 | AI agents | OpenCode (mostly with the latest DeepSeek model) and Claude Code; Codex as an optional third client |
 | Agent protocols | ACP between agents, MCP for tools, one consent gate and an audit log (`agent-hub/`) |
-| Window CLI | herdr |
+| Window CLI | [herdr](https://herdr.dev) (terminal multiplexer that shows which agent is working, waiting or idle) |
 | Virtual machine / container | Docker (Docker Sandboxes, `sbx`, for isolated agent runs) |
 | Runtime and shell | Node.js 22.13+; on the author's machine PowerShell 7 and Git Bash on Windows 11, with WSL2 as a complement (see [Platform](#platform)) |
 | Parallel work | Git worktrees, managed with Worktrunk (`git-wt`) and by the hub's task queue |
 | Philosophy | YAGNI + KISS |
 | Architecture | `ai-usage`, `repositories`, `roadmap`, `team` (agent queue), `journal` and `handoff`: one generated page per concern, one Markdown file per note, no duplicated state |
 
-The wider stack (inference, multimedia, context and cache) is drawn in
+This table is the single written source of the stack; the wider picture (inference, multimedia, context and cache) is drawn in
 [`workspaces-panel/README.md`](workspaces-panel/README.md#ai-stack).
 
 ## Layout
@@ -109,8 +109,8 @@ Windows-only assumptions where it can, but the claim is only as good as what has
 | Platform | Status |
 |---|---|
 | Windows 11 | Everything: hub, panel, scheduled refresh (`workspaces-panel/tool/schedule/`, Task Scheduler) |
-| Linux | Panel tests pass (checked on Ubuntu with Node 22.14). Hub tests: most pass; the `hubctl` full-text search needs SQLite built with FTS5, which the official Node 22 Linux build lacks, and one test uses a Windows path fixture |
-| macOS | Not tested yet. CI runs the panel tests there, so a failure will show up in the badge |
+| Linux | Panel tests pass (checked on Ubuntu with Node 22.14). Hub tests: run in CI; the `hubctl` full-text search needs SQLite built with FTS5, which the official Node 22 Linux build lacks, so its tests are skipped there and the command says so |
+| macOS | Not run by hand. CI runs the panel and hub tests there on every push |
 
 Requirements: Node.js **22.13 or newer** (`node:sqlite` is unflagged from there) and Git. The
 hub also needs the agent executables you want to delegate to (Claude Code, OpenCode, Codex),
@@ -130,7 +130,7 @@ current, and when to stop and ask.
 - [`agent-hub/`](agent-hub/) — a working swarm: one prompt fanned out to Claude
   Code, OpenCode and Codex over ACP, with routing, quota failover, a consent
   gate with enforced limits, an MCP server and an audit log.
-- `workspaces-panel/` — a live inventory of every repository under `D:\Workspaces`,
+- `workspaces-panel/` — a live inventory of every repository under your workspace root,
   regenerated from the filesystem rather than hand-maintained.
 - Toolbox examples (a separate repo): desktop setup,
   RGB/cooler troubleshooting, OMR and other machine-level work; their

@@ -1,6 +1,6 @@
 # Workspace panel
 
-Inventory of every git repository under the workspace root (`D:\Workspaces` by
+Inventory of every git repository under the workspace root (two folders above `workspaces-panel/` by
 default), plus the owner's working notes. Part of the public AgenticHub repo;
 the notes in `working/` are a separate nested repo with a private remote, ignored
 here, and the per-machine config in `local/` is ignored too.
@@ -113,7 +113,7 @@ than a day, or a week while work is open, plus clean agent worktrees; evidence,
 the audit log and tasks with a worktree stay) and `--no-tidy` skips that. An
 optional hourly task runs `refresh` too: see [tool/schedule/](tool/schedule/README.md).
 Inicio, [index.html](index.html), opens the panel straight from disk
-(`file:///D:/Workspaces/AgenticHub/workspaces-panel/index.html`); its Roadmap tab
+(`file:///<your path>/AgenticHub/workspaces-panel/index.html`); its Roadmap tab
 opens the generated `dist/roadmap.html`, rebuilt from `working/ROADMAP.md`. The
 raw Markdown and its VS Code folder stay one click away.
 

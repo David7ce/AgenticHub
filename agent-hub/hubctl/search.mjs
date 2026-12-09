@@ -37,7 +37,23 @@ function transaction(db, work) {
   }
 }
 
+/** Whether this Node's bundled SQLite has FTS5 (the official Linux builds of Node 22 do not). */
+export function fts5Available() {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("create virtual table t using fts5(x)");
+    return true;
+  } catch {
+    return false;
+  } finally {
+    db.close();
+  }
+}
+
 export function openIndex(path) {
+  if (!fts5Available()) {
+    throw new Error("hubctl search needs a Node whose SQLite includes FTS5 (the Windows and macOS builds do; some Linux builds do not). Use another Node build or skip search.");
+  }
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   try {

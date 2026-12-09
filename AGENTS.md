@@ -13,7 +13,7 @@ launcher files agents and editors read from here (`AGENTS.md`, `CLAUDE.md`,
 
 - [`agent-hub/`](agent-hub/) — the local swarm: ACP dispatcher, consent gate, MCP
   server, `hubctl` control room, conversation manager, routing and audit log.
-- [`workspaces-panel/`](workspaces-panel/) — the inventory of repositories under `D:\Workspaces`
+- [`workspaces-panel/`](workspaces-panel/) — the inventory of repositories under the workspace root
   (generated pages: commit calendar + repo table, AI usage and a glance) and the
   owner's working notes, which stay Markdown.
 

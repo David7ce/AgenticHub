@@ -18,8 +18,8 @@ import { SHARED_ASSETS, readShared, sharedAssets, sharedTags, writeSharedAssets 
 
 const shellSource = readFileSync(new URL('../pages/shared/shell.js', import.meta.url), 'utf8');
 
-function loadShell(localStorage) {
-  const context = { localStorage };
+function loadShell(localStorage, navigator) {
+  const context = navigator ? { localStorage, navigator } : { localStorage };
   vm.runInNewContext(`${shellSource}\nthis.SHELL_COPY = SHELL_COPY;`, context);
   return context;
 }
@@ -33,6 +33,14 @@ test('shell_defaults_to_spanish_and_reads_stored_language', () => {
   assert.equal(loadShell({ getItem: () => null, setItem: () => {} }).shellLang(), 'es');
   assert.equal(loadShell({ getItem: (k) => (k === 'lang' ? 'en' : null), setItem: () => {} }).shellLang(), 'en');
   assert.equal(loadShell({ getItem: () => 'fr', setItem: () => {} }).shellLang(), 'es');
+});
+
+test('shell_follows_the_browser_language_when_nothing_is_stored', () => {
+  const empty = { getItem: () => null, setItem: () => {} };
+  assert.equal(loadShell(empty, { language: 'en-GB' }).shellLang(), 'en');
+  assert.equal(loadShell(empty, { language: 'de' }).shellLang(), 'en');
+  assert.equal(loadShell(empty, { language: 'es-ES' }).shellLang(), 'es');
+  assert.equal(loadShell({ getItem: () => 'es', setItem: () => {} }, { language: 'en-US' }).shellLang(), 'es');
 });
 
 test('shell_survives_throwing_storage', () => {
