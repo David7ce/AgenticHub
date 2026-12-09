@@ -91,6 +91,7 @@ another session's pending work into a commit without naming it.
   `dist/roadmap.html` and `dist/team.html` link the shared palette and scripts under `dist/shared/`.
   The Roadmap tab is generated from `working/ROADMAP.md`: the Markdown stays the
   only editable copy that agents read, and the page is rebuilt by `refresh`.
+- **"sync-all":** run `pwsh workspaces-panel/tool/sync-all.ps1` (`-DryRun` shows the plan): pulls every clone, refreshes stars, regenerates the panel (Repos, AI usage, Roadmap, Team) and prints the hub brief. Then the agent checks `ROADMAP.md`, `HANDOFF.md` and `JOURNAL.md` against it (hashes, dates, finished items, stale paths), fixes them and commits and pushes the private notes repo. Not the same as `update-all`, which updates system packages.
 - `workspaces-panel/logs/` is local and never versioned (except its README). `workspaces-panel/logs/runs.jsonl` is the
   append-only audit log; run evidence goes there named by task and date, and the
   final evidence goes to the project repo.
