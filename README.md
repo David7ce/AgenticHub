@@ -21,6 +21,28 @@ Point your coding agents at one folder and keep the whole workspace in view. Day
 
 *The home page, shown here with a made-up demo workspace (six sample repos, invented usage and roadmap); yours is generated from your own folders.*
 
+## Stack
+
+Deliberately small and CLI-first. Nothing here needs a server, a database or a build step beyond Node.js.
+
+| Layer | Choice |
+|---|---|
+| Files | Markdown (notes, roadmap, handoff, journal, prompts); JSON for state and config |
+| Dashboard | Web: plain HTML, CSS and JavaScript, generated and opened offline |
+| IDE (Integrated Development Environment) | VS Code |
+| Source code tracker | Git (GitHub) |
+| AI agents | OpenCode (mostly with the latest DeepSeek model) and Claude Code; Codex as an optional third client |
+| Agent protocols | ACP between agents, MCP for tools, one consent gate and an audit log (`agent-hub/`) |
+| Window CLI | herdr |
+| Virtual machine / container | Docker (Docker Sandboxes, `sbx`, for isolated agent runs) |
+| Runtime and shell | Node.js, PowerShell 7 and Git Bash on Windows 11 (WSL2 as a complement) |
+| Parallel work | Git worktrees, managed with Worktrunk (`git-wt`) and by the hub's task queue |
+| Philosophy | YAGNI + KISS |
+| Architecture | `ai-usage`, `repositories`, `roadmap`, `team` (agent queue), `journal` and `handoff`: one generated page per concern, one Markdown file per note, no duplicated state |
+
+The wider stack (inference, multimedia, context and cache) is drawn in
+[`workspaces-panel/README.md`](workspaces-panel/README.md#ai-stack).
+
 ## Layout
 
 | Path                                 | What it is                                                                                                                          |
