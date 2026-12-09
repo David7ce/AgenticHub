@@ -127,6 +127,8 @@ node workspaces-panel/tool/cli.mjs build     # then open workspaces-panel/dist/i
   expiry (the examples expire on `2027-06-30`) and `limits`, especially `writeTrees`.
   Never commit these files.
 - Install and sign in to your agent client first; the hub does not do it.
+- If you use OpenCode, copy `opencode.example.json` to `opencode.json` (machine-specific
+  MCP servers; git-ignored).
 - The `ask` command makes a real model call and spends that provider's allowance.
 - Verify the checkout offline, with no model calls: `cd agent-hub && npm test`.
 - Then queue a first task, review and accept it:

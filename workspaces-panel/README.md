@@ -43,9 +43,9 @@ block-beta
 and MCP, then to a local or cloud model, and returns a result (code, text, image
 or video).
 
-## Install and use AgentHub
+## Install and use AgenticHub
 
-AgentHub is the local orchestration layer in [`../agent-hub/`](../agent-hub/).
+AgenticHub is the local orchestration layer in [`../agent-hub/`](../agent-hub/).
 It needs Node.js 22+, Git and whichever agent executables you will call (Claude
 Code, OpenCode, Codex). Their sign-in is yours; the hub stores no credentials.
 
