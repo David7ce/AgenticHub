@@ -159,7 +159,7 @@ Agent clients are not equally supported:
 |---|---|
 | OpenCode | Primary worker. Native ACP (`opencode acp`); the only client with a verified read-only profile; most audited runs. Also usable as a chat surface and in sandboxes. |
 | Claude Code | Through the pinned `@agentclientprotocol/claude-agent-acp` adapter (fetched by `npx` on first run). Credentials must be in the same environment as the hub, which in practice means Windows. Usable as a chat surface and in sandboxes. |
-| Codex | Through the pinned `@agentclientprotocol/codex-acp` adapter. Configured, probed and used for some real runs, but with fewer successful runs than the others; not tested in sandboxes. Treat as optional. |
+| Codex | Through the pinned `@agentclientprotocol/codex-acp` adapter. Configured and probed, and used by the author on Windows (manual testing). The least exercised of the three; not covered by the sandbox probe. Treat as optional. |
 | Hermes | In the registry and consent examples, disabled by default and experimental. |
 
 The author's own tool choices are listed under [Reference setup](#reference-setup).
@@ -170,8 +170,9 @@ A fresh clone does not work out of the box: the hub needs per-machine grants and
 agent executables that only you can provide. Commands run from the repository
 root.
 
-1. **Prerequisites.** Node.js 22.13+, Git, and at least one agent client installed
-   and signed in.
+1. **Prerequisites.** Node.js 22.13+ and Git. Install and sign in to at least one
+   agent client (Claude Code, OpenCode or Codex) first. The hub neither installs nor signs in
+   agents; `doctor` and `ask` only use what is already set up.
 
 2. **Check the repository.** Offline, no model calls:
 
@@ -274,60 +275,49 @@ AgenticHub reduces and records what agents do. It is not a sandbox, and it does 
 claim to contain a hostile or compromised agent.
 
 **Public code, private data.** This repository holds code and documentation only.
-Machine-specific and personal files are git-ignored:
+These are git-ignored and stay on your machine: the roadmap, handoff and journal
+(`workspaces-panel/working/`, a separate nested repo with a private remote); the
+audit log, task queue, token ledger and task evidence (`workspaces-panel/logs/`);
+accounts and paths (`workspaces-panel/local/`); consent grants and agent
+executables (`agent-hub/consent.json`, `agent-hub/acp/agents.json`); `opencode.json`;
+and the generated panel (`workspaces-panel/dist/`). A pre-commit hook and CI scan
+tracked files for credential shapes (`agent-hub/tools/secret-scan.mjs`); that scan
+and runtime redaction cover known token shapes, not every secret. Logs, task
+results and generated pages can contain paths and repository state: treat them as
+sensitive.
 
-| Private | Where |
-|---|---|
-| Roadmap, handoff, journal | `workspaces-panel/working/`, a separate nested repo with a private remote |
-| Audit log, task queue, token ledger, task evidence | `workspaces-panel/logs/` |
-| Accounts, paths, overrides | `workspaces-panel/local/` |
-| Consent grants and agent executables | `agent-hub/consent.json`, `agent-hub/acp/agents.json` |
-| Machine-specific MCP servers | `opencode.json` |
-| Generated panel | `workspaces-panel/dist/`, `workspaces-panel/index.html` |
-
-A pre-commit hook and CI scan tracked files for credential shapes
-(`agent-hub/tools/secret-scan.mjs`). That scan and runtime redaction cover known
-token shapes, not every possible secret. The logs, task results and generated pages
-can contain file paths, prompts' effects and repository state, so treat them as
-sensitive and do not publish them.
-
-**Consent and audit.** The gate checks the exact request (agent, permission level,
-tree, budget) before an agent starts, and records denied attempts too. The grant is
-a file the owner edits; an agent must never widen its own grant.
-
-**Agent permissions.** Live tests showed agents can write without sending an ACP
-permission request, even in `allow-reads`. The hub therefore refuses restricted
-(`deny`, `allow-reads`) dispatches for Claude and Codex, and `doctor` warns about
-it. Only OpenCode has a verified read-only profile, which removes its mutating
-tools; that is not an OS sandbox and does not protect confidentiality. `ask` and
-`allow-all` are write-capable within the grant.
+**Consent and permissions.** The gate checks the exact request (agent, permission
+level, tree, budget) before an agent starts and records denied attempts too. The
+grant is a file the owner edits; an agent must never widen its own grant. Live tests
+showed agents can write without sending an ACP permission request, even in
+`allow-reads`, so the hub refuses restricted (`deny`, `allow-reads`) dispatches for
+Claude and Codex and `doctor` warns about it. Only OpenCode has a verified
+read-only profile (it removes its mutating tools); `ask` and `allow-all` are
+write-capable within the grant.
 
 **What each boundary is and is not:**
 
-- Preventing writes is not preventing reads. An agent that cannot write can still
-  read credentials, other repositories and other tools' memory stores.
-- A Git worktree separates edits between agents. It is not an OS security boundary:
-  an agent in a worktree runs with your user rights and can reach anything you can.
-- `writeTrees` and the tree lock are enforced by the hub's protocol handling.
-  Agents started outside the hub are not subject to them.
+- Preventing writes is not preventing reads: an agent that cannot write can still
+  read credentials and other repositories.
+- A Git worktree separates edits, not privileges. It is not an OS security
+  boundary; the agent runs with your user rights.
+- `writeTrees` and the tree lock are enforced by the hub's protocol handling, not
+  the OS, and do not apply to agents started outside the hub.
 - A Docker Sandboxes microVM has its own kernel and sees only the mounted folders
-  (probe, 2026-12-06: isolation, network and stop checks passed with a shell agent,
-  Claude Code and OpenCode). It is optional, Windows-only, and sign-ins live in its
-  templates. It does not make the mounted data confidential from the agent inside.
-- Network allowlists do not guarantee against exfiltration: an allowed model
-  provider or package host can carry data out. The policy used by the author
-  accepts network egress for routine work (`hubctl doctor` reports the posture).
-  Untrusted work needs a container or VM with a deliberately narrow network.
-- Cancellation is a request. If the agent does not acknowledge it
-  (`cancelAck: false`), treat its tree as still changing.
+  (probe, 2026-12-06). It is optional and Windows-only, and it does not make the
+  mounted data confidential from the agent inside.
+- Network allowlists do not stop exfiltration through an allowed model provider or
+  package host. The author's policy accepts network egress for routine work
+  (`hubctl doctor` reports the posture); untrusted work needs a container or VM
+  with a deliberately narrow network.
+- Cancellation is a request: with `cancelAck: false`, treat the tree as still
+  changing.
 
 **Credentials.** The hub stores no provider credentials; each agent uses its own
 sign-in. Do not copy tokens into sandboxes or prompts. `.env*` reads are denied in
-the Claude Code and OpenCode configurations used by the author, and a session that
-could read secrets should use zero-retention models.
+the author's Claude Code and OpenCode configurations.
 
-Details and test evidence:
-[agent contract](agent-hub/docs/reference/agent-contract.md),
+Evidence: [agent contract](agent-hub/docs/reference/agent-contract.md),
 [read-only isolation](agent-hub/docs/read-only-isolation.md),
 [Docker Sandboxes probe](agent-hub/docs/benchmarks/sbx-probe-2026-12-06.md).
 
