@@ -9,6 +9,18 @@ every repository in the workspace, AI usage and the roadmap. It is not a general
 notes vault: domain documentation lives in the author's external knowledge vault,
 project state lives in each project repository, and scripts live in a toolbox.
 
+## Welcome
+
+Point your coding agents at one folder and keep the whole workspace in view. Day to day it looks like this:
+
+1. **Open a terminal** in `D:\Workspaces` (or any project repo) and start Claude Code, OpenCode or Codex.
+2. **Describe what you want.** The agent reads [`AGENTS.md`](AGENTS.md), puts the result in the right repo and, if it needs another agent, delegates through the hub's consent gate (everything is logged).
+3. **Refresh the panel** with `node workspaces-panel/tool/cli.mjs refresh` (a scheduled task does it hourly) and open `workspaces-panel/dist/index.html`: your commit calendar, every repository with its state, AI usage, the roadmap and the team's task queue, all offline.
+
+![The Workspaces Panel: commit calendar and one table with the state of every repository](workspaces-panel/assets/panel-demo.png)
+
+*The Repositories tab, shown here with a made-up demo workspace (six sample repos); yours is generated from your own folders. Use the Uso de IA, Roadmap and Equipo tabs for spend, open work and the agent queue.*
+
 ## Layout
 
 | Path                                 | What it is                                                                                                                          |
