@@ -14,11 +14,12 @@ it, every attempt is logged, and the project runs no server or cloud service.
 - [`workspaces-panel/`](workspaces-panel/): the dashboard. Generated static HTML
   pages with the inventory of every repository under your workspace root.
 
-![AgenticHub in its environment: Git, VS Code and Herdr on the left; the hub with its consent gate, audit log and task queue in the middle; Claude Code, OpenCode and Codex on the right, linked by MCP and ACP; Node.js, the dashboard and Docker Sandboxes below; Windows, macOS and Linux at the bottom.](assets/agentichub-environment.svg)
+![AgenticHub in its environment: Git, VS Code (hosting the Claude Code extension and Copilot Chat) and Herdr on the left; the hub with its consent gate, audit log and task queue in the middle; Claude Code, OpenCode and Codex on the right, linked by MCP and ACP; Node.js, the dashboard and Docker Sandboxes below; a band of shells, command-line tools and the Playwright MCP server; Windows, macOS and Linux; and the KISS and YAGNI principles at the bottom.](assets/agentichub-environment.svg)
 
-*Logos belong to their owners and only identify the tools; Herdr, the hub and the
-dashboard have no public logo, so they use generic glyphs. Tags show what is
-required, optional, the author's own setup, or supported on a best-effort basis.*
+*Logos belong to their owners and only identify the tools; the hub, the dashboard,
+Playwright MCP and the search tools have no logo of their own, so they use generic
+glyphs. Tags show what is required, optional, the author's own setup, or supported
+on a best-effort basis.*
 
 ## Why AgenticHub?
 
@@ -31,51 +32,17 @@ not shared between clients, so state lives in plain files) and **visibility** (o
 page of what needs attention and what the agents cost). It does not make agents
 safe by itself: see [Security](#security-and-privacy).
 
+**Design principles: KISS and YAGNI.** Keep it simple and build nothing before it is
+needed. In practice: no npm dependencies, state in plain Markdown and JSON, one SQLite
+file for the queue, and a dashboard that opens from disk with no server.
+
 ## How it works
 
 Not every operation takes every path: direct calls (`hub ask`, MCP tools) go to the
 consent gate, while the task queue adds a worktree, an optional sandbox and a human
 review step.
 
-```mermaid
-flowchart TB
-    Dev(["Developer<br/>terminal or IDE"])
-    Chat["Chat client<br/>OpenCode, Claude Code"]
-    CLI["hub / hubctl CLI"]
-    MCP["MCP server"]
-    Route["Routing + failover<br/>(optional)"]
-    Queue[("Task queue<br/>embedded SQLite")]
-    WT["Git worktree<br/>per task"]
-    Gate{{"Consent gate<br/>consent.json"}}
-    ACP["ACP adapter"]
-    SBX["Docker Sandboxes<br/>microVM (optional)"]
-    Agent["Agent<br/>Claude Code, OpenCode, Codex"]
-    Audit[("Audit log<br/>runs.jsonl")]
-    Review["review + verify<br/>repo's own tests, diff"]
-    Human{"Owner accepts<br/>or rejects"}
-    Done(["done"])
-
-    Dev --> CLI
-    Dev --> Chat --> MCP
-    CLI -->|"ask / fanout / route"| Route
-    MCP --> Route
-    Route --> Gate
-    CLI -->|"tasks add / run"| Queue --> WT --> Gate
-    Gate ==>|allowed| ACP --> Agent
-    WT -.->|"--sandbox"| SBX -.-> Agent
-    Gate -.->|"every attempt,<br/>denied too"| Audit
-    Agent --> Review --> Human
-    Human ==>|"accept + evidence"| Done
-
-    classDef gate fill:#fde68a,stroke:#b45309,color:#111
-    classDef store fill:#dbeafe,stroke:#1d4ed8,color:#111
-    classDef opt stroke-dasharray: 5 3
-    classDef human fill:#dcfce7,stroke:#15803d,color:#111
-    class Gate gate
-    class Queue,Audit store
-    class SBX,Route opt
-    class Human,Done human
-```
+![How AgenticHub works: you reach the hub through a chat client over MCP or the hubctl CLI; direct calls pass optional routing, queued tasks pass the task queue and a git worktree; both pass the consent gate, which logs every attempt, before the hub starts an agent over ACP; the result goes to review and verification and only the owner accepts it. Docker Sandboxes can run the agent in a microVM instead.](assets/agentichub-how-it-works.svg)
 
 - Direct calls check the exact request against `consent.json` before any agent
   starts; writing runs also claim a lock on the working tree.
@@ -86,6 +53,21 @@ flowchart TB
   grant is checked the same way and an audit line is still written.
 - Agents started outside the hub (typing `claude` in a terminal) bypass the gate and
   the tree lock.
+
+### How ACP reaches each agent
+
+The hub is the ACP client. Every agent runs as its own subprocess over stdio, one
+session each. ACP does not coordinate several agents, so routing, fan-out and failover
+are the hub's own work, and agents never talk to each other directly. The launch
+command of each agent is an entry in `agent-hub/acp/agents.json`, and ACP v1 is pinned.
+
+| Agent | Launched as | What that means |
+|---|---|---|
+| OpenCode | `opencode acp` | Native ACP server, no adapter. |
+| Claude Code | `@agentclientprotocol/claude-agent-acp` (via `npx`) | Claude Code is not an ACP server, so the adapter wraps the Claude Agent SDK. Needs your Claude sign-in on the machine that runs the hub. |
+| Codex | `@agentclientprotocol/codex-acp` (via `npx`) | Adapter that starts the Codex App Server and reuses your ChatGPT sign-in. |
+
+Details: [ACP transport reference](agent-hub/docs/reference/acp.md).
 
 ## Capabilities
 
@@ -110,6 +92,21 @@ embedded SQLite; there are no npm dependencies.
   OpenCode or Codex) that you install and sign in to yourself. The hub stores no
   credentials.
 - **Optional:** the dashboard, VS Code, Docker Sandboxes (Windows only), Herdr, Worktrunk.
+- **Models (optional):** plans or API keys through your agent clients, OpenRouter, and
+  local models with llama.cpp, only worth it on a powerful GPU with plenty of RAM.
+  See [Models](agent-hub/docs/capabilities.md#models-all-optional).
+- **Design (optional):** Penpot with its MCP server, as the open Figma alternative for
+  working with agents. See [Design](agent-hub/docs/capabilities.md#design-optional).
+- **Core MCP servers (OpenCode):** `hubctl doctor` fails when OpenCode does not list
+  both `agent-hub` (this hub) and `playwright`. They are declared in your own
+  `opencode.json`, which is git-ignored. Claude Code and other MCP clients can register
+  the same stdio hub server.
+- **Author's command-line tools (none required):** a shell (PowerShell 7 or Git Bash
+  on Windows, zsh or bash on macOS and Linux), GitHub CLI (`gh`), pnpm, `rg`, `jq`,
+  `fd`, `fzf`, `just`, `uv`, `curl` and FFmpeg. Nothing in the hub depends on them.
+- **In VS Code:** the Claude Code extension and GitHub Copilot Chat run as chat agents
+  beside the hub. Agents started that way are not driven by the hub, so they bypass the
+  consent gate; to delegate through the hub, register it as an MCP server in the client.
 - **Not all clients are equal:** OpenCode is the primary worker; Claude Code works
   through an ACP adapter; Codex is configured and probed but the least exercised;
   Hermes is experimental and disabled. See
@@ -214,5 +211,6 @@ Details: [Platform support](agent-hub/docs/platform-support.md).
 ## Reference setup
 
 The author's environment, not a requirement: Windows 11, PowerShell 7 and Git Bash,
-VS Code, OpenCode, Claude Code and Codex, Herdr, Worktrunk, Docker Sandboxes.
+VS Code with the Claude Code extension and Copilot Chat, OpenCode, Claude Code and
+Codex, Herdr, Worktrunk, Docker Sandboxes, `gh`, pnpm and the Playwright MCP server.
 Details in [Platform support](agent-hub/docs/platform-support.md#reference-setup).

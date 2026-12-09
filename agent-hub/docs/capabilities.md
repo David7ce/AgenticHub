@@ -23,8 +23,63 @@ full-text search needs it. There are no npm dependencies to install.
 | Storage | Markdown and JSON files; embedded SQLite for the task queue (`hub.db`) and the search index (`index.db`, disposable) | Built in |
 | Dashboard | Generated plain HTML, CSS and JavaScript; opens from disk | Optional |
 | Isolation | Git worktrees (built in); Docker Sandboxes `sbx` microVMs (Windows only) | Sandbox optional |
-| IDE | VS Code (the panel links to it and falls back to the raw file) | Optional |
-| Terminal | PowerShell 7 or Git Bash on Windows, any shell elsewhere. Herdr is used only by `--herdr` flags | Optional |
+| IDE | VS Code (the panel links to it and falls back to the raw file). The Claude Code extension and GitHub Copilot Chat run there as chat agents outside the hub, so they bypass the consent gate | Optional |
+| Terminal | PowerShell 7 or Git Bash on Windows, zsh or bash on macOS and Linux. Herdr is used only by `--herdr` flags | Optional |
+| Core MCP (OpenCode) | `agent-hub` and `playwright`: `hubctl doctor` fails when OpenCode does not list them | Checked by `doctor` |
+| Other CLIs | `gh`, pnpm, `rg`, `jq`, `fd`, `fzf`, `just`, `uv`, `curl`, FFmpeg. The author's toolbelt; nothing in the hub depends on them | Optional |
+
+## Models (all optional)
+
+The hub never loads or serves a model: the agent clients talk to their providers, and
+the hub only routes, gates and logs. Which models sit behind them is your choice.
+
+- **Plans and API keys:** whatever each client signs in to (Claude, ChatGPT, OpenCode Go).
+- **OpenRouter:** one key for many models. The registry entry in `models.json` is
+  disabled; set `OPENROUTER_API_KEY` and a balance to use it
+  ([routing](routing.md)). `tools/vscode-models.mjs` keeps a short curated list of
+  OpenRouter ids for VS Code and can check online that each still exists.
+- **Local, with llama.cpp:** `llama-server` exposes an OpenAI-compatible endpoint that
+  OpenCode can use as a custom provider (see OpenCode's provider documentation). This
+  repository has no local-model configuration and no test for it.
+
+Run local models only on a powerful GPU with plenty of RAM, and then use the best
+model that fits, so the card is fully used. On a small GPU it is not worth it: the
+small models you could fit are far behind the hosted ones. The model file plus its
+context cache must fit in VRAM, and whatever spills into system RAM runs much slower.
+
+Open-weight candidates for that case, checked on Hugging Face on 2026-12-09. The list
+ages fast; check the model card before downloading.
+
+| Model | Notes |
+|---|---|
+| [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) | Newest Qwen, mixture of experts with about 3B parameters active, Apache-2.0. Official GGUF at [ggml-org/Qwen4-35B-A3B-GGUF](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF). |
+| [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) | Dense, Apache-2.0; a single-GPU choice when quantised. |
+
+Not a local option: Typesafe's **Jev** (System One), announced 2026-12-04, is a hosted
+early-access API that returns typed decisions with calibrated probabilities. Its
+weights are not published. A community tracker,
+[Jev Decision Index](https://huggingface.co/spaces/multimodalart/jev-decision-index),
+lists open attempts to reproduce it; it is unofficial and its ranking uses private
+tests, so treat it as a lead, not as evidence.
+
+## Design (optional)
+
+For design work with agents, the recommended tool is **Penpot**, not Pen (pen.dev).
+Checked on 2026-12-09:
+
+| | Penpot | Pen (pen.dev, formerly Pencil) |
+|---|---|---|
+| License | Open source, MPL-2.0 | Not established; footer shows an EULA and terms of use |
+| Hosting | SaaS or self-hosted | Desktop app, IDE extension, web version; account and sign-in offered |
+| Agent access | Official MCP server (`npx @penpot/mcp@stable` locally, or `/mcp/stream` remote). Written steps for Claude Code and Codex; OpenCode only as a video | MCP over stdio to the running app. Claude Code and Codex named; OpenCode not mentioned |
+| Cost | Pages say "free and open", "unlimited MCP calls" | Free plan: 5 days a month designing with an agent, one agent at a time; paid plans from $16 per user per month |
+| Files | Design tokens, styles and components readable and writable over MCP; how files are versioned is not documented | `.pen` files, described as plain JSON; whether they diff well in Git is unverified |
+
+Why Penpot: it is open and can be self-hosted, it has no per-day agent limits and it
+has a documented MCP path for the same clients used here. Its limits: the MCP server
+needs a vision-capable model, agents can run write operations on your file, and the
+pages do not label its maturity. Neither tool is wired into the hub; register the
+Penpot MCP server in your client like any other (the hub does not gate it).
 
 ## Agent clients
 

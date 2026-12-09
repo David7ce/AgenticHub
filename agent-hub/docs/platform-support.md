@@ -36,10 +36,10 @@ platform assumptions, not verified).
 ## Reference setup
 
 The author's environment, which is not a requirement: Windows 11 with PowerShell 7
-and Git Bash (WSL2 as a complement); VS Code; OpenCode (mostly with a DeepSeek
+and Git Bash (WSL2 as a complement); VS Code, with the Claude Code extension and GitHub Copilot Chat; OpenCode (mostly with a DeepSeek
 model on a flat-rate plan), Claude Code and Codex as clients; Herdr for seeing
 which agent is working; Git worktrees, managed by the task queue and by Worktrunk
 (`git-wt`) for manual work; Docker Sandboxes (`sbx`, not Docker Desktop); and a
-Windows scheduled task that refreshes the panel hourly. A personal knowledge vault
+Windows scheduled task that refreshes the panel hourly. The command-line side is GitHub CLI (`gh`), pnpm, `rg`, `jq`, `fd`, `fzf`, `just`, `uv`, `curl` and FFmpeg, plus the Playwright MCP server next to the hub's own. None of these is required by the hub, except that `hubctl doctor` expects both MCP servers in OpenCode. A personal knowledge vault
 and a separate toolbox repository sit outside this repo; neither is needed to run
 AgenticHub.
