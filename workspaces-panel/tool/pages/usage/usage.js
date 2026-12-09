@@ -762,7 +762,7 @@
   if (startPreset && startPreset !== 'all') calendar.selectPeriod(startPreset);
   function choosePeriod(period) {
     if (period === 'all') {
-      calendar.clear();
+      calendar.selectAll();
       state.range = null;
       paintRange();
       return;

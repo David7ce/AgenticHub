@@ -118,3 +118,29 @@ function lastDayOf(iso) {
   const [year, month] = iso.split('-').map(Number);
   return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 }
+
+test('selectAll une toda la rejilla en una forma y un recuadro suelto sale del modo', () => {
+  const context = {
+    Intl, Map, Date, Math, Number, String, Array, JSON, Object, URLSearchParams,
+    location: { search: '' }, window: { innerWidth: 1200 }, document: stub(),
+    readStored: () => null, writeStored: () => {}, shellLang: () => 'es',
+  };
+  vm.runInNewContext(`${source}\nthis.createCalendar = createCalendar;`, context);
+  const calls = [];
+  const cal = context.createCalendar({
+    root: stub(), days: new Map([['2026-11-02', 3]]),
+    countText: String, titleText: () => 'Actividad', yearText: (total, year) => `${total} ${year}`,
+    onSelect: (range, from) => calls.push([range, from]),
+  });
+  cal.render();
+  calls.length = 0;
+  cal.selectAll();
+  // Todo no acota fechas (el rango es null) y lo elige el usuario.
+  assert.deepEqual([calls.at(-1)[0], calls.at(-1)[1]], [null, 'user']);
+  // Un re-render dentro del modo Todo no parece una elección del usuario.
+  calls.length = 0;
+  cal.render();
+  assert.ok(calls.every(([, from]) => from === 'render'));
+  cal.clear();
+  assert.equal(calls.at(-1)[0], null);
+});

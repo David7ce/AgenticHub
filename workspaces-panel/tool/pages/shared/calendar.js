@@ -5,13 +5,13 @@ const CAL_COPY = {
     locale: 'es-ES', groupBy: 'Agrupar por', day: 'Día', week: 'Semana', month: 'Mes', year: 'Año',
     prevYear: 'Año anterior', nextYear: 'Año siguiente', less: 'Menos', more: 'Más', clear: 'Quitar',
     tipDay: '{value} el {label}', tipWeek: '{value} en la semana del {label}', tipMonth: '{value} en {label}',
-    weekOf: 'Semana del {label}',
+    weekOf: 'Semana del {label}', all: 'Todo',
   },
   en: {
     locale: 'en-US', groupBy: 'Group by', day: 'Day', week: 'Week', month: 'Month', year: 'Year',
     prevYear: 'Previous year', nextYear: 'Next year', less: 'Less', more: 'More', clear: 'Clear',
     tipDay: '{value} on {label}', tipWeek: '{value} in the week of {label}', tipMonth: '{value} in {label}',
-    weekOf: 'Week of {label}',
+    weekOf: 'Week of {label}', all: 'All',
   },
 };
 
@@ -74,6 +74,8 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   let levels;
   let years;
   let selection = null;
+  // Modo Todo: toda la rejilla del año como una sola forma, con su contorno, en vez de recuadros sueltos.
+  let allMode = false;
   let tabStop = null;
 
   let tooltip = document.getElementById('tooltip');
@@ -128,7 +130,22 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   }
 
   function range() {
-    return selection ? periodRange(selection.granularity, selection.key) : null;
+    return selection && selection.granularity !== 'all' ? periodRange(selection.granularity, selection.key) : null;
+  }
+
+  function allSelection(iso) {
+    let count = 0;
+    for (const entry of levels.day.values()) count += entry.count;
+    return { iso, key: 'all', count, level: 0, label: say('all'), tip: say('all'), granularity: 'all' };
+  }
+
+  /** Sale del modo Todo y vuelve a dibujar los recuadros sueltos. */
+  function leaveAll() {
+    if (!allMode) return false;
+    allMode = false;
+    selection = null;
+    render();
+    return true;
   }
 
   const EDGE = {
@@ -184,7 +201,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   weeksEl.addEventListener('keydown', (event) => {
     if (!event.target.matches('button.day')) return;
     if (event.key === 'Escape' && selection) {
-      select(null);
+      if (!leaveAll()) select(null);
       event.preventDefault();
       return;
     }
@@ -212,7 +229,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
 
     const index = years.findIndex((y) => y.start === yearEl.value);
     const { start, end } = years[index];
-    const granularity = granularityEl.value;
+    const granularity = allMode ? 'day' : granularityEl.value;
     const offset = weekOffset(start);
     const cells = Array(offset).fill(null);
     for (let iso = start; iso <= end; iso = addDays(iso, 1)) cells.push(iso);
@@ -225,9 +242,10 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     weeksEl.style.gridTemplateRows = 'repeat(7, 12px)';
     weeksEl.classList.toggle('mode-week', granularity === 'week');
     weeksEl.classList.toggle('mode-month', granularity === 'month');
-    monthsEl.style.columnGap = granularity === 'month' ? '2px' : '3px';
+    weeksEl.classList.toggle('mode-all', allMode);
+    monthsEl.style.columnGap = allMode ? '0px' : granularity === 'month' ? '2px' : '3px';
     const labels = part('weekdayLabels');
-    labels.classList.toggle('compact', granularity === 'week');
+    labels.classList.toggle('compact', granularity === 'week' || allMode);
     labels.classList.toggle('compact-month', granularity === 'month');
     const weekday = fmt({ weekday: 'short' });
     labels.replaceChildren(document.createElement('span'), ...Array.from({ length: 7 }, (_, i) => {
@@ -240,7 +258,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
 
     const dayOffset = (iso) => offset + Math.round((calDate(iso) - calDate(start)) / 86400000);
     const monthKeys = cells.map((iso) => iso && iso.slice(0, 7));
-    const keyOf = cells.map((iso) => (iso ? period(iso, granularity).key : null));
+    const keyOf = cells.map((iso) => (iso ? (allMode ? 'all' : period(iso, granularity).key) : null));
     cells.forEach((iso, i) => {
       if (!iso) {
         const blank = document.createElement('span');
@@ -254,9 +272,9 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
       el.tabIndex = -1;
       el.className = 'day';
       el.dataset.level = String(p.level);
-      el.dataset.key = p.key;
+      el.dataset.key = allMode ? 'all' : p.key;
       el.dataset.date = iso;
-      el.dataset.mode = granularity;
+      el.dataset.mode = allMode ? 'all' : granularity;
       // Block limits: which sides of this cell border a different day, week or month.
       const edges = [];
       if (i % 7 === 0 || keyOf[i - 1] !== keyOf[i]) edges.push('top');
@@ -264,8 +282,17 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
       if (i < 7 || keyOf[i - 7] !== keyOf[i]) edges.push('left');
       if (keyOf[i + 7] !== keyOf[i]) edges.push('right');
       el.dataset.edges = edges.join(' ');
+      if (allMode) {
+        // Solo las esquinas del contorno exterior son redondas.
+        const has = (a, b) => (edges.includes(a) && edges.includes(b) ? '3px' : '0');
+        el.style.borderRadius = [has('top', 'left'), has('top', 'right'), has('bottom', 'right'), has('bottom', 'left')].join(' ');
+      }
       el.setAttribute('aria-label', p.tip);
-      el.addEventListener('click', () => select(selection?.key === p.key ? null : p));
+      el.addEventListener('click', () => {
+        // Un recuadro suelto saca del modo Todo y elige ese día.
+        if (allMode) { leaveAll(); select(p); return; }
+        select(selection?.key === p.key ? null : p);
+      });
       el.addEventListener('mouseenter', (e) => showTip(e.clientX, e.clientY, p.tip));
       el.addEventListener('mousemove', (e) => showTip(e.clientX, e.clientY, p.tip));
       el.addEventListener('mouseleave', hideTip);
@@ -302,7 +329,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     const buttons = [...weeksEl.querySelectorAll('button.day')];
     const oldFocus = buttons.find((button) => button.dataset.date === focusedDate);
     setTabStop(oldFocus || buttons.find((button) => button.dataset.date === (keep || today())) || buttons[0]);
-    select(keep ? period(keep, granularity) : null, 'render');
+    select(allMode ? allSelection(start) : keep ? period(keep, granularity) : null, 'render');
     oldFocus?.focus({ preventScroll: true });
   }
 
@@ -313,18 +340,28 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   part('yearPrev').addEventListener('click', () => step(1));
   part('yearNext').addEventListener('click', () => step(-1));
   yearEl.addEventListener('change', render);
-  granularityEl.addEventListener('change', render);
+  granularityEl.addEventListener('change', () => { allMode = false; render(); });
   part('clear').addEventListener('click', () => {
-    select(null);
+    if (!leaveAll()) select(null);
     tabStop?.focus();
   });
 
   return {
     render, range,
-    clear() { if (selection) select(null); },
+    clear() { if (!leaveAll() && selection) select(null); },
+    /** Todo el historial: la rejilla del año actual se une en una sola forma. */
+    selectAll() {
+      allMode = true;
+      const target = today();
+      const year = years.find((item) => item.start <= target && target <= item.end);
+      if (year && yearEl.value !== year.start) yearEl.value = year.start;
+      render();
+      select(allSelection(yearEl.value), 'user');
+    },
     setDays(nextDays) { replaceDays(nextDays, yearEl.value); render(); },
     /** Selects today's block at one granularity, for the page's period presets. */
     selectPeriod(granularity) {
+      allMode = false;
       const target = today();
       if (granularityEl.value !== granularity) granularityEl.value = granularity;
       const year = years.find((item) => item.start <= target && target <= item.end);
