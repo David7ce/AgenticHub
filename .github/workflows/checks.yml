@@ -32,3 +32,20 @@ jobs:
         run: |
           $files = Get-ChildItem workspaces-panel/tool/test -Filter *.test.mjs | ForEach-Object { $_.FullName }
           node --test $files
+
+  # Linux and macOS: the panel tests only. The full hub suite is Windows-first (see README, Platform).
+  portability:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Projects - inventory and panel tests
+        run: node --test workspaces-panel/tool/test/*.test.mjs

@@ -1,7 +1,7 @@
 // identity.mjs — whose project a path belongs to, with the names the Repos page shows.
 // Paths only classify; they are never shown as project names.
 
-import { relative } from 'node:path';
+import { relative as posixRelative, win32 } from 'node:path';
 
 import { folderLabels, userOf } from './labels.mjs';
 
@@ -9,6 +9,9 @@ import { folderLabels, userOf } from './labels.mjs';
 export const UNASSIGNED = { user: '', project: '', repo: '' };
 
 const slashes = (path) => String(path).replace(/\\/g, '/');
+
+/** Drive-letter roots (stored Windows paths) keep Windows rules even when this runs on Linux or macOS. */
+const relative = (from, to) => (/^[A-Za-z]:[\\/]/.test(String(from)) ? win32.relative : posixRelative)(from, to);
 
 /** `identify(label)` for a ledger label (a root-relative path), from the scanned repos. */
 export function makeIdentify(rows, root, users = {}, projects = {}) {

@@ -167,7 +167,7 @@ export function summarizeTasks(tasks, { limit = 40, now = new Date(), closedWith
     .map((task) => ({
       id: task.id,
       title: String(task.title ?? '').slice(0, 120),
-      repo: basename(String(task.repo ?? '').replace(/[\\/]+$/, '')),
+      repo: String(task.repo ?? '').replace(/[\\/]+$/, '').split(/[\\/]/).pop(),
       role: roleOf(task),
       state: task.state,
       attempts: task.attempts ?? 0,

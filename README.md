@@ -13,7 +13,7 @@ project state lives in each project repository, and scripts live in a toolbox.
 
 Point your coding agents at one folder and keep the whole workspace in view. Day to day it looks like this:
 
-1. **Open a terminal** in `D:\Workspaces` (or any project repo) and start Claude Code, OpenCode or Codex.
+1. **Open a terminal** in your workspace folder (`D:\Workspaces` on the author's Windows machine; any folder works) or in any project repo and start Claude Code, OpenCode or Codex.
 2. **Describe what you want.** The agent reads [`AGENTS.md`](AGENTS.md), puts the result in the right repo and, if it needs another agent, delegates through the hub's consent gate (everything is logged).
 3. **Refresh the panel** with `node workspaces-panel/tool/cli.mjs refresh` (a scheduled task does it hourly) and open `workspaces-panel/index.html`: AI usage, repositories and roadmap at a glance, with tabs for your commit calendar and the state of every repository, the roadmap and the team's task queue, all offline.
 
@@ -35,7 +35,7 @@ Deliberately small and CLI-first. Nothing here needs a server, a database or a b
 | Agent protocols | ACP between agents, MCP for tools, one consent gate and an audit log (`agent-hub/`) |
 | Window CLI | herdr |
 | Virtual machine / container | Docker (Docker Sandboxes, `sbx`, for isolated agent runs) |
-| Runtime and shell | Node.js, PowerShell 7 and Git Bash on Windows 11 (WSL2 as a complement) |
+| Runtime and shell | Node.js 22.13+; on the author's machine PowerShell 7 and Git Bash on Windows 11, with WSL2 as a complement (see [Platform](#platform)) |
 | Parallel work | Git worktrees, managed with Worktrunk (`git-wt`) and by the hub's task queue |
 | Philosophy | YAGNI + KISS |
 | Architecture | `ai-usage`, `repositories`, `roadmap`, `team` (agent queue), `journal` and `handoff`: one generated page per concern, one Markdown file per note, no duplicated state |
@@ -94,8 +94,7 @@ Regenerate with `node workspaces-panel/tool/cli.mjs build`. The machine-readable
 Open a terminal here (or in any project repository) and run an AI coding agent —
 Claude Code is the reference implementation, not a requirement. Describe what
 you want; the agent places the result in the matching project, or in the
-AI notes vault (`D:\Knowledge\Vault\Markdown-vault\AI-notes`) when it is general
-documentation.
+author's external notes vault when it is general documentation.
 
 Setting it up on your machine: copy `opencode.example.json` to `opencode.json`,
 then follow [Getting started](agent-hub/docs/getting-started.md) for the hub's
@@ -103,11 +102,22 @@ consent and agent configuration.
 
 ## Platform
 
-The documentation works on any OS. The repository toolkit requires Node.js and
-Git; the agent hub also requires configured agent executables (Claude Code,
-OpenCode, Codex), whose adapters have platform-specific prerequisites. See
-[workspace configuration](agent-hub/docs/reference/workspace-configuration.md); the docs index
-([`agent-hub/docs/`](agent-hub/docs/README.md)) starts with a guide to working with the agents.
+Written and used daily on **Windows 11**, which is the only platform covered by the full
+test suite and CI. Linux and macOS are **supported on a best-effort basis**: the code avoids
+Windows-only assumptions where it can, but the claim is only as good as what has been run.
+
+| Platform | Status |
+|---|---|
+| Windows 11 | Everything: hub, panel, scheduled refresh (`workspaces-panel/tool/schedule/`, Task Scheduler) |
+| Linux | Panel tests pass (checked on Ubuntu with Node 22.14). Hub tests: most pass; the `hubctl` full-text search needs SQLite built with FTS5, which the official Node 22 Linux build lacks, and one test uses a Windows path fixture |
+| macOS | Not tested yet. CI runs the panel tests there, so a failure will show up in the badge |
+
+Requirements: Node.js **22.13 or newer** (`node:sqlite` is unflagged from there) and Git. The
+hub also needs the agent executables you want to delegate to (Claude Code, OpenCode, Codex),
+whose adapters have their own platform prerequisites. On Linux and macOS, replace the scheduled
+task with a cron job or a systemd timer that runs `node workspaces-panel/tool/cli.mjs refresh`.
+See [workspace configuration](agent-hub/docs/reference/workspace-configuration.md); the docs
+index ([`agent-hub/docs/`](agent-hub/docs/README.md)) starts with a guide to working with the agents.
 
 ## For agents
 
