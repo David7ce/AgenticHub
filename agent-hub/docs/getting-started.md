@@ -55,13 +55,18 @@ node hubctl/hubctl.mjs tasks accept <id> --commit "message"
 ```
 
 `tasks diff <id>` shows only uncommitted changes, so it is empty when the agent
-committed; use `report` for the full picture. `accept` tests the worktree (use
-`--cmd` to choose the tests), fast-forwards the main branch to it and stores the
-evidence; `--commit` commits uncommitted changes first. To send the work back, run
+committed; use `report` for the full picture. `accept` tests the worktree,
+fast-forwards the main branch to it and stores the evidence; `--commit` commits
+uncommitted changes first. It refuses to merge when it finds no test command in the
+repository: pass `--cmd "..."` to choose the check (any command that exits 0), or
+`--no-verify` to skip it knowingly. To send the work back, run
 `tasks reject <id> --reason "..."`. Commands are in the [CLI reference](reference/cli.md).
 
-This sequence was checked end to end against a throwaway repository with the fake
-ACP agent used by `npm run smoke`, not with a real model.
+This sequence was checked end to end twice on 2026-12-09, both times in a throwaway
+repository: with the fake ACP agent used by `npm run smoke`, and with a real
+OpenCode run (default model, a trivial prompt that creates one file; 10 s, no
+cost reported). The real run reached `review`, left the live tree untouched, was
+accepted with a `--cmd` check, and wrote one audit line carrying the `taskId`.
 
 ## Connect your chat client
 
