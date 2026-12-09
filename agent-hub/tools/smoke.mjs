@@ -3,7 +3,7 @@
 // and a fake ACP agent. No installed provider, credentials or network needed.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,7 +144,8 @@ async function mcpCall(command, args, { cwd, env, prompt }) {
 }
 
 async function main() {
-  const root = mkdtempSync(join(tmpdir(), 'hub-install-'));
+  // macOS keeps temp folders behind a symlink (/var -> /private/var); the hub resolves it, so compare real paths.
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'hub-install-')));
   let stage = 'clean clone';
   try {
     const env = isolatedEnvironment(root);
