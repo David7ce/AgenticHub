@@ -270,6 +270,8 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     const monthKeys = cells.map((iso) => iso && iso.slice(0, 7));
     const span = allMode ? allSpan() : null;
     const inAll = (iso) => Boolean(span && iso && iso >= span.from && iso <= span.to);
+    const allSel = allMode ? allSelection(start) : null;
+    const allTip = allSel ? `${allSel.label} · ${countText(allSel.count)}` : '';
     const keyOf = cells.map((iso) => (!iso ? null : inAll(iso) ? 'all' : period(iso, granularity).key));
     cells.forEach((iso, i) => {
       if (!iso) {
@@ -313,18 +315,28 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
         if (canDown && !inBlock(i - 7) && below && inBlock(i - 6)) shadows.push('-7.5px 7.5px 0 -4.5px var(--heat-4)');
         if (shadows.length) el.dataset.shadow = shadows.join(', ');
       }
-      el.setAttribute('aria-label', p.tip);
+      if (allMode && !solid) {
+        // En Todo solo existe la forma: los días sueltos de fuera no se pueden señalar ni elegir.
+        el.disabled = true;
+        el.setAttribute('aria-hidden', 'true');
+        el.style.pointerEvents = 'none';
+        weeksEl.append(el);
+        return;
+      }
+      // En Todo cada celda del bloque habla de la forma entera (un día suelto no tiene hover ni selección).
+      const tip = solid ? allTip : p.tip;
+      el.setAttribute('aria-label', tip);
       el.addEventListener('click', () => {
-        // Un recuadro suelto saca del modo Todo y elige ese día.
-        if (allMode) { leaveAll(); select(p); return; }
+        // Pulsar la forma de Todo la quita; si no, elige o quita el bloque de ese día.
+        if (solid) { leaveAll(); return; }
         select(selection?.key === p.key ? null : p);
       });
-      el.addEventListener('mouseenter', (e) => showTip(e.clientX, e.clientY, p.tip));
-      el.addEventListener('mousemove', (e) => showTip(e.clientX, e.clientY, p.tip));
+      el.addEventListener('mouseenter', (e) => showTip(e.clientX, e.clientY, tip));
+      el.addEventListener('mousemove', (e) => showTip(e.clientX, e.clientY, tip));
       el.addEventListener('mouseleave', hideTip);
       el.addEventListener('focus', () => {
         const r = el.getBoundingClientRect();
-        showTip(r.left + r.width / 2, r.top, p.tip);
+        showTip(r.left + r.width / 2, r.top, tip);
       });
       el.addEventListener('blur', hideTip);
       if (granularity === 'month') {
