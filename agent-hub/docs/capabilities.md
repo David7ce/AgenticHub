@@ -75,6 +75,10 @@ Checked on 2026-12-09:
 | Cost | Pages say "free and open", "unlimited MCP calls" | Free plan: 5 days a month designing with an agent, one agent at a time; paid plans from $16 per user per month |
 | Files | Design tokens, styles and components readable and writable over MCP; how files are versioned is not documented | `.pen` files, described as plain JSON; whether they diff well in Git is unverified |
 
+In the workflow: you write the prompts and directions, the agents draft the roadmap
+and the design from them, and you review both. The design lives in Penpot; building
+the UI from it is a normal queued task, so it ends in `review` and only you accept it.
+
 Why Penpot: it is open and can be self-hosted, it has no per-day agent limits and it
 has a documented MCP path for the same clients used here. Its limits: the MCP server
 needs a vision-capable model, agents can run write operations on your file, and the

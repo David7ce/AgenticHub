@@ -44,6 +44,14 @@ review step.
 
 ![How AgenticHub works: you reach the hub through a chat client over MCP or the hubctl CLI; direct calls pass optional routing, queued tasks pass the task queue and a git worktree; both pass the consent gate, which logs every attempt, before the hub starts an agent over ACP; the result goes to review and verification and only the owner accepts it. Docker Sandboxes can run the agent in a microVM instead.](assets/agentichub-how-it-works.svg)
 
+- **You direct the work.** The owner writes the prompts and directions. Agents turn
+  them into roadmap entries (they keep `ROADMAP.md` current with what you ask for) and
+  into queued tasks; the roadmap stays your own Markdown, and the panel only renders it.
+- **The UI can be designed the same way.** In Penpot (optional, recommended over
+  pen.dev; see [Design](agent-hub/docs/capabilities.md#design-optional)) an agent reads
+  and edits the design through MCP, like traditional Figma work in the agentic era.
+  Building the UI from that design is then a normal task: queued, reviewed, accepted
+  by you.
 - Direct calls check the exact request against `consent.json` before any agent
   starts; writing runs also claim a lock on the working tree.
 - Queued tasks run in their own worktree and end in `review`, never `done`. Only the
