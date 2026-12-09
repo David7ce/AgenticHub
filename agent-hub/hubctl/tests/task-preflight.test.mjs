@@ -17,6 +17,8 @@ const failing = (checks) => checks.filter((c) => !c.ok).map((c) => c.name);
 // A git hook exports GIT_AUTHOR_*, GIT_DIR and GIT_INDEX_FILE: drop them too.
 const isolated = Object.fromEntries(Object.entries({
   ...process.env, GIT_CONFIG_GLOBAL: join(tmpdir(), 'hub-no-global-gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
+  // macOS (and some Linux hosts) let git guess an identity from the account name and host: forbid it.
+  GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.useConfigOnly', GIT_CONFIG_VALUE_0: 'true',
 }).filter(([key]) => !/^GIT_(AUTHOR|COMMITTER|DIR|INDEX_FILE|WORK_TREE)/.test(key)));
 function withEnv(env, fn) {
   const saved = { ...process.env };
