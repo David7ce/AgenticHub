@@ -304,6 +304,13 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
         const below = i % 7 < 6 && keyOf[i + 1] === 'all';
         const shadows = [right && '3px 0 0 0 var(--heat-4)', below && '0 3px 0 0 var(--heat-4)',
           right && below && '3px 3px 0 0 var(--heat-4)'].filter(Boolean);
+        // Esquina interior del escalón: el cuadrito del hueco entre cuatro celdas cuando tres son del bloque
+        // (una sombra de 3×3 px, sin invadir la cuarta). Lo dibuja la celda de arriba a la izquierda o, si esa no
+        // es del bloque, la de arriba a la derecha.
+        const inBlock = (j) => keyOf[j] === 'all';
+        const canDown = i % 7 < 6;
+        if (canDown && !(right && below) && inBlock(i + 8) && (right || below)) shadows.push('7.5px 7.5px 0 -4.5px var(--heat-4)');
+        if (canDown && !inBlock(i - 7) && below && inBlock(i - 6)) shadows.push('-7.5px 7.5px 0 -4.5px var(--heat-4)');
         if (shadows.length) el.dataset.shadow = shadows.join(', ');
       }
       el.setAttribute('aria-label', p.tip);
