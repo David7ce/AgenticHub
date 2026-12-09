@@ -53,3 +53,7 @@ jobs:
       - name: Hub - documentation and tests
         working-directory: agent-hub
         run: node tools/check.mjs --no-bench
+
+      - name: Hub - fresh-clone installation smoke (offline fake agent)
+        working-directory: agent-hub
+        run: node tools/smoke.mjs
