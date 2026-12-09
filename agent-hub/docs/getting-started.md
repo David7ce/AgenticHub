@@ -38,6 +38,31 @@ write permissions through the hub; it does not remove the need for a valid grant
 Doctor also checks local optional integrations; investigate each finding rather
 than enabling an unrelated integration just to silence it.
 
+## Run your first task
+
+The queue runs a bounded change in its own Git worktree and leaves it for you to
+review. The repository must have a first commit and an author identity, and the
+agent's grant must allow writing there: a `writeTrees` entry of
+`ROOT/**/.git/agent-worktrees` admits only the hub's task worktrees under `ROOT`.
+
+```bash
+node hubctl/hubctl.mjs tasks add --repo /path/to/repo --agent opencode \
+  --title "fix the parser" --prompt-file task.txt --budget 0.5
+node hubctl/hubctl.mjs tasks run --once      # claim -> worktree -> agent -> review
+node hubctl/hubctl.mjs tasks list
+node hubctl/hubctl.mjs tasks report <id>     # commits, diff, uncommitted files, summary
+node hubctl/hubctl.mjs tasks accept <id> --commit "message"
+```
+
+`tasks diff <id>` shows only uncommitted changes, so it is empty when the agent
+committed; use `report` for the full picture. `accept` tests the worktree (use
+`--cmd` to choose the tests), fast-forwards the main branch to it and stores the
+evidence; `--commit` commits uncommitted changes first. To send the work back, run
+`tasks reject <id> --reason "..."`. Commands are in the [CLI reference](reference/cli.md).
+
+This sequence was checked end to end against a throwaway repository with the fake
+ACP agent used by `npm run smoke`, not with a real model.
+
 ## Connect your chat client
 
 To generate launcher files in the **parent folder of this clone**:

@@ -6,7 +6,10 @@ Start with setup, then use the reference for the component you are changing.
 | Page                                                       | Purpose                                                         |
 |------------------------------------------------------------|-----------------------------------------------------------------|
 | [Target workflow and next-agent plan](target-workflow.md)  | Current owner requirements, candidate validation and next steps |
-| [Getting started](getting-started.md)                      | Requirements, first call and chat-client registration           |
+| [Getting started](getting-started.md)                      | Requirements, first call, first task, chat client               |
+| [Capabilities and stack](capabilities.md)                  | What is implemented, requirements, agent client status          |
+| [Security model](security-model.md)                        | Boundaries, privacy and credential handling                     |
+| [Platform support](platform-support.md)                    | Windows, Linux, macOS: what is tested and what is not           |
 | [Architecture](architecture.md)                            | Execution flow, component boundaries and runtime state          |
 | [Operations](operations.md)                                | Monitoring, troubleshooting, cancellation and cleanup           |
 | [Routing](routing.md)                                      | Agent/model selection and quota failover                        |
