@@ -193,7 +193,7 @@ root.
    `agent-hub/consent.json`. Every example grant is disabled. Set `enabled` and
    `overseerAck` only for agents you will call, and set `limits`, especially
    `writeTrees` (the directories that agent may write to). The example grants
-   expire on `2027-01-01`; set your own date. Never commit these files.
+   expire on `2027-06-30`; set your own date. Never commit these files.
    Optionally copy `opencode.example.json` to `opencode.json` if you use OpenCode.
 
 5. **Diagnose.**

@@ -6,7 +6,8 @@ Use Node.js 22+ and Git. The supported agent deployment is Windows, with optiona
 WSL chat clients. Install and sign in to the agent executables you intend to use;
 the hub does not include their credentials. See the [agent integration notes](reference/README.md).
 
-Run all commands below from this repository's root. The clone can have any name;
+Run all commands below from the `agent-hub/` folder (from the outer AgenticHub root,
+prefix paths with `agent-hub/`). The clone can have any name;
 no surrounding repository or personal knowledge vault is required.
 
 ## Initialize

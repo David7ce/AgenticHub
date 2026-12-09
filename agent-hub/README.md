@@ -7,7 +7,8 @@ in WSL. Node.js 22+ and Git are required.
 
 ## Quickstart
 
-Run these commands **from this repository's root**, whatever you named the clone:
+Run these commands **from the `agent-hub/` folder**, whatever you named the clone (from the outer
+AgenticHub root, prefix paths with `agent-hub/`):
 
 ```bash
 node hub.mjs init
