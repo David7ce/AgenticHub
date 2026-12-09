@@ -49,7 +49,7 @@
     "grantedBy": null,
     "grantedAt": null,
     "expires": "2027-06-30T00:00:00Z",
-    "scope": "Experimento manual. Retencion de Nous: puede entrenar; solo arboles sin credenciales.",
+    "scope": "Manual experiment. Nous retention: may train; only trees without credentials.",
     "limits": {
       "maxPermission": "allow-reads",
       "writeTrees": [],

@@ -71,7 +71,7 @@
       "defaultConfig": {
         "model": "gpt-6.1-terra"
       },
-      "notes": "Adaptador mantenido; pin exacto. Habla ACP v1/v2 y arranca Codex App Server (depende de @openai/codex ^0.166.0; CLI local 0.167.0). Usa la auth ChatGPT existente; nunca pasar ni imprimir tokens. Sustituye a @zed-industries/codex-acp@0.16.0 (deprecado: embebe Codex 0.137 y falla con -32603 en modelos 6.x). Modelos (models_cache.json, 2026-11-08): gpt-6.1-terra defecto, gpt-6.1-sol escalado, gpt-6-luna lote; gpt-6-astra solo con --model explícito.",
+      "notes": "Maintained adapter; exact version pin. Speaks ACP v1/v2 and starts the Codex App Server (depends on @openai/codex ^0.166.0; local CLI 0.167.0). Uses the existing ChatGPT sign-in; never pass or print tokens. Replaces @zed-industries/codex-acp@0.16.0 (deprecated: embeds Codex 0.137 and fails with -32603 on 6.x models). Models (models_cache.json, 2026-11-08): gpt-6.1-terra default, gpt-6.1-sol escalation, gpt-6-luna batch; gpt-6-astra only with an explicit --model.",
       "effort": {
         "option": "reasoning_effort",
         "values": {
@@ -88,7 +88,7 @@
       "args": [
         "acp"
       ],
-      "notes": "Hermes Agent 0.23.0 habla ACP por stdio (`hermes acp --check` OK, 2026-11-11) y usa su propio login. Los modelos gratuitos de Nous pueden entrenar con lo que envias (models.json: nous, retention may-train): no lo uses en arboles con credenciales ni material sensible. Consentimiento desactivado por defecto; lo activas tu. Sin mapeo de esfuerzo: sus opciones no estan verificadas."
+      "notes": "Hermes Agent 0.23.0 speaks ACP over stdio (`hermes acp --check` OK, 2026-11-11) and uses its own sign-in. Nous's free models may train on what you send (models.json: nous, retention may-train): do not use it in trees with credentials or sensitive material. Consent is disabled by default; you enable it. No effort mapping: its options are not verified."
     }
   }
 }
