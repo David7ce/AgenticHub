@@ -19,4 +19,5 @@ ask_agent { agent: "claude", cwd: "<this folder>", permission: "ask", background
 ```
 
 The hub holds each permission request for the owner; answer it with `job_status` then `permission_answer`.
+Verified end to end on 2026-12-11 (Claude, Bitwig 6.1.10): create a clip, write notes, read them back, delete the clip, six held requests, about $0.06. Under the hub every tool call is held, including reads; the `allow` list in `.claude/settings.json` only applies to a session opened directly in this folder.
 This template adds no orchestration code: it only wires existing pieces. Keep personal paths out of tracked files.
