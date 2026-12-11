@@ -18,7 +18,7 @@ launcher files agents and editors read from here (`AGENTS.md`, `CLAUDE.md`,
   owner's working notes, which stay Markdown.
 
 It is not a general documentation workspace. General notes and research live in the
-external vault (`D:\Knowledge\Vault\Markdown-vault\AI-notes\`); project state lives
+external vault (`D:\Vaults\Markdown-vault\AI-vault\`); project state lives
 in each project repo; scripts and installers live in the toolbox repo.
 
 ## Before you start
@@ -111,6 +111,9 @@ another session's pending work into a commit without naming it.
   dispatching; do not edit a worker tree while its ACP run is active.
 - **Do not merge or reset a worker repository** to make a dispatch succeed. Report
   the state and ask.
+- **Stay in scope.** Work only in `D:\Workspaces` and the vault paths named in this file.
+  Anything else on the disk is out of scope unless the owner names its path in the
+  request; do not browse it to look for context.
 - Constraints for other domains (hardware, RGB, OMR, animation, desktop setup) live
   with their docs in the vault and the toolbox; do not relearn them here.
 
