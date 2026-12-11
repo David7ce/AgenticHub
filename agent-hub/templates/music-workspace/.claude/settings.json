@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "mcp__daw__get_daws",
+      "mcp__daw__get_project_info",
+      "mcp__daw__list_tracks",
+      "mcp__daw__list_devices",
+      "mcp__daw__get_device_parameters",
+      "mcp__daw__list_parameter_pages",
+      "mcp__daw__search_browser",
+      "mcp__daw__batch_list_clips",
+      "mcp__daw__batch_get_notes",
+      "mcp__daw__get_clip_stats",
+      "mcp__daw__batch_create_clips",
+      "mcp__daw__batch_set_notes",
+      "mcp__daw__batch_create_euclid_pattern",
+      "mcp__daw__set_clip_length",
+      "mcp__daw__launch_clip",
+      "mcp__daw__stop_clip",
+      "mcp__daw__master_recording",
+      "mcp__audio2score__score_to_notes"
+    ],
+    "ask": [
+      "mcp__daw__batch_delete_clips",
+      "mcp__daw__batch_delete_tracks",
+      "mcp__daw__delete_device",
+      "mcp__daw__batch_clear_notes",
+      "mcp__daw__save_project"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(cat .env*)",
+      "Bash(cat */.env*)",
+      "Bash(head .env*)",
+      "Bash(tail .env*)",
+      "Bash(less .env*)",
+      "Bash(bitwig-agent-install*)"
+    ]
+  }
+}

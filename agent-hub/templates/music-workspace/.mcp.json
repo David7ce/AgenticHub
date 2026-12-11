@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "daw": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["__DAW_MCP_DIR__/mcp-server/dist/index.js"]
+    },
+    "audio2score": {
+      "type": "stdio",
+      "command": "__AUDIO2SCORE_DIR__/venv/Scripts/python.exe",
+      "args": ["__AUDIO2SCORE_DIR__/mcp_server.py"]
+    }
+  }
+}
