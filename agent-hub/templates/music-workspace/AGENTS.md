@@ -8,8 +8,8 @@ Read [the hub instructions](<__HUB_DIR__/AGENTS.md>) first, and the `AGENTS.md` 
 
 1. **Inspect**: `get_daws`, `get_project_info`, `list_tracks`, `batch_list_clips`. Work on a disposable or backed-up project.
 2. **Compose**: `batch_create_clips` (always with explicit `trackIndex`/`slotIndex`) then `batch_set_notes`. Read back with `batch_get_notes` and compare: that is the "MIDI is valid" check.
-3. **Render** (real time): `master_recording start`, `launch_clip`, wait the clip length plus the release tail, `stop_clip`, `master_recording stop`. The WAV lands in `<project folder>\master-recordings\`.
-4. **Analyze**: run `bitwig-agent audio analyze --path=<wav> --mode=loudness|level|onsets|mono_pitch|bands` (offline; needs `uv tool install "bitwig-agent[audio]"`, owner-approved). Never run `bitwig-agent-install`, and do not register bitwig-agent's MCP server: it would duplicate `daw`.
+3. **Render** (real time): `master_recording start`, `launch_clip`, wait the clip length plus the release tail (see below), `stop_clip`, `master_recording stop`. The WAV lands in `<project folder>\master-recordings\`.
+4. **Analyze**: find the newest WAV by listing `<project folder>\master-recordings\` (read-only; allowed), then run `bitwig-agent audio analyze --path=<wav> --mode=loudness|level|onsets|mono_pitch|bands` (offline; needs `uv tool install "bitwig-agent[audio]"`, owner-approved). Never run `bitwig-agent-install`, and do not register bitwig-agent's MCP server: it would duplicate `daw`.
 5. **Revise** and repeat. Report what you measured, not what you guess.
 
 Keep three judgements apart: the MIDI is valid, the composition is coherent, and it sounds good. Numbers cover level,
@@ -33,6 +33,7 @@ A hub job dies with the hub MCP process that started it: keep that process alive
 
 ## Limits to remember
 
+- Waiting during a render: do not run shell commands such as `sleep` (they are refused). Read `playbackPosition` (beats) from `get_project_info` right after `launch_clip`, then call `get_project_info` again until it has advanced by the clip length plus about 4 beats of tail, then `stop_clip`.
 - Launcher clips only: no arrangement through the public Bitwig API. `save_project` and `master_recording` report "requested", not "done".
 - One writer per Bitwig session: do not run two agents against the same project.
 - Never widen a consent grant to make something work; ask.
