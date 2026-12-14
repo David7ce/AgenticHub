@@ -52,7 +52,8 @@ tracked `*.example` or README to copy from: `agent-hub/consent.json`,
 
 Keep `workspaces-panel/working/ROADMAP.md` current: add what the user mentions and you cannot do now,
 keep a blocked item with its blocker spelled out, and delete finished items instead
-of leaving them checked off.
+of leaving them checked off. Closed or parked-for-good work the owner wants to keep in sight goes
+under `## Archivado`, in two lines at most; the panel folds it and `hubctl` does not count it.
 
 ## Session continuity
 

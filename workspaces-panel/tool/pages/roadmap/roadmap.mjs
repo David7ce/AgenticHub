@@ -166,6 +166,8 @@ export function parseRoadmapPage(markdown) {
   const seen = new Map();
   const projects = [];
   const sections = groups.map((entry, index) => {
+    // `## Archivado` keeps closed work readable without counting it as open.
+    const archived = /^archivad/i.test(entry.title);
     const items = entry.projects.map((rawProject) => {
       const { name, path, aside } = titleParts(rawProject.title);
       const body = parseBody(rawProject.lines);
@@ -198,10 +200,10 @@ export function parseRoadmapPage(markdown) {
         notes: body.notes,
         search,
       };
-      projects.push(project);
+      if (!archived) projects.push(project);
       return project;
     });
-    return { id: `group-${index + 1}`, title: entry.title, lines: entry.lines, projects: items };
+    return { id: `group-${index + 1}`, title: entry.title, archived, lines: entry.lines, projects: items };
   });
 
   const byPriority = { P0: 0, P1: 0, P2: 0, P3: 0, none: 0 };
@@ -302,6 +304,14 @@ function renderProject(project, rows, root) {
 function renderGroups(model, rows, root) {
   return model.groups.map((group) => {
     const cards = group.projects.map((project) => renderProject(project, rows, root)).join('\n');
+    // Closed work: folded, and without `data-project`, so filters and counts skip it.
+    if (group.archived) {
+      return `<details class="rm-group rm-archive" id="${escapeHtml(group.id)}">
+    <summary>${inline(group.title)} <span class="rm-group-count">${group.projects.length}</span></summary>
+    ${group.lines.some((line) => line.trim()) ? `<div class="card rm-group-notes">${renderBlocks(group.lines.join('\n'))}</div>` : ''}
+    ${cards.replaceAll(' data-project data-priority=', ' data-priority=')}
+  </details>`;
+    }
     // Loose bullets under a group heading (e.g. work in progress) render as one card.
     const notes = group.lines.some((line) => line.trim())
       ? `<div class="card rm-group-notes">${renderBlocks(group.lines.join('\n'))}</div>` : '';
@@ -333,7 +343,7 @@ function renderPriorityChips(model) {
 }
 
 function renderNav(model) {
-  const links = model.groups.filter((group) => group.projects.length).map((group) =>
+  const links = model.groups.filter((group) => group.projects.length && !group.archived).map((group) =>
     `<a href="#${escapeHtml(group.id)}">${inline(group.title || 'Proyectos')} <span data-nav-count>${group.projects.length}</span></a>`);
   return links.length ? `<nav class="rm-nav" aria-label="Proyectos">${links.join('')}</nav>` : '';
 }

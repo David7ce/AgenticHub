@@ -78,7 +78,7 @@ export function summarizeHome({ rows = [], usageRows = [], limits = null, view =
 
   const roadmapText = notes.find((n) => n.id === 'roadmap')?.markdown ?? '';
   const model = parseRoadmapPage(roadmapText);
-  const ordered = model.groups.flatMap((group) => group.projects);
+  const ordered = model.groups.filter((group) => !group.archived).flatMap((group) => group.projects);
   const roadmap = {
     open: model.stats.projects,
     owner: model.stats.owner,

@@ -48,6 +48,8 @@
 .rm-group-notes li { font-size: 13px; line-height: 1.55; margin: 3px 0; }
 
 .rm-group { margin: 0 0 22px; }
+.rm-archive > summary { cursor: pointer; font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.rm-archive .rm-project { opacity: 0.75; }
 .rm-group-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; scroll-margin-top: 12px; }
 .rm-group-head h2 { margin: 0; font-size: 15px; }
 .rm-group-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }

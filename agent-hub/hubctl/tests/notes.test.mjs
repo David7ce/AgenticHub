@@ -66,3 +66,8 @@ test("an ambiguous or unknown name lists the options instead of guessing", () =>
   assert.deepEqual(projectNotes({}, "x"), { options: [] });
   assert.match(renderProjectNotes({ options: [] }), /ROADMAP/);
 });
+
+test("parseRoadmap leaves out what is under Archivado", () => {
+  const projects = parseRoadmap("## Activo\n\n### Uno\n\n- algo\n\n## Archivado\n\n### Viejo\n\n- nada\n");
+  assert.deepEqual(projects.map((p) => p.name), ["Uno"]);
+});

@@ -37,13 +37,17 @@ function bullets(markdown) {
   return out;
 }
 
-/** Every `### Project` of the roadmap, most urgent first; the file's order breaks ties. */
+/** Every open `### Project` of the roadmap (not those under `## Archivado`), most urgent first; the file's order breaks ties. */
 export function parseRoadmap(markdown) {
   const projects = [];
   let current = null;
+  let archived = false;
   for (const line of lines(markdown)) {
+    const section = /^##\s+(.+)$/.exec(line);
+    if (section) archived = /^archivad/i.test(section[1]);
     const title = /^###\s+(.+)$/.exec(line);
-    if (title) {
+    if (title && archived) current = null;
+    else if (title) {
       const [, name, path] = /^(.*?)\s*(?:\(`([^`]+)`\))?\s*$/.exec(title[1]);
       current = { name: plain(name), path: path ?? null, body: [] };
       projects.push(current);

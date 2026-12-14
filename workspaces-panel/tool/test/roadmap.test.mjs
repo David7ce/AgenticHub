@@ -157,3 +157,13 @@ test('a heading with an aside after the path keeps the name and the path apart',
   assert.equal(project.path, 'Eduka\app');
   assert.equal(project.aside, 'la web queda congelada');
 });
+
+test('archived_projects_stay_on_the_page_but_are_not_open_work', () => {
+  const markdown = '# ROADMAP\n\n## Activo\n\n### Uno\n\n- **Estado:** algo.\n\n## Archivado\n\n### Viejo\n\n- **Dueño:** nada.\n';
+  const model = parseRoadmapPage(markdown);
+  assert.deepEqual(model.projects.map((project) => project.name), ['Uno']);
+  assert.equal(model.stats.owner, 0);
+  const html = renderRoadmapPage({ notes: [{ id: 'roadmap', markdown }], rows: [], root: 'D:\\W' });
+  assert.match(html, /<details class="rm-group rm-archive"[\s\S]*Viejo/);
+  assert.doesNotMatch(html, /id="viejo" data-project/);
+});
