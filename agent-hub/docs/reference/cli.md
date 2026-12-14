@@ -193,6 +193,21 @@ is left alone, and with no lead tab it opens a new one. The logon task
 pwsh -NoProfile -File agent-hub/tools/herdr-task.ps1 -Action install   # -NoLead: server only
 ```
 
+## compare — one prompt, several models
+
+```bash
+node agent-hub/hubctl/hubctl.mjs compare --list
+node agent-hub/hubctl/hubctl.mjs compare "why is the sky blue" -m ollama:qwen3:8b -m ollama:llama3.2
+```
+
+Sends the prompt to each `provider:model` over the OpenAI chat API and prints the
+answers with their time and tokens. Providers: `ollama` (`OLLAMA_HOST`, or
+`:11434`), `llamacpp` (`:8080`), `lmstudio` (`:1234`) and `openrouter`. Without
+`--model` every model of the local servers answers, one at a time. OpenRouter is
+paid: it is used only when named, with `OPENROUTER_API_KEY` from the environment.
+It is a direct chat call, not an agent run: no tools, no files, no run-log line.
+For a conversation with one of these models, use OpenCode.
+
 ## search — history from current source files
 
 ```bash

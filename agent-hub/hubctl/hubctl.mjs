@@ -38,6 +38,7 @@ import { runWatch } from "./commands/watch.mjs";
 import { runDesk } from "./commands/desk.mjs";
 import { runLead } from "./commands/lead.mjs";
 import { runLine } from "./commands/line.mjs";
+import { runCompare } from "./commands/compare.mjs";
 
 export { buildHubArgs, inferSessionAgent, summarizeConsent } from "./common.mjs";
 export {
@@ -80,6 +81,7 @@ async function main() {
   if (command === "init") return runInit(argv.slice(1));
   if (command === "lead") return runLead(argv);
   if (command === "line") return runLine(argv);
+  if (command === "compare") return runCompare(argv.slice(1));
   if (command === "-h" || command === "--help" || command === "help") {
     process.stdout.write(
       [
@@ -103,6 +105,7 @@ async function main() {
         "  tasks add|list|show|run|done|block|cancel|retry   the thin work queue (hubctl tasks --help)",
         "  lead [--herdr] [--model opus|sonnet] [--effort medium]   open the project lead (Claude Code in roles/lead): plans, queues and rejects; never accepts",
         "  line [--watch] [--plain]   one line for a header: the lead's state and the queue (running, queued, review, owner)",
+        "  compare \"prompt\" [--model provider:model ...] [--json]   the same prompt to several models; local ones by default (--list)",
         "  attach <session> [--agent NAME]  resume a session",
         "  path <path> [--json]             both spellings of one path (Windows/WSL)",
         "  bench [args...]                  run the benchmark (passes --dry-run, --reps, --model through)",
