@@ -85,6 +85,28 @@ needs a vision-capable model, agents can run write operations on your file, and 
 pages do not label its maturity. Neither tool is wired into the hub; register the
 Penpot MCP server in your client like any other (the hub does not gate it).
 
+### OpenPencil
+
+[OpenPencil](https://github.com/open-pencil/open-pencil) (MIT) is a desktop design
+app that runs locally. Tried on 2026-12-14 with version 0.18.0 on Windows. Install
+the app and the MCP package in the same version, then register it (Claude Code shown):
+
+```powershell
+npm install -g @open-pencil/mcp@0.18.0
+claude mcp add --scope user open-pencil -e 'OPENPENCIL_MCP_ROOT=C:\path\to\projects' -- cmd /c openpencil-mcp
+```
+
+Outside Windows, drop `cmd /c`. The app starts the server on 127.0.0.1 when it opens,
+so keep it open while the agent works.
+
+- Creating, editing, undoing, exporting and saving to an open file worked.
+- Saving to a new path failed with `forbidden path`: the app only writes files you
+  opened or saved from it. Do one "Save as" yourself for a new design.
+- `OPENPENCIL_MCP_ROOT` limits the paths the file tools accept. On Windows the
+  default is your whole home folder.
+- It opens `.pen` files but saves `.fig`, not `.pen`.
+- Musical sharp and flat signs rendered as boxes with the Inter font.
+
 ## Agent clients
 
 Clients are not equally supported.
