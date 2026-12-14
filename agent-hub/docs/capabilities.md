@@ -85,6 +85,22 @@ needs a vision-capable model, agents can run write operations on your file, and 
 pages do not label its maturity. Neither tool is wired into the hub; register the
 Penpot MCP server in your client like any other (the hub does not gate it).
 
+### Penpot and existing SVG files
+
+**Do not round-trip a repository SVG through Penpot.** Tried on 2026-12-14 with
+self-hosted Penpot 2.20 over MCP, on `assets/agentichub-how-it-works.svg`, exporting
+with no edits:
+
+- The three text lines containing `·` or `→` disappeared; in a minimal test `ñ` did too.
+- Arrowheads, dashed lines, bold, CSS classes, `<title>`, `<desc>` and ARIA were lost.
+- Each character became its own `<text>` in a font the file does not embed, and the
+  file grew from 14 KB to 350 KB.
+- Layout, colors, gradient and `viewBox` held. Imported labels cannot be retyped;
+  replacing one left the rest of the export unchanged.
+
+The loss shows up at export: the plugin's `generateMarkup` still had the lines and
+arrows. Text created in Penpot kept `·`, `→` and `ñ`.
+
 ### OpenPencil
 
 [OpenPencil](https://github.com/open-pencil/open-pencil) (MIT) is a desktop design
