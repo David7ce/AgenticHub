@@ -42,7 +42,7 @@ Not every operation takes every path: direct calls (`hub ask`, MCP tools) go to 
 consent gate, while the task queue adds a worktree, an optional sandbox and a human
 review step.
 
-![How AgenticHub works: you reach the hub through a chat client over MCP or the hubctl CLI; direct calls pass optional routing, queued tasks pass the task queue and a git worktree; both pass the consent gate, which logs every attempt, before the hub starts an agent over ACP; the result goes to review and verification and only the owner accepts it. Docker Sandboxes can run the agent in a microVM instead.](assets/agentichub-how-it-works.svg)
+![How AgenticHub works: you reach the hub through a chat client over MCP or the hubctl CLI; direct calls pass optional routing, queued tasks pass the task queue and a git worktree; both pass the consent gate, which logs every attempt, before the hub starts an agent over ACP; the result goes to review and verification and only the owner accepts it. Docker Sandboxes can run the agent in a microVM instead. Apart from that flow, hubctl compare sends one prompt to several models without starting an agent.](assets/agentichub-how-it-works.svg)
 
 - **You direct the work.** The owner writes the prompts and directions. Agents turn
   them into roadmap entries (they keep `ROADMAP.md` current with what you ask for) and
