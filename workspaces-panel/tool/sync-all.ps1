@@ -1,18 +1,37 @@
 #!/usr/bin/env pwsh
 # sync-all: pull every clone (fast-forward only), refresh GitHub stars, regenerate the panel.
 # Then prints the hub brief (dirty repos, roadmap projects) so the notes can be checked against it.
-# Ends with the hub brief (dirty repos, open roadmap projects) to check the notes against.
+# Ends with the list of uncommitted or unpushed work in every repository.
 # Dirty repos, repos without a remote and repos with unpushed commits are left alone.
 # Usage: pwsh workspaces-panel/tool/sync-all.ps1 [-DryRun]
 param([switch]$DryRun)
 $ErrorActionPreference = 'Stop'
 $cli = Join-Path $PSScriptRoot 'cli.mjs'
 if ($DryRun) { node $cli sync --dry-run; exit $LASTEXITCODE }
+node $cli build   # so that new or removed repos are in the list sync reads
 node $cli sync
 if (-not $env:GITHUB_TOKEN -and (Get-Command gh -ErrorAction SilentlyContinue)) { $env:GITHUB_TOKEN = (gh auth token) }
 node $cli stars --refresh
 node $cli refresh
 node (Join-Path $PSScriptRoot '../../agent-hub/hubctl/hubctl.mjs') brief
+
+# What still needs a human: uncommitted or unpushed work in any repository, read from the
+# list `refresh` has just rebuilt. Third-party clones are included: they should stay clean.
+Write-Host ''
+Write-Host 'Pending (uncommitted, unpushed or without a remote):'
+$repos = Get-Content (Join-Path $PSScriptRoot '../dist/repos.json') -Raw | ConvertFrom-Json
+$pending = foreach ($repo in $repos) {
+  $why = @()
+  if ($repo.dirty) { $why += "uncommitted $($repo.dirty)" }
+  if ($repo.ahead) { $why += "unpushed $($repo.ahead)" }
+  if ($repo.otherBranches) { $why += "local-only branches $(@($repo.otherBranches).Count)" }
+  if ($repo.stashes) { $why += "stashes $($repo.stashes)" }
+  if (-not $repo.remote) { $why += 'no remote' }
+  elseif (-not $repo.hasUpstream) { $why += 'no upstream' }
+  if ($why) { "  {0}  [{1}]" -f $repo.local, ($why -join ', ') }
+}
+if ($pending) { $pending | ForEach-Object { Write-Host $_ }; Write-Host "  $(@($pending).Count) of $(@($repos).Count) repositories need attention." }
+else { Write-Host "  nothing: all $(@($repos).Count) repositories are committed and pushed." }
 
 # Quota readings that are written by hand or captured by the status line: show how old each
 # one is. The owner updates them when they see fit, so age alone never raises a flag; only a window

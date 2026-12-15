@@ -104,6 +104,9 @@ Node 22+, from any shell (PowerShell, Git Bash, WSL):
     node workspaces-panel/tool/cli.mjs costs --write     # reconcile logs/costs.json + COSTS.md, and read limits
     node --test "workspaces-panel/tool/test/*.test.mjs"
 
+To also pull every repo and list what is uncommitted or unpushed, run
+`pwsh workspaces-panel/tool/sync-all.ps1` (`-DryRun` shows the plan).
+
 `refresh` is the one to run (or to ask an agent for) when you want the panel up to
 date; before rebuilding, it tidies the hub queue with `hubctl` (closed rows older
 than a day, or a week while work is open, plus clean agent worktrees; evidence,
