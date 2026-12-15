@@ -12,6 +12,14 @@
 .tm-stat b { display: block; font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .tm-stat span { color: var(--muted); font-size: 12px; }
 
+.tm-how h3 { margin: 14px 0 4px; font-size: 14px; }
+.tm-how h3:first-of-type { margin-top: 0; }
+/* The diagrams are drawn for a white page, so they keep one in the dark theme. */
+.tm-figure { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow-x: auto; }
+.tm-figure img { display: block; width: 100%; min-width: 640px; height: auto; }
+.tm-more { margin-top: 14px; }
+.tm-more summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+
 .tm-tree { display: flex; flex-direction: column; align-items: center; }
 .tm-link { width: 2px; height: 18px; background: var(--line); }
 .tm-node { border: 1px solid var(--line); border-left: 4px solid var(--faint); border-radius: 8px; padding: 10px 12px; background: var(--panel); min-width: 0; }

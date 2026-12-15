@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="t d">
+  <title id="t">Where Workspaces Panel gets its data</title>
+  <desc id="d">The panel's command line reads four local sources and writes static pages. Git repositories under the workspace root feed the Repositories tab. The owner's ROADMAP.md feeds the Roadmap tab. AgenticHub's lead roles, task queue and run log feed the Team tab. Agent session histories and limit readings feed the AI Usage tab. Home summarises repositories, AI usage and the roadmap. Building is offline and read-only; the refresh command also tidies closed tasks and clean worktrees in the hub.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .t { font-size: 15px; font-weight: 700; fill: #1f2430; }
+    .b { font-size: 13px; font-weight: 700; fill: #1f2430; }
+    .l { font-size: 12px; fill: #4b5563; }
+    .h { font-size: 11px; font-weight: 700; fill: #6b7280; letter-spacing: .08em; }
+    .box { fill: #ffffff; stroke: #d5d9e0; }
+    .hub { fill: #f5f3ff; stroke: #6d28d9; }
+    .run { fill: #eef3ff; stroke: #2563eb; }
+    .in { fill: none; stroke: #6b7280; stroke-width: 1.5; marker-end: url(#pa); }
+    .back { fill: none; stroke: #6d28d9; stroke-width: 1.5; stroke-dasharray: 5 4; marker-end: url(#pb); }
+  </style>
+  <defs>
+    <marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker>
+    <marker id="pb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker>
+  </defs>
+
+  <text class="t" x="24" y="28">Where Workspaces Panel gets its data</text>
+  <text class="h" x="24" y="56">SOURCES ON DISK</text>
+  <text class="h" x="400" y="56">BUILT BY</text>
+  <text class="h" x="636" y="56">PANEL TABS</text>
+
+  <rect class="box" x="24" y="68" width="300" height="62" rx="10"/>
+  <text class="b" x="40" y="94">Your git repositories</text>
+  <text class="l" x="40" y="113">every repo under the workspace root</text>
+
+  <rect class="box" x="24" y="148" width="300" height="62" rx="10"/>
+  <text class="b" x="40" y="174">working/ROADMAP.md</text>
+  <text class="l" x="40" y="193">the only editable roadmap</text>
+
+  <rect class="hub" x="24" y="228" width="300" height="62" rx="10"/>
+  <text class="b" x="40" y="254">AgenticHub</text>
+  <text class="l" x="40" y="273">lead roles · task queue · logs/runs.jsonl</text>
+
+  <rect class="box" x="24" y="308" width="300" height="62" rx="10"/>
+  <text class="b" x="40" y="334">Agent histories and limits</text>
+  <text class="l" x="40" y="353">Claude Code · Codex · OpenCode</text>
+
+  <rect class="run" x="400" y="68" width="160" height="366" rx="10"/>
+  <text class="b" x="480" y="190" text-anchor="middle">cli.mjs refresh</text>
+  <text class="l" x="480" y="214" text-anchor="middle">reads the sources</text>
+  <text class="l" x="480" y="232" text-anchor="middle">writes static HTML</text>
+  <text class="l" x="480" y="316" text-anchor="middle">by hand or hourly</text>
+
+  <path class="in" d="M324 99H398"/>
+  <path class="in" d="M324 179H398"/>
+  <path class="in" d="M324 250H398"/>
+  <path class="back" d="M400 270H326"/>
+  <path class="in" d="M324 339H398"/>
+
+  <path class="in" d="M560 99H634"/>
+  <path class="in" d="M560 179H634"/>
+  <path class="in" d="M560 259H634"/>
+  <path class="in" d="M560 339H634"/>
+  <path class="in" d="M560 403H634"/>
+
+  <rect class="box" x="636" y="68" width="300" height="62" rx="10"/>
+  <text class="b" x="652" y="94">Repositories</text>
+  <text class="l" x="652" y="113">what has pending work</text>
+
+  <rect class="box" x="636" y="148" width="300" height="62" rx="10"/>
+  <text class="b" x="652" y="174">Roadmap</text>
+  <text class="l" x="652" y="193">open projects and their priority</text>
+
+  <rect class="box" x="636" y="228" width="300" height="62" rx="10"/>
+  <text class="b" x="652" y="254">Team</text>
+  <text class="l" x="652" y="273">who directs, who works, the queue</text>
+
+  <rect class="box" x="636" y="308" width="300" height="62" rx="10"/>
+  <text class="b" x="652" y="334">AI Usage</text>
+  <text class="l" x="652" y="353">tokens and account limits</text>
+
+  <rect class="box" x="636" y="384" width="300" height="50" rx="10"/>
+  <text class="b" x="652" y="406">Home</text>
+  <text class="l" x="652" y="423">repositories, usage and roadmap at a glance</text>
+
+  <text class="l" x="24" y="458">Building is offline and read-only. Dashed: refresh also tidies closed tasks and clean worktrees.</text>
+</svg>

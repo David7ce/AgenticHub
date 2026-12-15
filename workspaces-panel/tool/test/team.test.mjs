@@ -8,7 +8,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 import { claudeProjectDir, frontmatter, readLeadUsage, readRoles, readRuns, readTasks, roleOf, summarizeRuns, summarizeTasks } from '../pages/team/data.mjs';
-import { formatDuration, renderTeamPage } from '../pages/team/team.mjs';
+import { formatDuration, renderHow, renderTeamPage } from '../pages/team/team.mjs';
 
 function fakeHub() {
   const dir = mkdtempSync(join(tmpdir(), 'team-'));
@@ -226,4 +226,11 @@ test('the lead spend comes from its own transcripts, split by subagent, deduped 
     rmSync(hub, { recursive: true, force: true });
     rmSync(projects, { recursive: true, force: true });
   }
+});
+
+test('the how-it-works section embeds the three diagrams and survives a missing one', () => {
+  assert.equal(renderHow().match(/data:image\/svg\+xml;base64,/g)?.length, 3);
+  const missing = renderHow(join(tmpdir(), 'no-such-assets-xyz'));
+  assert.doesNotMatch(missing, /<img/);
+  assert.match(missing, /agentichub-panel\.svg/);
 });

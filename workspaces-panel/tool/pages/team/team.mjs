@@ -4,8 +4,15 @@
 // page is rendered once at build time in Spanish; team.js only swaps the labels
 // for English. Nothing on the page starts or changes a task.
 
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { PROJECTS_DIR } from '../../core/paths.mjs';
 import { readPageAsset, renderDocument } from '../shared/document.mjs';
 import { TASK_STATES, WORKER_ROLES } from './data.mjs';
+
+/** The diagrams are the ones the public READMEs show: one source, embedded at build time. */
+export const ASSETS_DIR = join(dirname(PROJECTS_DIR), 'assets');
 
 const esc = (text) => String(text ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -157,6 +164,30 @@ export function renderQueue(team) {
 </section>`;
 }
 
+/** An SVG as a data URI: its styles and ids stay isolated from the page and from each other. */
+function diagram(assetsDir, name, altKey, alt) {
+  let svg;
+  try { svg = readFileSync(join(assetsDir, name)); }
+  catch { return `<p class="tm-quiet"><span data-k="noDiagram">Falta el diagrama</span> <code>${esc(name)}</code></p>`; }
+  return `<div class="tm-figure"><img src="data:image/svg+xml;base64,${svg.toString('base64')}" data-alt="${altKey}" alt="${esc(alt)}"></div>`;
+}
+
+export function renderHow(assetsDir = ASSETS_DIR) {
+  return `<section class="card tm-how" aria-labelledby="tmHowTitle">
+  <div class="section-head"><h2 id="tmHowTitle" data-k="howTitle">Cómo funciona</h2></div>
+  <h3 data-k="howTask">El recorrido de una tarea</h3>
+  <p class="note" data-k="howTaskText">Se la pides al hub desde el chat o con hubctl; pasa el permiso de consent.json, un agente la hace en su propio worktree y solo tú la aceptas. La microVM es opcional en el hub; la escalera de ejecutores del organigrama sí la usa (tasks run --sandbox).</p>
+  ${diagram(assetsDir, 'agentichub-how-it-works.svg', 'howTaskAlt', 'Recorrido de una tarea en AgenticHub')}
+  <h3 data-k="howPanel">De dónde saca los datos este panel</h3>
+  <p class="note" data-k="howPanelText">Las páginas son estáticas: muestran lo que había en la última actualización (node workspaces-panel/tool/cli.mjs refresh).</p>
+  ${diagram(assetsDir, 'agentichub-panel.svg', 'howPanelAlt', 'Fuentes de datos de cada pestaña del panel')}
+  <details class="tm-more">
+    <summary data-k="howEnvironment">Herramientas: cuáles son obligatorias y cuáles opcionales</summary>
+    ${diagram(assetsDir, 'agentichub-environment.svg', 'howEnvironmentAlt', 'Herramientas que rodean a AgenticHub')}
+  </details>
+</section>`;
+}
+
 /** The Equipo page; `team` is readTeam()'s result. */
 export function renderTeamPage(team, { generatedAt = '' } = {}) {
   return renderDocument(readPageAsset('team/team.html'), 'team', {
@@ -164,6 +195,7 @@ export function renderTeamPage(team, { generatedAt = '' } = {}) {
     data: { TEAM_META: { generatedAt, days: team.days } },
     slots: {
       '<!--TM_STATS-->': renderStats(team),
+      '<!--TM_HOW-->': renderHow(),
       '<!--TM_ORG-->': renderOrg(team),
       '<!--TM_QUEUE-->': renderQueue(team),
     },
