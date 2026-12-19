@@ -82,6 +82,9 @@ another session's pending work into a commit without naming it.
 ## While working
 
 - `agent-hub/` is infrastructure; do not move it into a task folder.
+- **`.pen` files (pen.dev) are written as plain JSON, without MCP** and without signing in: use
+  `Toolbox/design-art/pen-cli/` (read its README). If the `.pen` extension is a problem (the editor
+  overwrites the change or will not open the file), rename it to `.pen.json`; the CLI accepts both.
 - `workspaces-panel/dist/` is generated: edit `workspaces-panel/tool/`, rebuild with
   `node workspaces-panel/tool/cli.mjs build`, never hand-edit `dist/`.
 - **"Actualiza el panel" / refresh the Workspaces panel (Repos + IA + Roadmap + Team):** run
