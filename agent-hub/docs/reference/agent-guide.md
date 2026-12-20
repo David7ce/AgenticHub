@@ -37,7 +37,7 @@ Tool references: [Claude Code](claude-code-reference.md) ·
 node acp/hub-acp.mjs --agent codex --prompt "..." --cwd <repo> --permission allow-all
 
 # hand a tree to another agent when one runs out of quota
-node hubctl/hubctl.mjs handoff codex --cwd <repo> --note "what to do next"
+hub handoff codex --cwd <repo> --note "what to do next"
 ```
 
 From inside a chat, the same thing is the MCP tools `ask_agent`, `fanout` and
@@ -57,10 +57,10 @@ From inside a chat, the same thing is the MCP tools `ask_agent`, `fanout` and
 | Leftover checkouts and old backups | `hubctl clean` (dry run) |
 | Too many old conversations | the `/chats` panel in OpenCode |
 | Several agents side by side | `node tools/herdr-layout.mjs --all` (needs Herdr; without `--all`, starts only OpenCode) |
-| What a headless run is doing right now | `node hubctl/hubctl.mjs tail` (newest run), `tail <task\|pid\|session>`, or `tail --all` for every active run, labelled |
-| A control-room window while agents work | `node hubctl/hubctl.mjs watch`: a new Windows Terminal window with `live` on top and `tail --all` below |
-| Every agent at once, one screen (the desk) | with Herdr running, `node hubctl/hubctl.mjs watch --herdr` (or `desk --herdr --slots 4\|6` in any Herdr pane): a board on top (one row per run: state, task, time, tools, idle time, last action; quiet, stalled and permission-waiting runs flagged; finished runs below) over a 2x2 or 3x2 grid of panels, each following one run with a fixed header (elapsed, counters ·reads ✎edits $commands ?searches ✗failures) and its newest lines; writes outside the run's worktree show as `[main] path`. A finished panel stays until its slot is needed; extra runs get their own tab. Each row shows its panel `[n]` and what its checkout changed (`+ins −del · Nc` commits `· ?n` untracked, every 10 s); the header carries the cached Codex quota. Keys: `1`-`6` zoom that panel (again to return), `0` the board, `d` hide/show changes, `q` quit |
-| One Herdr tab per agent instead | `node hubctl/hubctl.mjs watch --herdr-agents` inside a Herdr pane |
+| What a headless run is doing right now | `hub tail` (newest run), `tail <task\|pid\|session>`, or `tail --all` for every active run, labelled |
+| A control-room window while agents work | `hub watch`: a new Windows Terminal window with `live` on top and `tail --all` below |
+| Every agent at once, one screen (the desk) | with Herdr running, `hub watch --herdr` (or `desk --herdr --slots 4\|6` in any Herdr pane): a board on top (one row per run: state, task, time, tools, idle time, last action; quiet, stalled and permission-waiting runs flagged; finished runs below) over a 2x2 or 3x2 grid of panels, each following one run with a fixed header (elapsed, counters ·reads ✎edits $commands ?searches ✗failures) and its newest lines; writes outside the run's worktree show as `[main] path`. A finished panel stays until its slot is needed; extra runs get their own tab. Each row shows its panel `[n]` and what its checkout changed (`+ins −del · Nc` commits `· ?n` untracked, every 10 s); the header carries the cached Codex quota. Keys: `1`-`6` zoom that panel (again to return), `0` the board, `d` hide/show changes, `q` quit |
+| One Herdr tab per agent instead | `hub watch --herdr-agents` inside a Herdr pane |
 | A queued task blocks at once ("not a git repository", "invalid reference: HEAD", "Author identity unknown", writeTrees) | `tasks add` now checks these before queueing and prints the fix; `--init` runs `git init` and the first empty commit (never an identity, never a grant) |
 | Write a task prompt without retyping the rules | `tasks add --template change\|fix\|review\|audit --prompt "..."` wraps it in `hubctl/templates/<name>.md` (stay in your copy, test, commit, end with a report); `--acceptance` and `--var key=value` fill the placeholders, and a missing one refuses to queue |
 | What did a task actually do | `hubctl tasks report <id>`: the queue's own report from git (commits since the start, diff stat, uncommitted files) with the agent's final text under it (a long one keeps its start and its end), also when the turn was cut; saved as `logs/tasks/<id>-report.md` |
@@ -68,7 +68,7 @@ From inside a chat, the same thing is the MCP tools `ask_agent`, `fanout` and
 | A task in `review` is good | `hubctl tasks accept <id>`: runs the repo's tests in the worktree (`--cmd` to choose, `--no-verify` to skip), fast-forwards the main branch to it, copies ignored artifacts named with `--copy PATH`, removes the worktree and marks it done with the evidence log. Uncommitted work needs `--commit "msg"`; if the branch moved it asks for a rebase instead of merging |
 | Clear out old cancelled or done tasks | `hubctl tasks prune --state cancelled --older 7d` (`--dry-run` first): keeps tasks with a worktree on disk, backs up `hub.db`, leaves evidence and the audit log |
 | A task in `review` needs changes | `hubctl tasks reject <id> --reason "..."`: requeued with the review appended to its prompt; the next run continues in the same worktree |
-| Run the queue inside the open Herdr | `node hubctl/hubctl.mjs tasks run --herdr --parallel 3`: the queue runs in a "cola" tab of "AgentHub watch" (created with the tab supervisor if missing) and each agent opens its own tab; Herdr must already be open |
+| Run the queue inside the open Herdr | `hub tasks run --herdr --parallel 3`: the queue runs in a "cola" tab of "AgentHub watch" (created with the tab supervisor if missing) and each agent opens its own tab; Herdr must already be open |
 
 ## What does not belong here
 

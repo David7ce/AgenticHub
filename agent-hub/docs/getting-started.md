@@ -46,12 +46,12 @@ agent's grant must allow writing there: a `writeTrees` entry of
 `ROOT/**/.git/agent-worktrees` admits only the hub's task worktrees under `ROOT`.
 
 ```bash
-node hubctl/hubctl.mjs tasks add --repo /path/to/repo --agent opencode \
+hub tasks add --repo /path/to/repo --agent opencode \
   --title "fix the parser" --prompt-file task.txt --budget 0.5
-node hubctl/hubctl.mjs tasks run --once      # claim -> worktree -> agent -> review
-node hubctl/hubctl.mjs tasks list
-node hubctl/hubctl.mjs tasks report <id>     # commits, diff, uncommitted files, summary
-node hubctl/hubctl.mjs tasks accept <id> --commit "message"
+hub tasks run --once      # claim -> worktree -> agent -> review
+hub tasks list
+hub tasks report <id>     # commits, diff, uncommitted files, summary
+hub tasks accept <id> --commit "message"
 ```
 
 `tasks diff <id>` shows only uncommitted changes, so it is empty when the agent
@@ -91,14 +91,22 @@ OpenCode on Windows uses `cmd.exe /c node`; native non-Windows generation uses
 `node`. A WSL client reaching Windows agents needs a launcher that starts the
 Windows Node process, so review the generated command for that host boundary.
 
-## Optional short command
+## The `hub` command
 
-```bash
-npm link
-hub doctor
+The rest of the documentation writes `hub <command>`, which works from any
+folder. Install it once, after the setup above.
+
+On Windows, save this as `hub.cmd` in a folder on your `PATH` (such as
+`%USERPROFILE%\.local\bin`), with the path of your clone. It keeps working when
+a Node version manager switches versions:
+
+```bat
+@echo off
+node "C:\path\to\clone\agent-hub\hub.mjs" %*
 ```
 
-Without `npm link`, use `node hub.mjs` instead of `hub`.
+Elsewhere, run `npm link` in `agent-hub/`. Without either, use
+`node <clone>/agent-hub/hub.mjs` instead of `hub`.
 
 ## Where local state lives
 

@@ -64,12 +64,12 @@ The last command makes a real model call and spends that provider's allowance.
 The control-room summary and live state:
 
 ```powershell
-node agent-hub/hubctl/hubctl.mjs brief
-node agent-hub/hubctl/hubctl.mjs status
+hub brief
+hub status
 ```
 
 Optional, from `agent-hub/`: `npm link` installs the short `hub` command
-(`hub doctor`); `node hub.mjs init --workspace` generates the chat-client
+(`hub doctor`); `hub init --workspace` generates the chat-client
 launchers beside the clone after a `--dry-run` review.
 
 Authoritative setup guide: [agent-hub/docs/getting-started.md](../agent-hub/docs/getting-started.md).

@@ -7,9 +7,9 @@ MCP tool behavior lives in the [MCP reference](reference/mcp.md).
 ## Inspect before dispatch
 
 ```bash
-node hub.mjs doctor
-node hub.mjs brief
-node hub.mjs live --once --json
+hub doctor
+hub brief
+hub live --once --json
 ```
 
 Doctor checks configuration coherence and optional local integrations. Brief
@@ -17,15 +17,15 @@ summarizes local state. Live shows inflight runs, managed tree locks and process
 activity visible on the current host. It is advisory: externally started agents
 do not acquire the hub's locks.
 
-A Windows Terminal layout with a chat client in one pane and `node hub.mjs live`
+A Windows Terminal layout with a chat client in one pane and `hub live`
 in another is sufficient. The hub does not need a separate dashboard service.
 
 ## Delegate and review
 
 ```bash
-node hub.mjs ask opencode "Review the current change" --permission deny --json
-node hub.mjs fanout opencode,claude "Implement the task" --worktree
-node hub.mjs verify <worktree>
+hub ask opencode "Review the current change" --permission deny --json
+hub fanout opencode,claude "Implement the task" --worktree
+hub verify <worktree>
 ```
 
 These agent calls require valid grants and consume provider allowance. Put every
@@ -40,9 +40,9 @@ queue commands and states, see [CLI: tasks](reference/cli.md#tasks--the-thin-wor
 ## Observe usage and evidence
 
 ```bash
-node hub.mjs report --days 7
-node hub.mjs spend --days 7
-node hub.mjs usage
+hub report --days 7
+hub spend --days 7
+hub usage
 ```
 
 Report groups outcomes and failure causes. Spend reads provider-specific local
@@ -95,8 +95,8 @@ Inspect the tree and running processes before applying a cleanup plan.
 ```bash
 npm run check
 node bench/collab.mjs
-node hub.mjs clean
-node hub.mjs worktree
+hub clean
+hub worktree
 ```
 
 The first two commands use offline fixtures and make no model calls. The

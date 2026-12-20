@@ -7,7 +7,7 @@ Install, authenticate and configure the upstream tool using its
 rather than maintaining a duplicate CLI manual.
 
 Configure executable paths in `acp/agents.json` and grants in `consent.json`.
-Use `node hub.mjs doctor` to inspect the local setup. A connection or sign-in alone
+Use `hub doctor` to inspect the local setup. A connection or sign-in alone
 does not grant permission to run through the hub.
 
 - [Setup and first call](../getting-started.md)

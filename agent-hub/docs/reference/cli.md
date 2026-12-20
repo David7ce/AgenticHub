@@ -34,11 +34,11 @@ The loopback services bind `127.0.0.1` **on Windows**. A WSL
 process cannot reach them, so run `hubctl` from a Windows terminal:
 
 ```powershell
-node hub.mjs status
-node hub.mjs live
-node hub.mjs brief   # start of a session
-node hub.mjs search "timeout"   # full-text over runs, notes, git
-node hub.mjs wrap   # end of a session: JOURNAL draft
+hub status
+hub live
+hub brief   # start of a session
+hub search "timeout"   # full-text over runs, notes, git
+hub wrap   # end of a session: JOURNAL draft
 ```
 
 From WSL it still shows agents, worktrees, egress and the run log, and prints a
@@ -72,9 +72,9 @@ runs remain visible from either side; only external agents are platform-local.
 Examples:
 
 ```powershell
-node hubctl/hubctl.mjs run opencode --worktree --prompt "Fix the failing test"
-node hubctl/hubctl.mjs live --once
-node hubctl/hubctl.mjs attach ses_abc123 --prompt "Continue"
+hub run opencode --worktree --prompt "Fix the failing test"
+hub live --once
+hub attach ses_abc123 --prompt "Continue"
 ```
 
 `run` creates a detached checkout under `.git/agent-worktrees/` when
@@ -96,15 +96,15 @@ never written.
 
 ```powershell
 # queue a bounded change
-node hubctl/hubctl.mjs tasks add --repo D:\repo --agent opencode `
+hub tasks add --repo D:\repo --agent opencode `
   --title "fix the parser" --prompt-file task.txt --budget 0.5
 
 # work it: claim -> worktree -> hub-acp -> review
-node hubctl/hubctl.mjs tasks run --parallel 2
-node hubctl/hubctl.mjs tasks list
+hub tasks run --parallel 2
+hub tasks list
 
 # accept it: done needs evidence, never the agent's own word
-node hubctl/hubctl.mjs tasks done t-20261109-040605-5a5b9c1d --evidence path\to\diff.patch
+hub tasks done t-20261109-040605-5a5b9c1d --evidence path\to\diff.patch
 ```
 
 - States: `queued` → `running` → `review` → `done`; `blocked` and `cancelled`
@@ -123,7 +123,7 @@ node hubctl/hubctl.mjs tasks done t-20261109-040605-5a5b9c1d --evidence path\to\
 ### `tasks run --sandbox` — each task in a Docker Sandboxes microVM
 
 ```powershell
-node hubctl/hubctl.mjs tasks run --sandbox [--parallel 2] [--sandbox-memory 4g] [--sandbox-cpus 2]
+hub tasks run --sandbox [--parallel 2] [--sandbox-memory 4g] [--sandbox-cpus 2]
 ```
 
 For `claude` and `opencode` only, and only when `tools/sbx` is set up (the
@@ -173,7 +173,7 @@ that is the parent of a task still open, and it copies the queue database to
 ## lead — the project lead
 
 ```powershell
-node hubctl/hubctl.mjs lead [--herdr] [--model opus|sonnet] [--effort medium]
+hub lead [--herdr] [--model opus|sonnet] [--effort medium]
 ```
 
 Opens Claude Code in [roles/lead](../../roles/lead/README.md). The lead splits
@@ -197,8 +197,8 @@ pwsh -NoProfile -File agent-hub/tools/herdr-task.ps1 -Action install   # -NoLead
 ## compare — one prompt, several models
 
 ```bash
-node agent-hub/hubctl/hubctl.mjs compare --list
-node agent-hub/hubctl/hubctl.mjs compare "why is the sky blue" -m ollama:qwen3:8b -m ollama:llama3.2
+hub compare --list
+hub compare "why is the sky blue" -m ollama:qwen3:8b -m ollama:llama3.2
 ```
 
 Sends the prompt to each `provider:model` over the OpenAI chat API and prints the
@@ -212,7 +212,7 @@ For a conversation with one of these models, use OpenCode.
 ## search — history from current source files
 
 ```bash
-node hub.mjs search "timeout" --source runs --json
+hub search "timeout" --source runs --json
 ```
 
 Search refreshes a disposable local SQLite index from audit logs, the working
@@ -235,9 +235,9 @@ old byte offset is reused. This is cache consistency, not tamper detection.
 ## spend — tokens by project and day
 
 ```bash
-node hubctl/hubctl.mjs spend --days 7
-node hubctl/hubctl.mjs spend --date 2026-11-08 --by project,model
-node hubctl/hubctl.mjs spend --days 30 --json
+hub spend --days 7
+hub spend --date 2026-11-08 --by project,model
+hub spend --days 30 --json
 ```
 
 - **OpenCode**: exact, from `opencode.db` (`session_message` joined to
