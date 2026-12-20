@@ -7,7 +7,6 @@ facts that only make sense on one machine:
 |-------------------|------------------------------------------------------------------------------|
 | `config.json`     | The local GitHub user, the commit author the calendar counts and optional hidden billing groups. |
 | `accounts.json`   | Other accounts to name on the page: `[{ "name": "…", "emails": ["…"] }]`.   |
-| `roots.json`      | Roadmap path prefixes → folders, e.g. `{ "code\\": "D:/Workspaces/code" }`. |
 | `icons.json`      | Pinned owner avatars that cannot be read from a remote, keyed by owner name. |
 | `overrides.json`  | Hand-curated exceptions for the inventory, keyed by repository name.         |
 | `projects.json`   | Folder path → project for repos and usage labels; the longest prefix wins.   |
