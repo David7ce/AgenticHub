@@ -30,6 +30,10 @@ const TEAM_COPY = {
     colTask: 'Tarea', colRepo: 'Repo', colWorker: 'Ejecutor', colState: 'Estado', colAttempts: 'Intentos', colCreated: 'Creada',
     queued: 'En cola', running: 'En marcha', review: 'En revisión', done: 'Hecha', blocked: 'Bloqueada', cancelled: 'Anulada',
     escalated: 'escalada', needsOwner: 'dueño', generated: 'Generado',
+    mcpTitle: 'Servidores MCP', mcpServers: 'servidores', mcpClients: 'clientes', mcpShow: 'Ver quién tiene cada uno',
+    mcpColServer: 'Servidor', mcpColType: 'Tipo', mcpLocal: 'local', mcpRemote: 'remoto', mcpOff: 'apagado', mcpNone: 'No hay servidores MCP configurados.',
+    scopeUser: 'usuario', scopeProject: 'proyecto', scopePlugin: 'plugin',
+    mcpNote: 'Lo que hay configurado, no si responde ahora: /mcp en Claude Code y hubctl doctor lo comprueban. Solo nombres, tipo y ámbito; nunca comandos, URL ni claves. Los conectores de claude.ai no están en ningún fichero y no salen aquí.',
   },
   en: {
     kicker: 'Agent organisation', title: 'Team',
@@ -59,6 +63,10 @@ const TEAM_COPY = {
     colTask: 'Task', colRepo: 'Repo', colWorker: 'Worker', colState: 'State', colAttempts: 'Attempts', colCreated: 'Created',
     queued: 'Queued', running: 'Running', review: 'In review', done: 'Done', blocked: 'Blocked', cancelled: 'Cancelled',
     escalated: 'escalated', needsOwner: 'owner', generated: 'Generated',
+    mcpTitle: 'MCP servers', mcpServers: 'servers', mcpClients: 'clients', mcpShow: 'See who has each one',
+    mcpColServer: 'Server', mcpColType: 'Type', mcpLocal: 'local', mcpRemote: 'remote', mcpOff: 'off', mcpNone: 'No MCP servers configured.',
+    scopeUser: 'user', scopeProject: 'project', scopePlugin: 'plugin',
+    mcpNote: 'What is configured, not whether it answers right now: /mcp in Claude Code and hubctl doctor check that. Only names, type and scope; never commands, URLs or keys. claude.ai connectors live in no file and are not listed here.',
   },
 };
 

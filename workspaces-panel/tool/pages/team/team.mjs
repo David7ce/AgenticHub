@@ -23,6 +23,7 @@ const ES = {
   queued: 'En cola', running: 'En marcha', review: 'En revisión', done: 'Hecha', blocked: 'Bloqueada', cancelled: 'Anulada',
   default: 'Por defecto · tarifa plana', mechanical: 'Trabajo mecánico', escalation: 'Escalada y riesgo',
   reader: 'Resume informes y diffs', reviewer: 'Revisa tareas de riesgo',
+  scopeUser: 'usuario', scopeProject: 'proyecto', scopePlugin: 'plugin',
 };
 
 export function formatDuration(ms) {
@@ -164,6 +165,39 @@ export function renderQueue(team) {
 </section>`;
 }
 
+const CLIENTS = [['claude', 'Claude Code'], ['opencode', 'OpenCode'], ['codex', 'Codex']];
+const SCOPE_KEY = { user: 'scopeUser', project: 'scopeProject', plugin: 'scopePlugin' };
+
+/** The MCP servers each client has configured: a collapsed card, so the queue stays the first thing on the page. */
+export function renderMcp(team) {
+  const mcp = team.mcp;
+  if (!mcp) return '';
+  const cell = (server, client) => {
+    const c = server.clients[client];
+    if (!c) return '<td class="tm-none">—</td>';
+    const scopes = c.scopes.map((s) => `<span data-k="${SCOPE_KEY[s] ?? 'scopeUser'}">${esc(ES[SCOPE_KEY[s]] ?? s)}</span>`).join(' · ');
+    return `<td class="${c.enabled ? 'tm-on' : 'tm-off'}">${c.enabled ? '✓' : '<span data-k="mcpOff">apagado</span>'} <span class="tm-scope">${scopes}</span></td>`;
+  };
+  const rows = mcp.servers.map((s) => `<tr>
+    <td><code>${esc(s.name)}</code></td>
+    <td><span data-k="${s.transport === 'remote' ? 'mcpRemote' : 'mcpLocal'}">${s.transport === 'remote' ? 'remoto' : 'local'}</span></td>
+    ${CLIENTS.map(([id]) => cell(s, id)).join('')}
+  </tr>`).join('');
+  const body = mcp.available
+    ? `<div class="table-wrap"><table class="tm-table">
+  <thead><tr><th data-k="mcpColServer">Servidor</th><th data-k="mcpColType">Tipo</th>${CLIENTS.map(([, label]) => `<th>${label}</th>`).join('')}</tr></thead>
+  <tbody>${rows}</tbody></table></div>
+  <p class="note tm-quiet" data-k="mcpNote">Lo que hay configurado, no si responde ahora: /mcp en Claude Code y hubctl doctor lo comprueban. Solo nombres, tipo y ámbito; nunca comandos, URL ni claves. Los conectores de claude.ai no están en ningún fichero y no salen aquí.</p>`
+    : '<p class="empty" data-k="mcpNone">No hay servidores MCP configurados.</p>';
+  return `<section class="card tm-mcp" aria-labelledby="tmMcpTitle">
+  <div class="section-head"><h2 id="tmMcpTitle" data-k="mcpTitle">Servidores MCP</h2><span class="note">${mcp.servers.length} <span data-k="mcpServers">servidores</span> · ${mcp.clients.length} <span data-k="mcpClients">clientes</span></span></div>
+  <details class="tm-more tm-mcp-list">
+    <summary data-k="mcpShow">Ver quién tiene cada uno</summary>
+    ${body}
+  </details>
+</section>`;
+}
+
 /** An SVG as a data URI: its styles and ids stay isolated from the page and from each other. */
 function diagram(assetsDir, name, altKey, alt) {
   let svg;
@@ -198,6 +232,7 @@ export function renderTeamPage(team, { generatedAt = '' } = {}) {
       '<!--TM_HOW-->': renderHow(),
       '<!--TM_ORG-->': renderOrg(team),
       '<!--TM_QUEUE-->': renderQueue(team),
+      '<!--TM_MCP-->': renderMcp(team),
     },
   });
 }

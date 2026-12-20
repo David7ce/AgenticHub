@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 
-import { claudeProjectDir, frontmatter, readLeadUsage, readRoles, readRuns, readTasks, roleOf, summarizeRuns, summarizeTasks } from '../pages/team/data.mjs';
-import { formatDuration, renderHow, renderTeamPage } from '../pages/team/team.mjs';
+import { claudeProjectDir, frontmatter, parseCodexMcp, parseOpenCodeMcp, readLeadUsage, readMcp, readRoles, readRuns, readTasks, roleOf, summarizeRuns, summarizeTasks } from '../pages/team/data.mjs';
+import { formatDuration, renderHow, renderMcp, renderTeamPage } from '../pages/team/team.mjs';
 
 function fakeHub() {
   const dir = mkdtempSync(join(tmpdir(), 'team-'));
@@ -233,4 +233,51 @@ test('the how-it-works section embeds the three diagrams and survives a missing 
   const missing = renderHow(join(tmpdir(), 'no-such-assets-xyz'));
   assert.doesNotMatch(missing, /<img/);
   assert.match(missing, /agentichub-panel\.svg/);
+});
+
+test('MCP servers: Codex tables, OpenCode maps and Claude files give names and transport, never secrets', () => {
+  assert.deepEqual(parseCodexMcp('[mcp_servers.a]\ncommand = "x"\n\n[mcp_servers.a.env]\nKEY = "secret"\n\n[mcp_servers."b c"]\nurl = "https://h/mcp"\nenabled = false\n\n[other]\nurl = "u"\n'),
+    [{ name: 'a', transport: 'local', enabled: true }, { name: 'b c', transport: 'remote', enabled: false }]);
+  assert.deepEqual(parseOpenCodeMcp({ mcp: { servers: { x: { type: 'remote', url: 'https://h' } } } }), [{ name: 'x', transport: 'remote', enabled: true }]);
+  assert.deepEqual(parseOpenCodeMcp({ mcp: { y: { type: 'local', command: ['c'], enabled: false }, z: true } }), [{ name: 'y', transport: 'local', enabled: false }]);
+  assert.deepEqual(parseOpenCodeMcp({}), []);
+
+  const dir = mkdtempSync(join(tmpdir(), 'mcp-'));
+  try {
+    const home = join(dir, 'home');
+    const hubRoot = join(dir, 'hub');
+    mkdirSync(join(home, '.codex'), { recursive: true });
+    mkdirSync(hubRoot, { recursive: true });
+    writeFileSync(join(home, '.claude.json'), JSON.stringify({
+      mcpServers: { shared: { command: 'node', args: ['TOKEN-ARG'] }, web: { type: 'http', url: 'https://secret.example/mcp', headers: { Authorization: 'Bearer SECRET' } } },
+      projects: { p: { mcpServers: { only: { command: 'x' } } } },
+    }));
+    writeFileSync(join(home, '.codex', 'config.toml'), '[mcp_servers.shared]\ncommand = "node"\n[mcp_servers.shared.env]\nK = "SECRET"\n');
+    writeFileSync(join(hubRoot, 'opencode.json'), JSON.stringify({ mcp: { servers: { shared: { type: 'local', command: ['node'] } } } }));
+    const mcp = readMcp({ home, hubRoot, codexDir: join(home, '.codex'), openCodeDir: join(dir, 'none') });
+    assert.deepEqual(mcp.servers.map((s) => s.name), ['only', 'shared', 'web']);
+    assert.deepEqual(Object.keys(mcp.servers.find((s) => s.name === 'shared').clients), ['claude', 'opencode', 'codex']);
+    assert.equal(mcp.servers.find((s) => s.name === 'web').transport, 'remote');
+    assert.deepEqual(mcp.servers.find((s) => s.name === 'only').clients.claude.scopes, ['project']);
+    assert.ok(!/SECRET|TOKEN-ARG|secret\.example/.test(JSON.stringify(mcp)), 'no commands, URLs or keys in the data');
+    assert.equal(readMcp({ home: join(dir, 'empty'), hubRoot: join(dir, 'empty'), codexDir: join(dir, 'empty'), openCodeDir: join(dir, 'empty') }).available, false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the MCP card is collapsed, escapes names and has copy in both languages', () => {
+  const source = readFileSync(new URL('../pages/team/team.js', import.meta.url), 'utf8');
+  const context = {};
+  vm.runInNewContext(`${source.replace(/\(\(\) => \{[\s\S]*\}\)\(\);\s*$/, '')}\nthis.TEAM_COPY = TEAM_COPY;`, context);
+  const { es, en } = context.TEAM_COPY;
+  const mcp = { available: true, clients: ['claude', 'codex'], servers: [
+    { name: '<b>x</b>', transport: 'remote', clients: { claude: { scopes: ['user', 'plugin'], enabled: true }, codex: { scopes: ['user'], enabled: false } } },
+  ] };
+  const html = renderMcp({ mcp });
+  assert.match(html, /<details class="tm-more tm-mcp-list">/);
+  assert.ok(!/<details[^>]*\sopen/.test(html));
+  assert.ok(!html.includes('<b>x</b>') && html.includes('&lt;b&gt;x&lt;/b&gt;'));
+  assert.match(html, /tm-off/);
+  for (const key of new Set([...html.matchAll(/data-k="([^"]+)"/g)].map((m) => m[1]))) assert.ok(key in es && key in en, `missing copy for ${key}`);
+  assert.equal(renderMcp({}), '');
+  assert.match(renderMcp({ mcp: { available: false, clients: [], servers: [] } }), /mcpNone/);
 });

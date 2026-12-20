@@ -1,11 +1,12 @@
 // data.mjs — what the Equipo tab shows, read at build time.
 //
-// Four sources; nothing here writes to them:
+// Five sources; nothing here writes to them:
 //   roles      agent-hub/roles/lead (the lead's settings and its subagents) and
 //              models.json (the default OpenCode model);
 //   tasks      `hubctl tasks list --json`, the same queue the lead works;
 //   runs       workspaces-panel/logs/runs.jsonl, the audit line of every run;
-//   lead usage the lead's Claude Code transcripts (usage fields only).
+//   lead usage the lead's Claude Code transcripts (usage fields only);
+//   mcp        the MCP servers each client has configured (names and transport only).
 // A missing source leaves its part empty with the reason; the build never fails.
 
 import { spawnSync } from 'node:child_process';
@@ -261,6 +262,97 @@ export function readLeadUsage({ hubDir = HUB_DIR, projectsDir = CLAUDE_PROJECTS,
   return { available: true, roles };
 }
 
+/** The first `key = value` of a TOML table body, as written (quotes included). */
+const tomlValue = (body, key) => body.match(new RegExp(`^${key}\\s*=\\s*(.+?)\\s*$`, 'm'))?.[1] ?? null;
+
+/** `[mcp_servers.NAME]` tables of a Codex config: name, transport and whether it is switched off. Sub-tables (`.env`) are skipped. */
+export function parseCodexMcp(text) {
+  const out = [];
+  const parts = String(text ?? '').split(/^\[(.+?)\]\s*$/m);
+  for (let i = 1; i < parts.length; i += 2) {
+    const header = parts[i].match(/^mcp_servers\.(?:"([^"]+)"|([^."]+))$/);
+    if (!header) continue;
+    const body = parts[i + 1] ?? '';
+    out.push({
+      name: header[1] ?? header[2],
+      transport: tomlValue(body, 'url') ? 'remote' : tomlValue(body, 'command') ? 'local' : null,
+      enabled: tomlValue(body, 'enabled') !== 'false',
+    });
+  }
+  return out;
+}
+
+/** The server table of an OpenCode config: `mcp.servers` (this repo) or the usual `mcp` map. */
+export function parseOpenCodeMcp(config) {
+  const table = config?.mcp?.servers && typeof config.mcp.servers === 'object' ? config.mcp.servers : config?.mcp;
+  return Object.entries(table && typeof table === 'object' ? table : {})
+    .filter(([, spec]) => spec && typeof spec === 'object' && !Array.isArray(spec) && (spec.type || spec.command || spec.url))
+    .map(([name, spec]) => ({
+      name,
+      transport: spec.type === 'remote' || spec.url ? 'remote' : 'local',
+      enabled: spec.enabled !== false,
+    }));
+}
+
+/** Claude Code servers: `type` http/sse or a `url` is remote, anything else runs a command. */
+function claudeMcp(map, scope) {
+  return Object.entries(map && typeof map === 'object' ? map : {}).map(([name, spec]) => ({
+    name,
+    scope,
+    transport: spec?.url || ['http', 'sse'].includes(spec?.type) ? 'remote' : 'local',
+    enabled: true,
+  }));
+}
+
+/**
+ * The MCP servers each client has configured, one row per name with the clients
+ * that carry it. Only names, transport and scope are read: never commands,
+ * arguments, URLs, headers or environment, which is where tokens live. These are
+ * the files, not the live connection: `/mcp` (Claude Code) and `hubctl doctor`
+ * show whether each one answers.
+ */
+export function readMcp({ home = homedir(), claudeDir = process.env.CLAUDE_CONFIG_DIR || null, hubRoot = dirname(HUB_DIR), codexDir = join(home, '.codex'), openCodeDir = join(home, '.config', 'opencode') } = {}) {
+  const found = { claude: [], opencode: [], codex: [] };
+  const tryRead = (read) => { try { return read(); } catch { return null; } };
+  const claudeJson = tryRead(() => readJson(join(claudeDir || home, '.claude.json')));
+  if (claudeJson) {
+    found.claude.push(...claudeMcp(claudeJson.mcpServers, 'user'));
+    for (const project of Object.values(claudeJson.projects ?? {})) found.claude.push(...claudeMcp(project?.mcpServers, 'project'));
+  }
+  const projectFile = tryRead(() => readJson(join(hubRoot, '.mcp.json')));
+  if (projectFile) found.claude.push(...claudeMcp(projectFile.mcpServers, 'project'));
+  // Plugins can ship their own server (a `.mcp.json` or `mcpServers` in plugin.json).
+  const installed = tryRead(() => readJson(join(claudeDir || join(home, '.claude'), 'plugins', 'installed_plugins.json')));
+  for (const entries of Object.values(installed?.plugins ?? installed ?? {})) {
+    for (const entry of Array.isArray(entries) ? entries : [entries]) {
+      if (!entry?.installPath) continue;
+      const bundle = tryRead(() => readJson(join(entry.installPath, '.mcp.json')))
+        ?? tryRead(() => readJson(join(entry.installPath, '.claude-plugin', 'plugin.json')))
+        ?? tryRead(() => readJson(join(entry.installPath, 'plugin.json')));
+      found.claude.push(...claudeMcp(bundle?.mcpServers ?? (bundle && !bundle.name ? bundle : null), 'plugin'));
+    }
+  }
+  for (const file of [join(hubRoot, 'opencode.json'), join(openCodeDir, 'opencode.json')]) {
+    const config = tryRead(() => readJson(file));
+    if (config) found.opencode.push(...parseOpenCodeMcp(config).map((s) => ({ ...s, scope: file.startsWith(hubRoot) ? 'project' : 'user' })));
+  }
+  const codex = tryRead(() => readFileSync(join(codexDir, 'config.toml'), 'utf8'));
+  if (codex) found.codex.push(...parseCodexMcp(codex).map((s) => ({ ...s, scope: 'user' })));
+
+  const byName = new Map();
+  for (const [client, list] of Object.entries(found)) {
+    for (const s of list) {
+      const row = byName.get(s.name) ?? { name: s.name, transport: s.transport, clients: {} };
+      const cell = row.clients[client] ??= { scopes: [], enabled: true };
+      if (!cell.scopes.includes(s.scope)) cell.scopes.push(s.scope);
+      if (s.enabled === false) cell.enabled = false;
+      byName.set(s.name, row);
+    }
+  }
+  const servers = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return { available: servers.length > 0, servers, clients: Object.keys(found).filter((c) => found[c].length) };
+}
+
 /** Everything the page needs, from the real sources. */
 export function readTeam({ hubDir = HUB_DIR, runLog = RUN_LOG, projectsDir = CLAUDE_PROJECTS, now = new Date(), days = 30, leadParked = LEAD_PARKED } = {}) {
   const { tasks, error } = readTasks({ hubDir });
@@ -272,5 +364,6 @@ export function readTeam({ hubDir = HUB_DIR, runLog = RUN_LOG, projectsDir = CLA
     leadUsage: readLeadUsage({ hubDir, projectsDir, now, days }),
     queue: summarizeTasks(tasks, { now }),
     tasksError: error,
+    mcp: readMcp(),
   };
 }
