@@ -33,7 +33,6 @@ function makeRepo() {
   git(repo, 'config', 'user.name', 'T');
   git(repo, 'config', 'user.email', 't@example.invalid');
   git(repo, 'config', 'core.autocrlf', 'false');
-  git(repo, 'config', 'core.autocrlf', 'false');
   writeFileSync(join(repo, 'hub-device.json'), JSON.stringify(CONFIG));
   writeFileSync(join(repo, 'app.gradle'), 'applicationId = "demo.app"\n');
   writeFileSync(join(repo, 'gradle.properties'), 'v=1.2.3\ncode=40\n');
