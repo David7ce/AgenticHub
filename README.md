@@ -150,11 +150,6 @@ node workspaces-panel/tool/cli.mjs build     # then open workspaces-panel/dist/i
 [`workspaces-panel/`](workspaces-panel/README.md) scans every Git repository under
 your workspace root and generates pages that open from disk, with no server or port.
 
-![The Workspaces Panel home: AI usage, repositories and roadmap at a glance](workspaces-panel/assets/panel-home.png)
-
-*The home page, shown with a made-up demo workspace (six sample repos, invented
-usage and roadmap). Yours is generated from your own folders.*
-
 Views: **Home**, **Repositories** (commit calendar and pending work per repo),
 **AI Usage** (quota windows and tokens by subscription, project and model),
 **Roadmap** (rendered read-only from the private `ROADMAP.md`) and **Team** (the
