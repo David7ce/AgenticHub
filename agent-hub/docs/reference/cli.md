@@ -51,6 +51,7 @@ runs remain visible from either side; only external agents are platform-local.
 |---|---|
 | `status [--json] [--no-color]` | One-shot health snapshot, including the task queue |
 | `live [--once] [--json] [--interval MS] [--no-external]` | Who is working now; `q` quits, `r` refreshes, `p` pauses |
+| `claim [--cwd DIR] --agent NAME` / `release [--cwd DIR] [--agent NAME]` | Reserve a Git repository for an interactive agent session (expires 30 min after the last `claim`; calling again refreshes it) or release it. Linked worktrees and subfolders share the repository claim; a second agent cannot take over a live claim |
 | `report [--days N] [--json]` | Completed turns by agent and model: OK, failures, timeouts, p50/p95, cost, and why the rest failed (quota, auth, network, config, spawn, agent-error, timeout, budget) |
 | `spend [--days N] [--date YYYY-MM-DD] [--by ...] [--json\|--csv]` | Tokens by project and day: OpenCode records, Claude cost-only, Codex rollout tokens/estimated cost |
 | `doctor [--json] [--fast]` | Config coherence: registry vs consent, enforced `limits`, expiry, prose-vs-enforced budget, broken relative links in current docs, stale inflight/locks, `core.hooksPath`, `opencode mcp list` (`--fast` skips the network probes it cannot answer honestly). Exit 1 on any `fail` |

@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { basename, join } from "node:path";
 import { defaultSettingsPath, evaluatePosture } from "../../tools/egress-posture.mjs";
 import { readTaskCounts, renderQueueLine } from "../tasks.mjs";
+import { CLAIMS_DIR, readClaims } from "./claim.mjs";
 import {
   CONSENT_PATH,
   HUB,
@@ -143,6 +144,7 @@ export async function gatherStatus() {
     },
     inflight: readInflight(),
     queue,
+    claims: readClaims(CLAIMS_DIR),
     runs,
   };
 }
@@ -243,6 +245,21 @@ export function renderStatus(status, { color = true } = {}) {
 
   const queueText = renderQueueLine(status.queue);
 
+  const nowMs = Date.parse(status.now);
+  const claimRows = status.claims ?? [];
+  const claims = claimRows.length
+    ? claimRows
+        .map((claim) => {
+          if (claim.malformed) return paintFn.yellow(`unreadable ${claim.path ?? ""}`.trim());
+          const where = claim.repo ?? claim.cwd ?? "?";
+          const left = Number.isFinite(nowMs) && Number.isFinite(claim.expiresAt)
+            ? ` ${ageText(Math.max(0, claim.expiresAt - nowMs))} left`
+            : "";
+          return paintFn.green(`${claim.agent ?? "?"} in ${where}${left}`);
+        })
+        .join(paintFn.dim(" · "))
+    : paintFn.dim("none");
+
   const egress = status.egress.ok
     ? paintFn.green("ok")
     : paintFn.yellow(`${status.egress.warnings.length} warning(s)`);
@@ -289,6 +306,7 @@ export function renderStatus(status, { color = true } = {}) {
     `${pad("agents")}${agents}`,
     `${pad("worktrees")}${worktrees}`,
     ...(queueText ? [`${pad("queue")}${paintFn.dim(queueText)}`] : []),
+    `${pad("claims")}${claims}`,
     `${pad("bench")}${bench}`,
     `${pad("egress")}${egress}`,
     `${pad("running")}${running}`,

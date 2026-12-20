@@ -15,6 +15,8 @@ import { existsSync, readFileSync, readdirSync, watch } from 'node:fs';
 import { join, basename } from 'node:path';
 import { promisify } from 'node:util';
 
+export { readClaims } from './commands/claim.mjs';
+
 const run = promisify(execFile);
 
 const AGENT_RE = /opencode|codex|claude|hermes|hub-acp|hub-mcp|acp-client/i;
@@ -134,7 +136,7 @@ export function snapshotTrees(trees, { now = Date.now() } = {}) {
 
 /** Assemble one frame; pure enough to test without touching the OS. */
 export function buildLiveModel({
-  status, locks = [], external = [], trees = [], now = Date.now(),
+  status, locks = [], claims = [], external = [], trees = [], now = Date.now(),
 }) {
   const inflight = (status.inflight ?? []).map((row) => ({
     ...row,
@@ -146,6 +148,7 @@ export function buildLiveModel({
     platform: process.platform,
     inflight,
     locks,
+    claims,
     external,
     trees,
     runs: status.runs ?? [],
@@ -210,6 +213,18 @@ export function renderLive(model, { color = true, width = 110 } = {}) {
       ? (tree.watching ? 'watching, no edits yet' : 'not watched')
       : `${tree.changes} change(s), last ${ago(tree.lastChangeMs)} ago`;
     lines.push(paint.dim(`  ${clip(tree.cwd, 52).padEnd(52)} ${activity}`));
+  }
+  lines.push('');
+
+  const claims = model.claims ?? [];
+  lines.push(paint.bold(`claims · ${claims.length}`));
+  if (!claims.length) lines.push(paint.dim('  none'));
+  for (const claim of claims) {
+    const state = claim.malformed ? paint.yellow('unreadable') : paint.green('held');
+    const who = claim.agent ?? '?';
+    const left = claim.expiresAt == null ? '' : `${ago(Math.max(0, claim.expiresAt - model.now))} left`;
+    const where = claim.repo ?? claim.cwd ?? claim.path;
+    lines.push(`  ${clip(where, 52).padEnd(52)} ${String(who).padEnd(9)} ${state}  ${left}`.trimEnd());
   }
   lines.push('');
 

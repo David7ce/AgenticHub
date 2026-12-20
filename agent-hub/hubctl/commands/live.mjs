@@ -7,6 +7,7 @@
  */
 import {
   buildLiveModel,
+  readClaims,
   readLocks,
   renderLive,
   scanExternalProcesses,
@@ -14,13 +15,16 @@ import {
   watchTrees,
 } from "../live.mjs";
 import { LOCKS_DIR, dim, useColor } from "../common.mjs";
+import { CLAIMS_DIR } from "./claim.mjs";
 import { gatherStatus } from "./status.mjs";
 
 async function liveFrame({ trees, external, status }) {
   const locks = readLocks(LOCKS_DIR);
+  const claims = readClaims(CLAIMS_DIR);
   const cwds = [
     ...status.inflight.map((row) => row.cwd),
     ...locks.map((lock) => lock.cwd),
+    ...claims.map((claim) => claim.repo ?? claim.cwd),
   ].filter(Boolean);
   // Start watchers for trees that appeared since the last frame.
   for (const cwd of cwds) {
@@ -32,6 +36,7 @@ async function liveFrame({ trees, external, status }) {
   return buildLiveModel({
     status,
     locks,
+    claims,
     external: external ?? [],
     trees: snapshotTrees(trees),
   });

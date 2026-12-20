@@ -36,6 +36,7 @@ import { applyTemplate, parseVars } from "../task-templates.mjs";
 import { runInSandbox } from "../sandbox-run.mjs";
 import { afterFailure } from "../task-escalation.mjs";
 import { spawnSync } from "node:child_process";
+import { CLAIMS_DIR, liveClaimFor } from "./claim.mjs";
 
 function gitHead(cwd) {
   const r = spawnSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8", windowsHide: true });
@@ -85,6 +86,13 @@ const TASK_USAGE = `usage: hubctl tasks <command>
       After two tries on one rung it moves the task up the ladder, or to the owner
 `;
 
+function warnClaimed(repo) {
+  const claim = liveClaimFor(repo, { claimsDir: CLAIMS_DIR });
+  if (!claim) return;
+  const who = claim.malformed ? 'an unreadable claim' : `agent ${claim.agent ?? '?'}`;
+  process.stderr.write(`warning: ${claim.repo ?? repo} is claimed by ${who}; a hub write could collide with its work (release: hubctl release --cwd "${claim.repo ?? repo}")\n`);
+}
+
 function openTasks() {
   mkdirSync(dirname(TASKS_DB), { recursive: true });
   return openTaskDb(TASKS_DB);
@@ -128,6 +136,7 @@ function parseHubResult(stdout) {
 }
 
 async function runOneTask(db, task, opts) {
+  warnClaimed(task.repo);
   const info = repoInfo(task.repo);
   if (!info) throw new Error(`not a git repository: ${task.repo}`);
   // A rejected task continues in the worktree it already has.
@@ -215,6 +224,7 @@ async function runTaskQueue(argv) {
   if (opts.dryRun) {
     const next = listTasks(db, { state: "queued", limit: 1 })[0];
     if (!next) return process.stdout.write("no queued tasks\n");
+    warnClaimed(next.repo);
     process.stdout.write(`${renderTask(next)}\n  repo ${next.repo}\n  agent ${next.agent}\n  worktree under .git/agent-worktrees\n`);
     return;
   }
@@ -291,6 +301,7 @@ export function runTasks(argv) {
 
   if (sub === "add") {
     const repo = resolve(taskFlag(rest, "--repo", process.cwd()));
+    warnClaimed(repo);
     const agent = taskFlag(rest, "--agent");
     if (!agent) throw new Error("a task needs --agent");
     if (rest.includes("--init")) {

@@ -39,6 +39,7 @@ import { runDesk } from "./commands/desk.mjs";
 import { runLead } from "./commands/lead.mjs";
 import { runLine } from "./commands/line.mjs";
 import { runCompare } from "./commands/compare.mjs";
+import { runClaim, runRelease } from "./commands/claim.mjs";
 
 export { buildHubArgs, inferSessionAgent, summarizeConsent } from "./common.mjs";
 export {
@@ -51,6 +52,7 @@ export {
 } from "./commands/status.mjs";
 export { ageLabel, planPrune } from "./commands/worktree.mjs";
 export { estimateGo, humanTokens, opencodeStatsCommand } from "./commands/usage.mjs";
+export { readClaims } from "./commands/claim.mjs";
 
 async function main() {
   const argv = process.argv.slice(2);
@@ -82,6 +84,8 @@ async function main() {
   if (command === "lead") return runLead(argv);
   if (command === "line") return runLine(argv);
   if (command === "compare") return runCompare(argv.slice(1));
+  if (command === "claim") return runClaim(argv);
+  if (command === "release") return runRelease(argv);
   if (command === "-h" || command === "--help" || command === "help") {
     process.stdout.write(
       [
@@ -102,6 +106,8 @@ async function main() {
         "  models --codex [--json]          newest Codex model per family vs models.json (informational)",
         "  run <agent> [--worktree] [--model ID]   run one agent through hub-acp",
         "  handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]   relay this tree to another agent (quota ran out)",
+        "  claim [--cwd DIR] --agent NAME  reserve this repository for an interactive session (30m, refreshed by each claim)",
+        "  release [--cwd DIR] [--agent NAME]  release the repository claim",
         "  tasks add|list|show|run|done|block|cancel|retry   the thin work queue (hubctl tasks --help)",
         "  lead [--herdr] [--model opus|sonnet] [--effort medium]   open the project lead (Claude Code in roles/lead): plans, queues and rejects; never accepts",
         "  line [--watch] [--plain]   one line for a header: the lead's state and the queue (running, queued, review, owner)",

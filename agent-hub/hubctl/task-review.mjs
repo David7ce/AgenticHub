@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { detectVerifyCommand, tailLines } from './commands/verify.mjs';
+import { CLAIMS_DIR, liveClaimFor } from './commands/claim.mjs';
 import { finishTask, getTask, retryTask } from './tasks.mjs';
 import { escalationOnReject } from './task-escalation.mjs';
 
@@ -47,13 +48,18 @@ function detect(dir) {
  * Throws with the reason when any step refuses; nothing is merged then.
  */
 export function acceptTask(db, id, opts = {}) {
-  const { commit = null, verify = true, cmd = null, copy = [], timeout = 600_000, evidenceDir, log = () => {} } = opts;
+  const { commit = null, verify = true, cmd = null, copy = [], timeout = 600_000, evidenceDir, log = () => {}, claimsDir = CLAIMS_DIR, now = Date.now() } = opts;
   const task = getTask(db, id);
   if (!task) throw new Error(`no such task: ${id}`);
   if (task.state !== 'review') throw new Error(`only a task in review can be accepted (is ${task.state})`);
   const tree = task.worktree;
   if (!tree || !existsSync(tree)) throw new Error('the task has no worktree left: nothing to merge (use `tasks done --evidence`)');
   const repo = must(git(['rev-parse', '--show-toplevel'], task.repo), 'main checkout');
+  const claim = liveClaimFor(repo, { claimsDir, now });
+  if (claim) {
+    if (claim.malformed) throw new Error(`the main repo ${repo} has an unreadable claim file: ${claim.path}`);
+    throw new Error(`the main repo ${repo} is claimed by ${claim.agent ?? 'another agent'}: release it before accepting`);
+  }
 
   const copies = copy.map((path) => {
     const rel = safeRelative(path);
