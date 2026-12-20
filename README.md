@@ -103,7 +103,7 @@ embedded SQLite; there are no npm dependencies.
 - **Models (optional):** plans or API keys through your agent clients, OpenRouter, and
   local models with llama.cpp, only worth it on a powerful GPU with plenty of RAM.
   See [Models](agent-hub/docs/capabilities.md#models-all-optional).
-- **Design (optional):** Penpot with its MCP server, or [OpenPencil](agent-hub/docs/capabilities.md#openpencil) for a local desktop app, as the open Figma alternative for
+- **Design (optional):** Penpot with its MCP server, the open Figma alternative, or [pen.dev](agent-hub/docs/capabilities.md#pendev) `.pen` files, for
   working with agents. See [Design](agent-hub/docs/capabilities.md#design-optional).
 - **Core MCP servers (OpenCode):** `hubctl doctor` fails when OpenCode does not list
   both `agent-hub` (this hub) and `playwright`. They are declared in your own
