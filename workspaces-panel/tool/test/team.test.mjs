@@ -250,12 +250,15 @@ test('MCP servers: Codex tables, OpenCode maps and Claude files give names and t
     mkdirSync(hubRoot, { recursive: true });
     writeFileSync(join(home, '.claude.json'), JSON.stringify({
       mcpServers: { shared: { command: 'node', args: ['TOKEN-ARG'] }, web: { type: 'http', url: 'https://secret.example/mcp', headers: { Authorization: 'Bearer SECRET' } } },
-      projects: { p: { mcpServers: { only: { command: 'x' } } } },
+      projects: { p: { mcpServers: { only: { command: 'x' } } }, [join(dir, 'music')]: {} },
     }));
+    mkdirSync(join(dir, 'music'), { recursive: true });
+    writeFileSync(join(dir, 'music', '.mcp.json'), JSON.stringify({ mcpServers: { daw: { type: 'stdio', command: 'node', args: ['TOKEN-ARG'] } } }));
     writeFileSync(join(home, '.codex', 'config.toml'), '[mcp_servers.shared]\ncommand = "node"\n[mcp_servers.shared.env]\nK = "SECRET"\n');
     writeFileSync(join(hubRoot, 'opencode.json'), JSON.stringify({ mcp: { servers: { shared: { type: 'local', command: ['node'] } } } }));
     const mcp = readMcp({ home, hubRoot, codexDir: join(home, '.codex'), openCodeDir: join(dir, 'none') });
-    assert.deepEqual(mcp.servers.map((s) => s.name), ['only', 'shared', 'web']);
+    assert.deepEqual(mcp.servers.map((s) => s.name), ['daw', 'only', 'shared', 'web']);
+    assert.deepEqual(mcp.servers.find((s) => s.name === 'daw').clients.claude.scopes, ['project']);
     assert.deepEqual(Object.keys(mcp.servers.find((s) => s.name === 'shared').clients), ['claude', 'opencode', 'codex']);
     assert.equal(mcp.servers.find((s) => s.name === 'web').transport, 'remote');
     assert.deepEqual(mcp.servers.find((s) => s.name === 'only').clients.claude.scopes, ['project']);

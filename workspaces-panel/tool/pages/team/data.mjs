@@ -319,8 +319,12 @@ export function readMcp({ home = homedir(), claudeDir = process.env.CLAUDE_CONFI
     found.claude.push(...claudeMcp(claudeJson.mcpServers, 'user'));
     for (const project of Object.values(claudeJson.projects ?? {})) found.claude.push(...claudeMcp(project?.mcpServers, 'project'));
   }
-  const projectFile = tryRead(() => readJson(join(hubRoot, '.mcp.json')));
-  if (projectFile) found.claude.push(...claudeMcp(projectFile.mcpServers, 'project'));
+  // Each project Claude Code knows can carry a `.mcp.json` (the music workspace's `daw`, for one); AgenticHub's own counts too.
+  const projectRoots = new Set([hubRoot, ...Object.keys(claudeJson?.projects ?? {})]);
+  for (const root of projectRoots) {
+    const projectFile = tryRead(() => readJson(join(root, '.mcp.json')));
+    if (projectFile) found.claude.push(...claudeMcp(projectFile.mcpServers, 'project'));
+  }
   // Plugins can ship their own server (a `.mcp.json` or `mcpServers` in plugin.json).
   const installed = tryRead(() => readJson(join(claudeDir || join(home, '.claude'), 'plugins', 'installed_plugins.json')));
   for (const entries of Object.values(installed?.plugins ?? installed ?? {})) {
