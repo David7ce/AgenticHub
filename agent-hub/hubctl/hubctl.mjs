@@ -40,6 +40,7 @@ import { runLead } from "./commands/lead.mjs";
 import { runLine } from "./commands/line.mjs";
 import { runCompare } from "./commands/compare.mjs";
 import { runClaim, runRelease } from "./commands/claim.mjs";
+import { runDevice } from "./commands/device.mjs";
 
 export { buildHubArgs, inferSessionAgent, summarizeConsent } from "./common.mjs";
 export {
@@ -86,6 +87,7 @@ async function main() {
   if (command === "compare") return runCompare(argv.slice(1));
   if (command === "claim") return runClaim(argv);
   if (command === "release") return runRelease(argv);
+  if (command === "device") return runDevice(argv.slice(1));
   if (command === "-h" || command === "--help" || command === "help") {
     process.stdout.write(
       [
@@ -108,6 +110,7 @@ async function main() {
         "  handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]   relay this tree to another agent (quota ran out)",
         "  claim [--cwd DIR] --agent NAME  reserve this repository for an interactive session (30m, refreshed by each claim)",
         "  release [--cwd DIR] [--agent NAME]  release the repository claim",
+        "  device doctor|install|shot|logs  put a build on the phone and check it starts (hubctl device --help)",
         "  tasks add|list|show|run|done|block|cancel|retry   the thin work queue (hubctl tasks --help)",
         "  lead [--herdr] [--model opus|sonnet] [--effort medium]   open the project lead (Claude Code in roles/lead): plans, queues and rejects; never accepts",
         "  line [--watch] [--plain]   one line for a header: the lead's state and the queue (running, queued, review, owner)",

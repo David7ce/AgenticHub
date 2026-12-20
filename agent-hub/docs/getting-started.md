@@ -108,6 +108,29 @@ node "C:\path\to\clone\agent-hub\hub.mjs" %*
 Elsewhere, run `npm link` in `agent-hub/`. Without either, use
 `node <clone>/agent-hub/hub.mjs` instead of `hub`.
 
+## Try an Android build on a phone
+
+An agent in a sandbox cannot reach your phone, so the person at the keyboard (or
+the lead session) installs. `hub device` does the repeatable part: it builds the
+project, optionally with a task's uncommitted work applied on top, installs the
+APK with `adb`, opens the app and reports its version, process and crash log.
+Whatever it changed in the project is undone afterwards, also when the build fails.
+
+```powershell
+hub device doctor                                  # adb found? which phones are attached
+hub device install --repo D:\work\app --task t-20261220-... --bump patch
+hub device shot --out shot.png                     # screenshot of the phone
+hub device logs                                    # crash buffer
+```
+
+The project describes its build in a committed `hub-device.json`: the
+`package`, the `build` command, the `apk` path, an optional `testCopy` (a text
+edit that adds an application-id suffix, so the build sits beside the store app
+instead of replacing it) and an optional `version` (the file and patterns that
+`--bump` raises). `hub device --help` lists every field. Signing keys are never read
+or copied. A bumped version is only for that install: set the same one when you
+accept the task.
+
 ## Where local state lives
 
 Configuration stays in this clone. By default, runtime logs and personal state
