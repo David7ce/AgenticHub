@@ -20,6 +20,21 @@ Decided by the owner on 2026-12-22: the dashboard, one main harness (today Claud
 Code) driving the work, and DeepSeek through an OpenCode subscription for delegation.
 Container isolation must not be lost.
 
+## Security and efficiency
+
+Instructions and the model's own caution help, but they are not a boundary: what must
+not happen is stopped by the harness, the operating system or a container.
+
+- **Two levels, by risk.** Editing code or text: the `deepseek` skill without a
+  container, with no shell. Running tests, installing packages or touching code from
+  others: inside `sbx`.
+- **The main harness is the larger exposure.** It works on the whole machine. Turn on
+  Claude Code's `/sandbox` (on Fedora it needs `bubblewrap` and `socat`), do not skip
+  permission prompts, and deny reading SSH keys and secret files.
+- **Keep a way back.** Work committed and pushed, and a backup of what is not in git.
+- **Check the delegation pays off.** Note the time, how much had to be corrected and
+  what the main harness spent asking and reviewing.
+
 ## Next
 
 1. Try the [`deepseek` skill](.claude/skills/deepseek/SKILL.md) on two or three real
@@ -32,6 +47,9 @@ Container isolation must not be lost.
    [sbx-releases](https://github.com/docker/sbx-releases/releases) is reported to work
    there, not tried here. Arch has community packages in the
    AUR ([`docker-sbx`](https://aur.archlinux.org/packages/docker-sbx)).
+   Check which OpenCode version the sandbox has: the skill's permissions are written
+   for OpenCode 2. `sbx` is proprietary and needs a Docker account; Podman is the open
+   alternative, with weaker isolation. Set `--memory`.
 3. Once both work, plan the removals.
 
 ## The hub, part by part
