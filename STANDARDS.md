@@ -8,12 +8,19 @@ say why. It is public: nothing personal goes here.
 
 ## Principles
 
-1. **Simple first.** Do not build what is not needed yet, or what an existing tool
-   already does. Delete what is not used.
-2. **Readable.** Clear names, small functions, comments that say why.
-3. **Verifiable.** A rule a machine can check is automated.
-4. **Reversible.** Small commits, pushed. A backup of what is not in git.
-5. **Free to work, limited where it cannot be undone.**
+- **YAGNI.** Do not build what is not needed yet.
+- **KISS.** The simplest thing that works.
+- **DRY.** One place for each thing. Do not rebuild what a model, harness or tool
+  already does.
+- **DIY.** Reuse, integrate or adapt what exists before making something new. When you
+  do make it, with or without an AI agent, you must be able to understand, run and fix
+  it without one.
+- **Open source first**, and little to maintain: few dependencies and little cost.
+- **Independent.** Do not depend on one provider, model, harness or platform.
+- **Readable.** Clear names, small functions, comments that say why.
+- **Verifiable.** A rule a machine can check is automated.
+- **Reversible.** Small commits, pushed. A backup of what is not in git.
+- **Free to work, limited where it cannot be undone.**
 
 ## Every project has
 
