@@ -37,11 +37,14 @@ To pass work to DeepSeek, use the `deepseek` skill in `.claude/skills/`.
 2. Touching `agent-hub/`: read [`agent-hub/AGENTS.md`](agent-hub/AGENTS.md). Touching
    `workspaces-panel/`: read [`workspaces-panel/README.md`](workspaces-panel/README.md).
 3. Touching a project repo: read **its** `AGENTS.md` first. Open work goes to
-   [`workspaces-panel/working/ROADMAP.md`](workspaces-panel/working/ROADMAP.md) —the only roadmap,
+   [`workspaces-panel/working/ROADMAP.md`](workspaces-panel/working/ROADMAP.md) (AgenticHub itself: the public `ROADMAP.md`),
    with its priority— and one line to `JOURNAL.md`; a repo's `docs/agent/` files
    were retired and live in its git history.
 4. Do not recreate `categories/` here. General docs go to the vault; project docs
    stay with the project.
+
+AgenticHub's own open work is in the public [`ROADMAP.md`](ROADMAP.md) (owner, 2026-12-22):
+keep it generic. The private files below hold everything personal and the other projects.
 
 ## `workspaces-panel/working/` — personal, private
 
@@ -68,7 +71,7 @@ Chat history is **not** shared between harnesses; a session that dies mid-task
 leaves a transcript the next harness cannot read. So the state goes in three central
 files, and nowhere else:
 
-- `workspaces-panel/working/ROADMAP.md` — the only roadmap: open work, its state and its
+- `workspaces-panel/working/ROADMAP.md` — the personal roadmap: open work, its state and its
   priority (P0 blocks revenue or has a date; P1 is the main product; P2 planned; P3
   parked). One P0 at a time. Finished items are deleted, and so are items with no
   next action: only live work stays.
