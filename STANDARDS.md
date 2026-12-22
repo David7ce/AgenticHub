@@ -46,6 +46,8 @@ say why. It is public: nothing personal goes here.
 ## Agents
 
 - May edit, run tests and commit without asking.
+- In shared repositories, work on a branch; a person reviews it before it reaches `main`.
+  In the owner's own repositories, `main` is fine.
 - Ask before deleting outside the project, rewriting history, publishing, spending or
   changing the system. A project's `AGENTS.md` may grant some of these.
 - One writer per working tree.
