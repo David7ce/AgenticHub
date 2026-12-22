@@ -27,6 +27,7 @@ The centre is the panel (repositories, roadmap, handoff) and what the current ha
 needs around it. Do not add orchestration; read
 [`agent-hub/docs/direction.md`](agent-hub/docs/direction.md) before changing the design.
 To pass work to DeepSeek, use the `deepseek` skill in `.claude/skills/`.
+Follow [`STANDARDS.md`](STANDARDS.md), the default for all the owner's projects (owner, 2026-12-22).
 
 ## Before you start
 
@@ -40,7 +41,8 @@ To pass work to DeepSeek, use the `deepseek` skill in `.claude/skills/`.
    [`workspaces-panel/working/ROADMAP.md`](workspaces-panel/working/ROADMAP.md) (AgenticHub itself: the public `ROADMAP.md`),
    with its priority— and one line to `JOURNAL.md`; a repo's `docs/agent/` files
    were retired and live in its git history.
-4. Do not recreate `categories/` here. General docs go to the vault; project docs
+4. Do not recreate `categories/` here. The shared engineering standard is
+   `STANDARDS.md`; other general docs go to the vault; project docs
    stay with the project.
 
 AgenticHub's own open work is in the public [`ROADMAP.md`](ROADMAP.md) (owner, 2026-12-22):

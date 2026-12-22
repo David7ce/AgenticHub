@@ -51,6 +51,8 @@ not happen is stopped by the harness, the operating system or a container.
    for OpenCode 2. `sbx` is proprietary and needs a Docker account; Podman is the open
    alternative, with weaker isolation. Set `--memory`.
 3. Once both work, plan the removals.
+4. Review [`STANDARDS.md`](STANDARDS.md) (a draft) and point each project's `AGENTS.md`
+   to it, starting with one.
 
 ## The hub, part by part
 

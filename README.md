@@ -6,6 +6,9 @@
 > infrastructure around the current harness. See [Direction](agent-hub/docs/direction.md);
 > what follows describes the code as it is.
 
+The [engineering standard](STANDARDS.md) for people and agents, and the
+[roadmap](ROADMAP.md).
+
 AgenticHub is a local **control room** for AI coding agents. It lets agents such as
 Claude Code, OpenCode and Codex delegate work to each other through one consent
 gate and an append-only audit log, queues bounded tasks into isolated Git
