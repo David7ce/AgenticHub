@@ -11,6 +11,9 @@ them, so their tool definitions do not take context from every session.
 | Music project | [daw-mcp](https://github.com/David7ce/daw-mcp) and [audio2score-mcp](https://github.com/David7ce/audio2score-mcp) | Bitwig or Ableton; audio to score. Template: [music workspace](../templates/music-workspace/README.md) |
 | Design project | The owner's pen.dev server (not published) | Only when a preview is needed; `.pen` stays plain JSON |
 
+The owner's installed software was reviewed on 2026-12-22: it needs no other server
+for now. The per-application list is personal and stays out of this repository.
+
 Account connectors (Raindrop, Gmail) are turned on in the chat client, not
 configured in this repository.
 

@@ -68,5 +68,4 @@ Known gaps:
 
 ## Still to define
 
-The review of the rest of the owner's software, what happens to
-`sbx`, and which hub parts leave.
+What happens to `sbx` and which hub parts leave.
