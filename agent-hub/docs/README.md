@@ -5,7 +5,9 @@ Start with setup, then use the reference for the component you are changing.
 
 | Page                                                       | Purpose                                                         |
 |------------------------------------------------------------|-----------------------------------------------------------------|
-| [Target workflow and next-agent plan](target-workflow.md)  | Current owner requirements, candidate validation and next steps |
+| [Direction](direction.md)                                  | Current goal, the skill trial and its permission test            |
+| [Initial audit](audit-2026-12-22.md) (Spanish)             | What exists, component by component, and the open decisions      |
+| [Target workflow and next-agent plan](target-workflow.md)  | Earlier requirements, superseded by Direction                    |
 | [Getting started](getting-started.md)                      | Requirements, first call, first task, chat client               |
 | [Capabilities and stack](capabilities.md)                  | What is implemented, requirements, agent client status          |
 | [Security model](security-model.md)                        | Boundaries, privacy and credential handling                     |

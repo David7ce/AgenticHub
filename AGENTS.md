@@ -21,6 +21,13 @@ It is not a general documentation workspace. General notes and research live in 
 external vault (`D:\Vaults\Markdown-vault\AI-vault\`); project state lives
 in each project repo; scripts and installers live in the toolbox repo.
 
+## Direction
+
+The centre is the panel (repositories, roadmap, handoff) and what the current harness
+needs around it. Do not add orchestration; read
+[`agent-hub/docs/direction.md`](agent-hub/docs/direction.md) before changing the design.
+To pass work to DeepSeek, use the `deepseek` skill in `.claude/skills/`.
+
 ## Before you start
 
 0. Run `hub brief` first: doctor, dirty repos, last runs,

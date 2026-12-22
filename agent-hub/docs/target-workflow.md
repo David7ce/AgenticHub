@@ -1,6 +1,6 @@
 # Target workflow and next-agent plan
 
-Updated: 2026-12-03. Status: historical workflow and acceptance checks; the
+**Superseded on 2026-12-22 by [Direction](direction.md).** Updated: 2026-12-03. Status: historical workflow and acceptance checks; the
 owner's native-first requirements and current roadmap take precedence. Read this
 before proposing further architecture or provider changes.
 

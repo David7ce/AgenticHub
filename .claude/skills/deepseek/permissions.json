@@ -1,0 +1,86 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
+    "delegado": {
+      "mode": "primary",
+      "description": "Trabajo delegado desde Claude: lee y edita el proyecto, sin shell ni red.",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.example",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*.env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".git/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/.git/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".claude/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "opencode.json*",
+          "effect": "deny"
+        },
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    }
+  }
+}

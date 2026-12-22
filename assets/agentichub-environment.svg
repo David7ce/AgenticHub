@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="868" viewBox="0 0 960 868" role="img" aria-labelledby="t d">
   <title id="t">AgenticHub in its environment</title>
-  <desc id="d">Diagram of the tools around AgenticHub. On the left: Git (required, one worktree per task), VS Code, which also hosts the Claude Code extension and GitHub Copilot Chat, and Herdr (optional), and Node.js (required). In the centre: the AgenticHub hub with a consent gate, an audit log and a task queue. On the right: Claude Code, OpenCode and Codex, each keeping its own harness; at least one agent is required. Claude Code and OpenCode reach the hub over MCP, and the hub drives all three over ACP, so agents never call each other directly. An optional Docker Sandboxes microVM runs tasks in isolation on Windows. An optional dashboard shows repositories, AI usage and the roadmap. A band of optional model sources (plans and API keys, OpenRouter, and local llama.cpp with a Qwen model, which needs a big GPU and RAM) sits above the operating systems. A band of command-line tools (PowerShell, Bash, zsh, GitHub CLI, pnpm, the Playwright MCP server that hubctl doctor checks, the optional Penpot, pen.dev and Blender design and 3D tools with their MCP servers, rg, jq, fd, fzf, just, uv, curl, FFmpeg) is the author's setup. The design principles are KISS and YAGNI. Along the bottom: Windows (the author's setup), macOS and Linux (best effort). Product logos belong to their owners and only identify the tools; the hub, the dashboard, Playwright MCP, llama.cpp and the search tools use generic glyphs.</desc>
+  <desc id="d">Diagram of the tools around AgenticHub. On the left: Git (required, one worktree per task), VS Code, which also hosts the Claude Code extension and GitHub Copilot Chat, and Herdr (optional), and Node.js (required). In the centre: AgenticHub, with the panel, skills and permissions, and the hub parts that are under review: consent gate, audit log and task queue. On the right: Claude Code, OpenCode and Codex, each keeping its own harness; at least one agent is required. Claude Code is the harness of the day and delegates to OpenCode with the deepseek skill; Claude Code and OpenCode can also reach the hub over MCP, and the hub drives all three over ACP, so agents never call each other directly. An optional Docker Sandboxes microVM runs tasks in isolation on Windows. An optional dashboard shows repositories, AI usage and the roadmap. A band of optional model sources (plans and API keys, OpenRouter, and local llama.cpp with a Qwen model, which needs a big GPU and RAM) sits above the operating systems. A band of command-line tools (PowerShell, Bash, zsh, GitHub CLI, pnpm, the Playwright MCP server that hubctl doctor checks, the optional Penpot, pen.dev and Blender design and 3D tools with their MCP servers, rg, jq, fd, fzf, just, uv, curl, FFmpeg) is the author's setup. The design principles are KISS and YAGNI. Along the bottom: Windows (the author's setup), macOS and Linux (best effort). Product logos belong to their owners and only identify the tools; the hub, the dashboard, Playwright MCP, llama.cpp and the search tools use generic glyphs.</desc>
   <style>
     text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
     .n { font-size: 16px; font-weight: 700; fill: #1f2430; }
@@ -80,12 +80,12 @@
     <g class="g"><circle cx="24" cy="24" r="6"/><path d="M24 18V8"/><path d="M24 30V40"/><path d="M18 24H8"/><path d="M30 24H40"/><circle cx="24" cy="8" r="3"/><circle cx="24" cy="40" r="3"/><circle cx="8" cy="24" r="3"/><circle cx="40" cy="24" r="3"/></g>
   </g>
   <text x="404" y="78" class="n">AgenticHub</text>
-  <text x="404" y="98" class="l">Control room</text>
-  <text x="344" y="128" class="l">All delegation goes through</text>
-  <text x="344" y="144" class="l">the hub, not agent-to-agent.</text>
+  <text x="404" y="98" class="l">Panel and skills</text>
+  <text x="344" y="128" class="l">Repos, roadmap, handoff;</text>
+  <text x="344" y="144" class="l">skills and permissions.</text>
   <g>
     <rect x="346" y="156" width="188" height="68" rx="10" fill="#fffbeb" stroke="#b45309"/>
-    <text x="360" y="180" class="b">Consent gate</text>
+    <text x="360" y="180" class="b">Hub consent gate</text>
     <text x="360" y="200" class="l">Checked before an agent</text>
     <text x="360" y="216" class="l">starts (consent.json).</text>
     <rect x="346" y="232" width="188" height="68" rx="10" fill="#ffffff" stroke="#d5d9e0"/>
@@ -122,8 +122,8 @@
       <g transform="translate(10 10) scale(1.1667)"><path fill="#D97757" fill-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z"/></g>
     </g>
     <text x="722" y="116" class="n">Claude Code</text>
-    <text x="722" y="136" class="l">Chat surface and worker.</text>
-    <text x="722" y="154" class="l">via claude-agent-acp adapter</text>
+    <text x="722" y="136" class="l">Harness of the day.</text>
+    <text x="722" y="154" class="l">deepseek skill → OpenCode</text>
   </g>
   <g>
     <rect x="648" y="180" width="264" height="88" rx="12" fill="#f6f7f9" stroke="#d5d9e0"/>

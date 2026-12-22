@@ -2,6 +2,10 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 
+> **Direction (2026-12-22):** AgenticHub is moving from orchestration to the
+> infrastructure around the current harness. See [Direction](agent-hub/docs/direction.md);
+> what follows describes the code as it is.
+
 AgenticHub is a local **control room** for AI coding agents. It lets agents such as
 Claude Code, OpenCode and Codex delegate work to each other through one consent
 gate and an append-only audit log, queues bounded tasks into isolated Git
@@ -38,11 +42,19 @@ file for the queue, and a dashboard that opens from disk with no server.
 
 ## How it works
 
-Not every operation takes every path: direct calls (`hub ask`, MCP tools) go to the
-consent gate, while the task queue adds a worktree, an optional sandbox and a human
-review step.
+The centre is the panel (repositories, roadmap, handoff): the current harness starts
+there, does the work and hands bounded tasks to DeepSeek with a skill. AgenticHub
+does not plan or route. See [Direction](agent-hub/docs/direction.md).
 
-![How AgenticHub works: you reach the hub through a chat client over MCP or the hubctl CLI; direct calls pass optional routing, queued tasks pass the task queue and a git worktree; both pass the consent gate, which logs every attempt, before the hub starts an agent over ACP; the result goes to review and verification and only the owner accepts it. Docker Sandboxes can run the agent in a microVM instead. Apart from that flow, hubctl compare sends one prompt to several models without starting an agent.](assets/agentichub-how-it-works.svg)
+![How AgenticHub works: you talk to the harness of the day, today Claude Code; it reads and updates AgenticHub (panel, skills, permissions) and delegates to DeepSeek through OpenCode with the deepseek skill; integrations with software and other machines are still to define, and the hub is under review.](assets/agentichub-how-it-works.svg)
+
+### The hub (under review)
+
+Its code is still here and works as before. Not every operation takes every path: direct
+calls (`hub ask`, MCP tools) go to the consent gate, while the task queue adds a
+worktree, an optional sandbox and a human review step.
+
+![The hub's flow: you reach the hub through a chat client over MCP or the hubctl CLI; direct calls pass optional routing, queued tasks pass the task queue and a git worktree; both pass the consent gate, which logs every attempt, before the hub starts an agent over ACP; the result goes to review and verification and only the owner accepts it. Docker Sandboxes can run the agent in a microVM instead. Apart from that flow, hubctl compare sends one prompt to several models without starting an agent.](assets/agentichub-hub-flow.svg)
 
 - **You direct the work.** The owner writes the prompts and directions. Agents turn
   them into roadmap entries (they keep `ROADMAP.md` current with what you ask for) and

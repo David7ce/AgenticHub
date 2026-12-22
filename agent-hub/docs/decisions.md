@@ -6,6 +6,15 @@ The standing decisions behind the hub, newest first. Each says what was decided 
 what it left out. Old surveys of the alternatives are not kept in the tree; they are
 in git history.
 
+## 2026-12-22 — Infrastructure around the harness, not an orchestrator
+
+The panel (repositories, roadmap, handoff) is the centre the current harness starts
+from. Delegation to DeepSeek is tried as a skill plus OpenCode permissions, without
+the hub. Own code only when a skill and native configuration are not enough. The
+owner found the hub's isolation and orchestration safe but slow, complex and costly
+in tokens. Left out for now: removing anything, the MCP minimum, the future of
+`sbx`. See [Direction](direction.md).
+
 ## 2026-11-25 — A context ceiling is a cap like the budget, not a suggestion
 
 Once `usage_update.used` crosses `--max-context` (or the grant's
