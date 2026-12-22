@@ -27,7 +27,10 @@ Container isolation must not be lost.
 2. Run the same delegation inside `sbx` without the hub, and write it down as a
    skill. `sbx` supports Ubuntu 24.04 or later with KVM on Linux
    ([requirements](https://docs.docker.com/ai/sandboxes/install/)); the hub's runner
-   has only been used on Windows.
+   has only been used on Windows. Fedora is
+   not officially supported: the Rocky Linux RPM from
+   [sbx-releases](https://github.com/docker/sbx-releases/releases) is reported to work
+   there, not tried here.
 3. Once both work, plan the removals.
 
 ## The hub, part by part
