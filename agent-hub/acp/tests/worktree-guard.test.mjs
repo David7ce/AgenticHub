@@ -38,6 +38,9 @@ test('escapingPath flags a write to the main checkout or elsewhere, not inside t
   assert.equal(escapingPath({ kind: 'move', rawInput: { destination: 'E:\\x' } }, WT, { allowed: [], platform: 'win32' }), 'E:\\x');
   // The main checkout stays forbidden even when it sits under an allowed dir.
   assert.equal(escapingPath(edit('D:\\R\\repo\\a.kt'), WT, { allowed: ['D:\\R'], platform: 'win32' }), 'D:\\R\\repo\\a.kt');
+  // Relative paths count from the worktree, and `..` can still climb out of it.
+  assert.equal(escapingPath(edit('src/seed/seed.hpp'), WT, { allowed: [], platform: 'win32' }), null);
+  assert.equal(escapingPath(edit('..\\..\\..\\app\\a.kt'), WT, { allowed: [], platform: 'win32' }), '..\\..\\..\\app\\a.kt');
   // Reads, searches and commands are not judged here.
   assert.equal(escapingPath({ kind: 'read', locations: [{ path: 'D:\\elsewhere' }] }, WT, { allowed: [], platform: 'win32' }), null);
   assert.equal(escapingPath(edit('D:\\x'), null), null);

@@ -14,6 +14,7 @@
 // command that writes elsewhere is not seen here.
 
 import { tmpdir } from 'node:os';
+import { posix, win32 } from 'node:path';
 import { isInside } from './consent.mjs';
 
 const MUTATING = new Set(['edit', 'delete', 'move']);
@@ -50,11 +51,14 @@ export function escapingPath(update, root, { allowed = [tmpdir()], platform = pr
   const kind = String(update?.kind ?? '');
   if (!MUTATING.has(kind)) return null;
   const repo = worktreeRepo(root);
+  const { resolve } = platform === 'win32' ? win32 : posix;
   for (const path of toolPaths(update)) {
-    if (isInside(path, root, platform)) continue;
+    // A relative path is relative to the run's cwd, which is the worktree.
+    const full = resolve(root, path);
+    if (isInside(full, root, platform)) continue;
     // The main checkout is never an allowed place, even under an allowed dir.
-    if (repo && isInside(path, repo, platform)) return path;
-    if (allowed.some((dir) => dir && isInside(path, dir, platform))) continue;
+    if (repo && isInside(full, repo, platform)) return path;
+    if (allowed.some((dir) => dir && isInside(full, dir, platform))) continue;
     return path;
   }
   return null;
