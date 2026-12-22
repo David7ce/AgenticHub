@@ -17,6 +17,7 @@
 
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import "./quiet-sqlite.mjs";
 
 const HUB = dirname(fileURLToPath(import.meta.url));
 
@@ -119,14 +120,6 @@ async function main() {
     process.stdout.write(target.usage);
     return;
   }
-  // node:sqlite (the task queue, search, spend) announces that it is
-  // experimental on every command. That one line is noise here; every other
-  // warning still prints.
-  const emitWarning = process.emitWarning;
-  process.emitWarning = (warning, ...rest) => {
-    if (/SQLite is an experimental feature/.test(String(warning?.message ?? warning))) return;
-    emitWarning.call(process, warning, ...rest);
-  };
   // Run the script as if it had been started directly: it reads process.argv
   // and several check `argv[1]` to know they are the entry point.
   const script = join(HUB, target.script);

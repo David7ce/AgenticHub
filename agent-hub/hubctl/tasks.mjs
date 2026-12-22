@@ -4,7 +4,10 @@
 // transaction, so two workers never take the same task. The worker itself lives
 // in hubctl.mjs and delegates every launch to hub-acp.mjs: consent, write scope,
 // budget and the audit line stay in one place.
-import { DatabaseSync } from 'node:sqlite';
+import '../quiet-sqlite.mjs';
+
+// Not a static import: that would load SQLite, and warn, before the filter above.
+const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
 
 export const STATES = ['queued', 'running', 'review', 'done', 'blocked', 'cancelled'];
 const TERMINAL = new Set(['review', 'done', 'blocked', 'cancelled']);

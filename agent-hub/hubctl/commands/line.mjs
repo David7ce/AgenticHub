@@ -14,9 +14,12 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import "../../quiet-sqlite.mjs";
 
 import { TASKS_DB } from "../common.mjs";
+
+// Not a static import: that would load SQLite, and warn, before the filter above.
+const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
 
 const LEAD_STATE = {
   working: { icon: "●", word: "working", color: "\x1b[32m" },

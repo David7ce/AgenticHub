@@ -8,8 +8,11 @@
 import { existsSync, readdirSync, statSync, readFileSync, mkdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import "../quiet-sqlite.mjs";
 import { createHash } from "node:crypto";
+
+// Not a static import: that would load SQLite, and warn, before the filter above.
+const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
 
 const SCHEMA = `
   create table if not exists meta (key text primary key, value text);
