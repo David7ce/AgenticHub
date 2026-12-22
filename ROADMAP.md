@@ -30,7 +30,8 @@ Container isolation must not be lost.
    has only been used on Windows. Fedora is
    not officially supported: the Rocky Linux RPM from
    [sbx-releases](https://github.com/docker/sbx-releases/releases) is reported to work
-   there, not tried here.
+   there, not tried here. Arch has community packages in the
+   AUR ([`docker-sbx`](https://aur.archlinux.org/packages/docker-sbx)).
 3. Once both work, plan the removals.
 
 ## The hub, part by part
