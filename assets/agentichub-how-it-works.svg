@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="430" viewBox="0 0 960 430" role="img" aria-labelledby="t d">
   <title id="t">How AgenticHub works</title>
-  <desc id="d">You talk to the harness of the day, today Claude Code with its model. The harness starts from AgenticHub: the panel with repositories, roadmap and handoff, plus skills and permissions. The harness does the work itself, and when it helps it uses the deepseek skill to run OpenCode with DeepSeek, limited by OpenCode permissions: project files only, no shell and no network. The harness reviews the changes and runs the tests, and you decide. Still being defined: software integrations over command line or MCP, and other machines. The hub with consent gate, audit log and task queue is still available and under review.</desc>
+  <desc id="d">You talk to the harness of the day, today Claude Code with its model. The harness starts from AgenticHub: the panel with repositories, roadmap and handoff, plus skills and permissions. The harness does the work itself, and when it helps it uses the deepseek skill to run OpenCode with DeepSeek, limited by OpenCode permissions: project files only, no shell and no network. The harness reviews the changes and runs the tests, and you decide. Software is used by command line first, with Playwright MCP everywhere and music and design servers per project. Still being defined: other machines. The hub with consent gate, audit log and task queue is still available and under review.</desc>
   <style>
     text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
     .b { font-size: 14px; font-weight: 700; fill: #1f2430; }
@@ -32,9 +32,9 @@
   <text x="244" y="312" class="l">Skills and permissions.</text>
   <rect x="520" y="232" width="200" height="120" rx="12" fill="#f6f7f9" stroke="#d5d9e0" stroke-dasharray="5 4"/>
   <text x="534" y="256" class="b">Software and machines</text>
-  <text x="534" y="278" class="l">CLI first, MCP if needed.</text>
-  <text x="534" y="295" class="l">Other devices and servers</text>
-  <text x="534" y="312" class="l">over SSH. To define.</text>
+  <text x="534" y="278" class="l">CLI first. Playwright MCP;</text>
+  <text x="534" y="295" class="l">music and design per project.</text>
+  <text x="534" y="312" class="l">Other machines: to define.</text>
   <rect x="750" y="232" width="186" height="120" rx="12" fill="#f6f7f9" stroke="#d5d9e0" stroke-dasharray="5 4"/>
   <text x="764" y="256" class="b">Hub (under review)</text>
   <text x="764" y="278" class="l">Consent gate, audit log,</text>

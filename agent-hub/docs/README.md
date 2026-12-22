@@ -6,6 +6,7 @@ Start with setup, then use the reference for the component you are changing.
 | Page                                                       | Purpose                                                         |
 |------------------------------------------------------------|-----------------------------------------------------------------|
 | [Direction](direction.md)                                  | Current goal, the skill trial and its permission test            |
+| [Minimum MCP set](mcp-minimum.md)                           | Which servers are loaded, where, and what uses the command line  |
 | [Initial audit](audit-2026-12-22.md) (Spanish)             | What exists, component by component, and the open decisions      |
 | [Target workflow and next-agent plan](target-workflow.md)  | Earlier requirements, superseded by Direction                    |
 | [Getting started](getting-started.md)                      | Requirements, first call, first task, chat client               |

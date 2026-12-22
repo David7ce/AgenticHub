@@ -25,7 +25,7 @@ Each addition waits for a real task that needs it.
 | Limit the delegated agent | [OpenCode permissions](../../.claude/skills/deepseek/permissions.json) | On trial |
 | Spend | OpenCode Go plan (flat rate) | Already in place |
 | Untrusted work | `sbx` microVMs | Today only through the hub queue; to decide |
-| Software integrations (MCP or CLI) | CLI first; MCP when that is not enough | To define next |
+| Software integrations (MCP or CLI) | CLI first; [minimum MCP set](mcp-minimum.md) | Proposed |
 | Other machines, servers, GPU | SSH and a skill | When there is a machine to use |
 | External service keys | A store to be chosen | When a service asks for one |
 
@@ -68,5 +68,5 @@ Known gaps:
 
 ## Still to define
 
-Which MCP servers and software integrations make the minimum, what happens to
+The review of the rest of the owner's software, what happens to
 `sbx`, and which hub parts leave.
