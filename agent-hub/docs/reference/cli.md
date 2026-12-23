@@ -29,7 +29,7 @@ re-exports other files and tests import. Shared plumbing lives in `common.mjs`
 (paths, colour, `readJson`, consent checks, `buildHubArgs`, `parseFlags`).
 There is one module per subcommand under `commands/`: `status`, `live`,
 `report`, `spend`, `doctor`, `run`, `handoff`, `tasks`, `attach`, `worktree`,
-`usage`, `path`.
+`path`.
 
 ## Run it on Windows
 
@@ -64,8 +64,6 @@ runs remain visible from either side; only external agents are platform-local.
 | `handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]` | Relay a tree to another agent when a pool runs out |
 | `attach <session>` | Continue using the agent's advertised resume or load capability; infers the agent from `runs.jsonl` |
 | `path <path>` | Both Windows and WSL spellings |
-| `limits [--json]` | One reading of the Codex plan windows into the cache; `brief` starts it in the background when the cache is over 30 minutes old (`AGENT_HUB_NO_REFRESH=1` stops that) |
-| `usage [--days N] [--no-codex]` | Estimated Go allowance spent, Claude cost, and **Codex plan usage** (the windows its account reports: % used and reset time; cached in `logs/codex-limits.json`, shown by `brief` and checked by `doctor`) |
 | `clean [--yes] [--repo PATH]` | Tidy worktrees without locks, inflight records, open-session references, edits or unreferenced commits. Inflight records with dead wrappers are retained for inspection: their agents may still be running. Dry run without `--yes`; rechecks and locks each tree before removal. Locks are host-local and do not cover agents outside the hub or the Windows/WSL boundary |
 | `verify [dir] [--cmd CMD] [--timeout MS] [--task ID]` | Run the repo's own tests (`package.json` script, pytest, .NET, Cargo or Go) and return their exit code; `--cmd` overrides detection. `--task` saves the log as the task's evidence without changing its state. Add `--json` for a report |
 | `worktree [--prune] [--repo PATH]` | List or prune agent checkouts; `--repo` is repeatable. `--force` permits discarding edits or unreferenced commits, but never overrides a tree lock, an inflight record or an open-session reference |

@@ -1,8 +1,7 @@
 # Removal plan
 
-STATUS: 2026-12-23. Phases 1 and 2 merged into `main`. Phase 3 in progress:
-terminal views and the Team page are gone; trimming `brief` and moving the Go limits
-into the panel remain. Phases 4 and 5 are not approved. It details the table
+STATUS: 2026-12-23. Phases 1 and 2 merged into `main`. Phase 3 done, except
+the Codex decision. Phases 4 and 5 are not approved. It details the table
 in the [roadmap](../../ROADMAP.md), under the [direction](direction.md).
 
 ## Size today
@@ -45,6 +44,14 @@ Removed: `mcp/`, `fanout`, the router and `--agent auto`, `.mcp.json`,
 Codex (limits, spend and panel charts). Taking it out of the panel would also drop the
 record of past use, so it goes with phase 3, once decided. Stale: the two diagrams in
 `assets/` that draw MCP (phase 5).
+
+## Phase 3 as done
+
+Removed: `desk`, `tail`, `watch`, `lead`, `line`, the Herdr tools and the panel's Team
+page; `usage` and `limits`, whose Go estimate and Codex reading now live in
+`workspaces-panel/tool/usage/allowance.mjs`. `brief` is now uncommitted changes and open
+projects: doctor warnings, last runs and spend left it (`doctor`, `status` and `spend`
+still show them).
 
 ## On a machine that used the removed parts
 

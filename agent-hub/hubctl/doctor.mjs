@@ -16,7 +16,6 @@ import { resolveHubConfig } from '../acp/config.mjs';
 import { checkByokModels, userConfigPath } from '../tools/vscode-models.mjs';
 import { spentTodayAll, spentTokensToday } from '../acp/spend-estimate.mjs';
 import { toWsl } from '../acp/paths.mjs';
-import { cacheAgeMs, describeLimits, dropReset, limitsPath, readLimitsCache } from '../acp/codex-limits.mjs';
 import { parseRoadmap } from '../notes.mjs';
 
 const DAY = 86_400_000;
@@ -135,19 +134,6 @@ export function checkUnpricedCaps(consent, catalog) {
     }
   }
   return out;
-}
-
-// Codex's real allowance: the plan windows the account reports (`hubctl usage` refreshes the reading).
-// Silent when there is no reading or it is a day old: a stale percentage is worse than none.
-export function checkCodexLimits(reading, { now = Date.now(), warnAt = 85, staleMs = 24 * 3_600_000 } = {}) {
-  if (!reading || cacheAgeMs(reading, now) > staleMs) return [];
-  const cache = dropReset(reading, now); // a window that reset since the reading no longer counts
-  if (!cache) return [];
-  const worst = Math.max(...cache.windows.map((w) => w.usedPercent));
-  const line = describeLimits(cache);
-  if (cache.reached || worst >= 100) return [row('codex-limits', 'fail', `codex has used its plan allowance: ${line}; runs fail until it resets`)];
-  if (worst >= warnAt) return [row('codex-limits', 'warn', `codex is at ${worst}% of a plan window: ${line}`)];
-  return [row('codex-limits', 'ok', `codex plan usage: ${line}`)];
 }
 
 // Same early warning for the token cap used with flat subscriptions (Codex).
@@ -452,7 +438,6 @@ export function gatherDoctor({ root, stateDir, hub, readJson, inflight, locks, f
   if (consent) checks.push(...checkGrants(consent, { exists: pathExists }));
   if (consent) checks.push(...checkDailySpend(consent, (name) => spentTodayAll(name, config.logPath)));
   if (consent) checks.push(...checkDailyTokens(consent, (name) => spentTokensToday(name)));
-  if (consent?.codex?.enabled) checks.push(...checkCodexLimits(readLimitsCache(limitsPath(stateDir))));
   if (consent && catalog) checks.push(...checkUnpricedCaps(consent, catalog));
   if (registry) checks.push(...checkCodexAdapter(registry));
   if (catalog) {

@@ -25,7 +25,6 @@ import { runTasks } from "./commands/tasks.mjs";
 import { attach } from "./commands/attach.mjs";
 import { runWorktree } from "./commands/worktree.mjs";
 import { runClean } from "./commands/clean.mjs";
-import { runLimits, runUsage } from "./commands/usage.mjs";
 import { runPath } from "./commands/path.mjs";
 import { runBrief } from "./commands/brief.mjs";
 import { runSearch } from "./commands/search.mjs";
@@ -44,7 +43,6 @@ export {
   renderStatus,
 } from "./commands/status.mjs";
 export { ageLabel, planPrune } from "./commands/worktree.mjs";
-export { estimateGo, humanTokens, opencodeStatsCommand } from "./commands/usage.mjs";
 export { readClaims } from "./commands/claim.mjs";
 
 async function main() {
@@ -64,8 +62,6 @@ async function main() {
   if (command === "tasks") return runTasks(argv);
   if (command === "attach") return attach(argv);
   if (command === "path") return runPath(argv.slice(1));
-  if (command === "usage") return runUsage(argv.slice(1));
-  if (command === "limits") return runLimits(argv.slice(1));
   if (command === "worktree") return runWorktree(argv.slice(1));
   if (command === "clean") return runClean(argv.slice(1));
   if (command === "verify") return runVerify(argv.slice(1));
@@ -96,7 +92,6 @@ async function main() {
         "  tasks add|list|show|run|done|block|cancel|retry   the thin work queue (hubctl tasks --help)",
         "  attach <session> [--agent NAME]  resume a session",
         "  path <path> [--json]             both spellings of one path (Windows/WSL)",
-        "  usage [--days N] [--json]        estimated allowance spent, per Go model, plus the Claude window",
         "  clean [--yes]                    tidy clean worktrees; retain unconfirmed inflight records",
         "  verify [dir] [--cmd CMD] [--timeout MS] [--json]   run the repo's tests and return their exit code",
         "  worktree [--prune] [--force]     list agent worktrees; --prune removes the clean ones",

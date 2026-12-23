@@ -46,7 +46,7 @@ Everything is logged to `workspaces-panel/logs/runs.jsonl`.
 | Symptom | First check |
 |---|---|
 | An agent was refused | `hubctl doctor` — consent expired, path outside `writeTrees`, daily cap |
-| Costs look off | `hubctl spend` and `hubctl usage` |
+| Costs look off | `hubctl spend`; plan quotas are in the panel's AI Usage page |
 | End of a session: draft the JOURNAL entry | `hubctl wrap` prints it; `--write --yes` files it and moves the marker; `--mark` moves only the marker |
 | Did we already hit this before | `hubctl search "text"` (runs, notes, git; `--since`, `--source`; index `workspaces-panel/logs/index.db` rebuilds itself) |
 | Verify a diff an agent could not test | `hubctl verify <worktree>` (runs the repo's own tests; `--cmd` overrides) |

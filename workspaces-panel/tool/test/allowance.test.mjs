@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import {
-  cacheAgeMs, describeLimits, dropReset, queryCodexLimits, readLimitsCache, summarizeLimits, windowLabel, writeLimitsCache,
-} from '../codex-limits.mjs';
+  queryCodexLimits, readLimitsCache, summarizeLimits, windowLabel, writeLimitsCache,
+} from '../usage/allowance.mjs';
 
 const WEEKLY = { usedPercent: 74, windowDurationMins: 10080, resetsAt: 1794617615 };
 const FIVE_H = { usedPercent: 12, windowDurationMins: 300, resetsAt: 1794500000 };
@@ -34,23 +34,6 @@ test('summarizeLimits: a Plus plan reports only a weekly window', () => {
 test('summarizeLimits keeps both windows when the plan has two and picks the weekly one as main', () => {
   const s = summarizeLimits({ rateLimits: { planType: 'pro', primary: FIVE_H, secondary: WEEKLY } });
   assert.deepEqual(s.windows.map((w) => w.label), ['5h', 'weekly']);
-  assert.match(describeLimits(s), /^pro · 5h 12% \(reinicia .*\) · semanal 74% \(reinicia .*\)$/);
-});
-
-test('summarizeLimits and describeLimits tolerate an empty answer', () => {
-  assert.equal(summarizeLimits({}), null);
-  assert.equal(describeLimits({ windows: [] }), null);
-});
-
-test('dropReset removes the windows that already reset and returns null when none is left', () => {
-  const cache = summarizeLimits({ rateLimits: { primary: FIVE_H, secondary: WEEKLY } });
-  const afterFiveH = Date.parse('2026-11-12T00:00:00Z'); // FIVE_H resets at 16:13Z
-  assert.equal(dropReset(cache, afterFiveH).windows.length, 2);
-  const later = Date.parse('2026-11-12T17:00:00Z');
-  assert.deepEqual(dropReset(cache, later).windows.map((w) => w.label), ['weekly']);
-  assert.equal(dropReset(cache, Date.parse('2026-11-14T10:00:00Z')), null);
-  assert.equal(dropReset(null), null);
-  assert.equal(dropReset({ windows: [{ usedPercent: 5, resetsAt: null }] }, 0).windows.length, 1); // no reset time: kept
 });
 
 test('the cache round-trips and reports its age', () => {
@@ -61,8 +44,6 @@ test('the cache round-trips and reports its age', () => {
   writeLimitsCache(path, summary, now);
   const cache = readLimitsCache(path);
   assert.equal(cache.windows[0].usedPercent, 74);
-  assert.equal(cacheAgeMs(cache, now.getTime() + 90_000), 90_000);
-  assert.equal(cacheAgeMs(null), Infinity);
 });
 
 // A fake `codex app-server` that answers over stdio, to test the protocol dance without Codex.
@@ -149,15 +130,4 @@ test('queryCodexLimits reports an error answer, a spawn failure and a silent ser
   });
   assert.equal(silent.ok, false);
   assert.match(silent.error, /no answer/);
-});
-
-import { needsRefresh } from '../codex-limits.mjs';
-test('needsRefresh: only when the reading is old and the last attempt is not recent', () => {
-  const NOW = Date.parse('2026-11-12T12:00:00Z');
-  const cache = (minutesAgo) => ({ measuredAt: new Date(NOW - minutesAgo * 60_000).toISOString(), windows: [] });
-  assert.equal(needsRefresh({ cache: null, now: NOW }), true); // nothing yet
-  assert.equal(needsRefresh({ cache: cache(5), now: NOW }), false); // fresh
-  assert.equal(needsRefresh({ cache: cache(45), now: NOW }), true); // old
-  assert.equal(needsRefresh({ cache: cache(45), lastTryMs: NOW - 2 * 60_000, now: NOW }), false); // tried two minutes ago
-  assert.equal(needsRefresh({ cache: cache(45), lastTryMs: NOW - 20 * 60_000, now: NOW }), true); // that try was long ago
 });

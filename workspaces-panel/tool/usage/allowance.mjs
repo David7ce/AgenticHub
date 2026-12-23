@@ -1,21 +1,20 @@
-// codex-limits.mjs -- how much of Codex's plan allowance is used, as the account itself reports it.
-//
-// Codex on a ChatGPT plan is flat-rate: there is no price per token to estimate, there are usage
-// windows. The Codex app server answers `account/rateLimits/read` with up to two windows
-// (`primary`, `secondary`), each with usedPercent, windowDurationMins and resetsAt. Measured
-// 2026-11-12 on a Plus plan: one window only, 10080 minutes (weekly), no 5-hour window (the way
-// Claude has one). Which windows exist depends on the plan, so nothing here assumes either.
-//
-// Reading it starts `codex app-server` for a few seconds with the login Codex already has. No
-// token is read, printed or stored; only the percentages, the plan name and the reset times are.
-
-import { spawn } from 'node:child_process';
+// What each subscription says is left: Codex plan windows (asked to the account) and an
+// estimate of the OpenCode Go allowance. Run as a script, prints both as JSON; limits.mjs
+// spawns it so that collecting limits stays synchronous.
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { killTree } from './process-utils.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PROJECTS_DIR } from '../core/paths.mjs';
 
-/** Where the last reading is kept: <state dir>/logs/codex-limits.json. */
-export const limitsPath = (stateDir) => join(stateDir, 'logs', 'codex-limits.json');
+// On Windows the child is a shell wrapper whose own children survive child.kill().
+function killTree(child) {
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+  else child.kill();
+}
+
+/** Where the last Codex reading is kept (git-ignored). */
+export const CODEX_CACHE = join(PROJECTS_DIR, 'logs', 'codex-limits.json');
 
 export function windowLabel(mins) {
   if (!Number.isFinite(mins) || mins <= 0) return 'window';
@@ -49,35 +48,6 @@ export function summarizeLimits(result) {
   };
 }
 
-/**
- * The cache without the windows that already reset: their percentage belongs to the last period.
- * Null when none is left, so nothing is shown rather than a number that is no longer true.
- */
-export function dropReset(cache, now = Date.now()) {
-  if (!cache) return null;
-  const windows = cache.windows.filter((w) => !w.resetsAt || Date.parse(w.resetsAt) > now);
-  return windows.length ? { ...cache, windows } : null;
-}
-
-const DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const pad = (n) => String(n).padStart(2, '0');
-export function resetLabel(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '?';
-  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** One line: "plus · semanal 74% (reinicia sáb 14 nov 01:53)" -- every window the plan has. */
-export function describeLimits(summary) {
-  if (!summary?.windows?.length) return null;
-  const parts = summary.windows.map((w) => {
-    const name = w.label === 'weekly' ? 'semanal' : w.label;
-    return `${name} ${w.usedPercent}%${w.resetsAt ? ` (reinicia ${resetLabel(w.resetsAt)})` : ''}`;
-  });
-  return `${summary.plan ?? 'codex'} · ${parts.join(' · ')}`;
-}
-
 export function readLimitsCache(path) {
   try {
     const cache = JSON.parse(readFileSync(path, 'utf8'));
@@ -92,17 +62,6 @@ export function writeLimitsCache(path, summary, now = new Date()) {
   const cache = { measuredAt: now.toISOString(), ...summary };
   writeFileSync(path, `${JSON.stringify(cache, null, 2)}\n`);
   return cache;
-}
-
-export const cacheAgeMs = (cache, now = Date.now()) => (cache ? now - Date.parse(cache.measuredAt) : Infinity);
-
-/**
- * Whether a background refresh is worth starting: the reading is missing or older than `maxAgeMs`, and the
- * last attempt (`lastTryMs`, the stamp file's time) is older than `retryMs`, so a logged-out Codex does not
- * start a process on every call.
- */
-export function needsRefresh({ cache, lastTryMs = 0, now = Date.now(), maxAgeMs = 30 * 60_000, retryMs = 10 * 60_000 } = {}) {
-  return cacheAgeMs(cache, now) > maxAgeMs && now - lastTryMs > retryMs;
 }
 
 /**
@@ -155,7 +114,7 @@ export function queryCodexLimits({ command = 'codex', timeoutMs = 30_000, spawnI
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: n, method, params })}\n`);
     });
     (async () => {
-      const init = await rpc('initialize', { clientInfo: { name: 'agent-hub', version: '1' }, capabilities: {} });
+      const init = await rpc('initialize', { clientInfo: { name: 'workspaces-panel', version: '1' }, capabilities: {} });
       if (init.error) return finish({ ok: false, error: init.error.message });
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'initialized' })}\n`);
       const reply = await rpc('account/rateLimits/read', { excludeResetCreditDetails: true });
@@ -164,4 +123,80 @@ export function queryCodexLimits({ command = 'codex', timeoutMs = 30_000, spawnI
       return finish(summary ? { ok: true, summary } : { ok: false, error: 'the answer had no rate limits' });
     })().catch((error) => finish({ ok: false, error: error.message }));
   });
+}
+
+// OpenCode Go is flat-rate: its own stats report cost 0 for `opencode-go/*`
+// models, so the only local way to see how much of the monthly allowance is
+// spent is to price the tokens against the published table. Prices are per 1M
+// tokens, off-peak for DeepSeek, and the limit is that model's monthly
+// allowance on the Go plan. Update from https://opencode.ai/docs/go/.
+const GO_PRICES = {
+  'deepseek-v4.1-flash': { input: 0.15, output: 0.6, cache: 0.003, limit: 100 },
+  'mimo-v2.6-flash': { input: 0.14, output: 0.28, cache: 0.0028, limit: 60 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cache: 0.01, limit: 15 },
+  'gpt-6-luna': { input: 0.1, output: 0.5, cache: 0.01, limit: 15 },
+  'gemini-4-argon': { input: 2.0, output: 10.0, cache: 0.1, limit: 30 },
+  'iceman-contributor-free': { input: 0, output: 0, cache: 0, limit: null },
+};
+
+// OpenCode runs natively on Windows since 2026-11-09. The old `wsl.exe -e
+// opencode` reach-in outlived the migration and reported 'unavailable' while
+// the CLI itself worked; cmd resolves the opencode.cmd shim.
+export function opencodeStatsCommand({
+  bin = process.env.OPENCODE_BIN || 'opencode',
+  days = 30,
+  platform = process.platform,
+  comspec = process.env.ComSpec || 'cmd.exe',
+} = {}) {
+  const args = ['stats', '--days', String(days), '--cost', '--models', '--json'];
+  if (platform === 'win32') {
+    return { command: comspec, args: ['/d', '/s', '/c', `"${bin}" ${args.join(' ')}`] };
+  }
+  return { command: bin, args };
+}
+
+function opencodeStats(days) {
+  const { command, args } = opencodeStatsCommand({ days });
+  const result = spawnSync(command, args, {
+    encoding: 'utf8',
+    windowsHide: true,
+    ...(process.platform === 'win32' ? { windowsVerbatimArguments: true } : {}),
+  });
+  if (result.status !== 0 || !result.stdout) return null;
+  try {
+    return JSON.parse(result.stdout);
+  } catch {
+    return null;
+  }
+}
+
+export function estimateGo(entry) {
+  const price = GO_PRICES[entry.model?.id];
+  if (!price) return null;
+  const tokens = entry.tokens ?? {};
+  const million = 1_000_000;
+  const cost =
+    ((tokens.input ?? 0) / million) * price.input +
+    ((tokens.output ?? 0) / million) * price.output +
+    ((tokens.cache?.read ?? 0) / million) * price.cache;
+  return { cost, limit: price.limit, pct: cost / price.limit };
+}
+
+// A live Codex reading, cached; if the account does not answer, the last cached one.
+export async function codexUsage({ path = CODEX_CACHE, query = queryCodexLimits, now = new Date() } = {}) {
+  const result = await query();
+  if (result.ok) return { source: 'live', summary: writeLimitsCache(path, result.summary, now), error: null };
+  const cached = readLimitsCache(path);
+  return { source: cached ? 'cache' : null, summary: cached, error: result.error };
+}
+
+export async function readAllowance({ days = 30, stats = opencodeStats, codex = codexUsage } = {}) {
+  const models = (stats(days)?.models ?? [])
+    .filter((entry) => entry.model?.providerID === 'opencode-go')
+    .map((entry) => ({ model: entry.model.id, ...(estimateGo(entry) ?? {}) }));
+  return { opencode: { models }, codex: await codex() };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.stdout.write(`${JSON.stringify(await readAllowance())}\n`);
 }

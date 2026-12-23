@@ -61,7 +61,7 @@ Dependencies not named here are still to be checked.
 | Asking other agents, fan-out, routing, jobs, sessions | The harness's subagents | Removed (phase 2) |
 | Consent grant, spend caps, audit log, write lock | Sandbox isolation, OpenCode permissions, the flat plan | Remove after the trial |
 | Task queue | The panel's refresh tidies it | Remove with the queue (phase 4) |
-| Usage and limits (`hubctl usage`: Go, Codex, Claude through the hub) | None; the panel uses it | Move the Go limits into the panel |
+| Usage and limits (`hubctl usage`: Go, Codex, Claude through the hub) | None; the panel uses it | Moved into the panel (phase 3) |
 | Brief, wrap, handoff, search | None | Keep |
 | Claims, worktrees and terminal views | The harness's own | Terminal views removed (phase 3); claims and worktrees go with the queue |
 | Benchmarks and compare | Written reports stay in `agent-hub/docs/benchmarks/` | Removed |
@@ -72,7 +72,7 @@ Checked 2026-12-23.
 
 - **Benchmarks and compare:** removed on 2026-12-23 (phase 1 of the
   [plan](agent-hub/docs/removal-plan.md)); tag `antes-de-adelgazar` has them.
-- **What the panel calls today:** `hubctl usage` (limits), `hubctl tasks` and `hubctl clean`
+- **What the panel calls today:** `hubctl tasks` and `hubctl clean`
   (tidy) and `hubctl brief` (`sync-all.ps1`).
 
 ## Later

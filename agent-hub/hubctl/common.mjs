@@ -9,7 +9,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { limitsPath } from "../acp/codex-limits.mjs";
 import { HUB_CONFIG } from "../acp/config.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -21,7 +20,6 @@ export const {
   tasksDb: TASKS_DB, indexPath: INDEX_PATH, inflightDir: INFLIGHT_DIR, locksDir: LOCKS_DIR,
 } = HUB_CONFIG;
 export const HUBCTL_ENTRY = join(HERE, "hubctl.mjs");
-export const CODEX_LIMITS_PATH = limitsPath(STATE_DIR);
 export const MAX_RUNS = 5;
 
 export const useColor = process.stdout.isTTY && !process.env.NO_COLOR;

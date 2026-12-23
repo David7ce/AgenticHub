@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { estimateGo, humanTokens, opencodeStatsCommand } from '../hubctl.mjs';
-import { codexUsage } from '../commands/usage.mjs';
+import { codexUsage, estimateGo, opencodeStatsCommand } from '../usage/allowance.mjs';
 
 // The usage estimate is the only local way to see how much of the Go allowance
 // is gone: the provider reports cost 0 for flat-rate models. These pin the
@@ -47,13 +46,6 @@ test('OpenCode stats is read natively on Windows, not through WSL', () => {
   assert.deepEqual(linux.args, ['stats', '--days', '1', '--cost', '--models', '--json']);
 });
 
-test('token counts are formatted for the table', () => {
-  assert.equal(humanTokens(1_500_000), '1.5M');
-  assert.equal(humanTokens(2_400), '2k');
-  assert.equal(humanTokens(42), '42');
-  assert.equal(humanTokens(1_200_000_000), '1.2G');
-});
-
 test('codexUsage: a live reading is cached; a failed one falls back to the cache and says why', async () => {
   const path = join(mkdtempSync(join(tmpdir(), 'codex-usage-')), 'logs', 'codex-limits.json');
   const summary = { plan: 'plus', windows: [{ slot: 'primary', label: 'weekly', usedPercent: 74, windowMins: 10080, resetsAt: null }], reached: null };
@@ -68,6 +60,4 @@ test('codexUsage: a live reading is cached; a failed one falls back to the cache
   const none = await codexUsage({ path: join(path, '..', 'missing.json'), now, query: async () => ({ ok: false, error: 'x' }) });
   assert.equal(none.source, null);
   assert.equal(none.summary, null);
-  const offline = await codexUsage({ live: false, path, now });
-  assert.equal(offline.source, 'cache');
 });

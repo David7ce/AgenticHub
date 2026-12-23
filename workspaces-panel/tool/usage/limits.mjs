@@ -2,7 +2,8 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PROJECTS_DIR } from '../core/paths.mjs';
 import { GO_WINDOWS } from './subscription.mjs';
 import { collectFiles, numeric, readJsonLines } from './records.mjs';
@@ -195,15 +196,15 @@ export function claudeReference(config = {}, hits = [], rows = []) {
 }
 
 export const LIMITS_CONFIG_PATH = join(PROJECTS_DIR, 'local', 'limits.json');
-const HUBCTL = join(dirname(PROJECTS_DIR), 'agent-hub', 'hubctl', 'hubctl.mjs');
+const ALLOWANCE = fileURLToPath(new URL('./allowance.mjs', import.meta.url));
 
-/** `hubctl usage --json`: Codex plan windows (asked to the account) and Go % per model. */
-function hubctlUsage() {
-  const result = spawnSync(process.execPath, [HUBCTL, 'usage', '--json', '--days', '30'], {
+/** Codex plan windows and Go % per model, from allowance.mjs. */
+function readUsage() {
+  const result = spawnSync(process.execPath, [ALLOWANCE], {
     encoding: 'utf8', timeout: 60_000, windowsHide: true,
   });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`hubctl usage exited ${result.status}: ${(result.stderr || '').trim().slice(0, 200)}`);
+  if (result.status !== 0) throw new Error(`allowance exited ${result.status}: ${(result.stderr || '').trim().slice(0, 200)}`);
   return JSON.parse(result.stdout);
 }
 
@@ -217,13 +218,13 @@ function readLimitsConfig(path = LIMITS_CONFIG_PATH) {
 
 /**
  * The limits reading `costs --write` stores in the ledger. Codex and Go come
- * from hubctl (a failure leaves them null with the reason); Claude's part is
+ * from allowance.mjs (a failure leaves them null with the reason); Claude's part is
  * always computed locally from the ledger rows and the transcripts.
  */
 export function collectLimits({
   rows = [],
   now = new Date(),
-  runUsage = hubctlUsage,
+  runUsage = readUsage,
   readConfig = readLimitsConfig,
   findHits = findLimitHits,
 } = {}) {
