@@ -1,7 +1,8 @@
 # Removal plan
 
-STATUS: 2026-12-23. Phases 1 and 2 done (2 on its own branch until merged);
-phases 3 to 5 are not approved. It details the table
+STATUS: 2026-12-23. Phases 1 and 2 merged into `main`. Phase 3 in progress:
+terminal views and the Team page are gone; trimming `brief` and moving the Go limits
+into the panel remain. Phases 4 and 5 are not approved. It details the table
 in the [roadmap](../../ROADMAP.md), under the [direction](direction.md).
 
 ## Size today
@@ -44,6 +45,12 @@ Removed: `mcp/`, `fanout`, the router and `--agent auto`, `.mcp.json`,
 Codex (limits, spend and panel charts). Taking it out of the panel would also drop the
 record of past use, so it goes with phase 3, once decided. Stale: the two diagrams in
 `assets/` that draw MCP (phase 5).
+
+## On a machine that used the removed parts
+
+On Windows, delete the logon task and any registration of the hub MCP server:
+`Unregister-ScheduledTask -TaskName AgenticHub-Herdr -Confirm:$false` and
+`claude mcp remove agent-hub` (and its entry in OpenCode's global config, if any).
 
 ## What is lost
 

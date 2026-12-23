@@ -1,6 +1,6 @@
 // build.mjs — renders every page and publishes dist/.
 //
-// Each page lives in its own folder (home, repos, usage, roadmap, team) with its
+// Each page lives in its own folder (home, repos, usage, roadmap) with its
 // template, styles, scripts and render function; this module only gathers the
 // shared data, calls each page and writes the results.
 
@@ -17,8 +17,6 @@ import { visibleRows } from '../usage/rules.mjs';
 import { INDEX_ROOT_HTML, renderHomePage, summarizeHome } from './home/home.mjs';
 import { renderPage } from './repos/repos.mjs';
 import { renderRoadmapPage } from './roadmap/roadmap.mjs';
-import { readTeam } from './team/data.mjs';
-import { renderTeamPage } from './team/team.mjs';
 import { readNotes } from './shared/notes.mjs';
 import { writeSharedAssets } from './shared/document.mjs';
 import { renderCostsPage } from './usage/usage.mjs';
@@ -27,13 +25,12 @@ export const REPOS_JSON = join(DIST_DIR, 'repos.json');
 export const INDEX_HTML = join(DIST_DIR, 'index.html');
 export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
 export const ROADMAP_HTML = join(DIST_DIR, 'roadmap.html');
-export const TEAM_HTML = join(DIST_DIR, 'team.html');
 
 /** The only pages `dist/` may hold; anything else `.html` there is retired. */
-const PAGE_HTML = new Set(['index.html', 'ai-usage.html', 'roadmap.html', 'team.html']);
+const PAGE_HTML = new Set(['index.html', 'ai-usage.html', 'roadmap.html']);
 
 /** Write the offline inventory, token report, roadmap and the Inicio page after rendering all outputs. */
-export function writeSite(rows, days, meta, ledger = null, activity = null, team = readTeam()) {
+export function writeSite(rows, days, meta, ledger = null, activity = null) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
   const identify = makeIdentify(rows, meta.root, USERS, PROJECTS);
   const history = subscriptionHistory(data);
@@ -55,7 +52,6 @@ export function writeSite(rows, days, meta, ledger = null, activity = null, team
     generatedAtIso: String(meta.generatedAt ?? '').replace(' UTC', ':00Z').replace(' ', 'T'),
   }));
   const roadmapHtml = renderRoadmapPage({ notes, rows, root: meta.root, generatedAt: meta.generatedAt });
-  const teamHtml = renderTeamPage(team, { generatedAt: meta.generatedAt });
   mkdirSync(DIST_DIR, { recursive: true });
   writeSharedAssets(DIST_DIR);
   // Don't overwrite a newer reading produced by an active Claude status line.
@@ -78,7 +74,6 @@ export function writeSite(rows, days, meta, ledger = null, activity = null, team
   writeFileSync(INDEX_HTML, html);
   writeFileSync(COSTS_HTML, costsHtml);
   writeFileSync(ROADMAP_HTML, roadmapHtml);
-  writeFileSync(TEAM_HTML, teamHtml);
   writeFileSync(INDEX_ROOT_HTML, homeHtml);
   // A page retired from the build must not survive in an older dist/ clone.
   for (const entry of readdirSync(DIST_DIR, { withFileTypes: true })) {

@@ -32,11 +32,6 @@ import { runSearch } from "./commands/search.mjs";
 import { runWrap } from "./commands/wrap.mjs";
 import { runVerify } from "./commands/verify.mjs";
 import { runInit } from "./commands/init.mjs";
-import { runTail } from "./commands/tail.mjs";
-import { runWatch } from "./commands/watch.mjs";
-import { runDesk } from "./commands/desk.mjs";
-import { runLead } from "./commands/lead.mjs";
-import { runLine } from "./commands/line.mjs";
 import { runClaim, runRelease } from "./commands/claim.mjs";
 import { runDevice } from "./commands/device.mjs";
 
@@ -57,9 +52,6 @@ async function main() {
   const command = argv[0] ?? "status";
   if (command === "status") return runStatus(argv);
   if (command === "live") return runLive(argv);
-  if (command === "tail") return runTail(argv);
-  if (command === "watch") return runWatch(argv);
-  if (command === "desk") return runDesk(argv);
   if (command === "brief") return runBrief(argv);
   if (command === "search") return runSearch(argv.slice(1));
   if (command === "wrap") return runWrap(argv.slice(1));
@@ -78,8 +70,6 @@ async function main() {
   if (command === "clean") return runClean(argv.slice(1));
   if (command === "verify") return runVerify(argv.slice(1));
   if (command === "init") return runInit(argv.slice(1));
-  if (command === "lead") return runLead(argv);
-  if (command === "line") return runLine(argv);
   if (command === "claim") return runClaim(argv);
   if (command === "release") return runRelease(argv);
   if (command === "device") return runDevice(argv.slice(1));
@@ -94,9 +84,6 @@ async function main() {
         "  search \"text\" [--since DATE] [--source runs|notes|git] [--json]   full-text search of runs, notes and git history (index: logs/index.db)",
         "  wrap [--json] [--write --yes] [--mark]   draft of the session-end JOURNAL entry (commits, bad runs, warnings, dirty repos)",
         "  live [--once] [--json] [--interval MS] [--no-external]  who is working now; q quits, r refreshes, p pauses",
-        "  tail [task|pid|session] [--all] [--lines N] [--no-follow]   follow a headless run's transcript readably; --all mixes every active run",
-        "  desk [--herdr] [--slots 4|6] [--once]   the agent desk: a board of every run; in Herdr also a grid of live panels, one run each",
-        "  watch [--herdr] [--dry-run]      open a separate window: live on top, tail --all below (Windows Terminal, or Herdr)",
         "  report [--days N] [--json] [--no-color]   completed turns by agent and model",
         "  spend [--days N] [--date YYYY-MM-DD] [--by day,project,agent,model]",
         "  doctor [--json] [--fast]         config coherence: consent vs registry, limits, expiry, doc links, OpenCode MCP",
@@ -107,8 +94,6 @@ async function main() {
         "  release [--cwd DIR] [--agent NAME]  release the repository claim",
         "  device doctor|install|shot|logs  put a build on the phone and check it starts (hubctl device --help)",
         "  tasks add|list|show|run|done|block|cancel|retry   the thin work queue (hubctl tasks --help)",
-        "  lead [--herdr] [--model opus|sonnet] [--effort medium]   open the project lead (Claude Code in roles/lead): plans, queues and rejects; never accepts",
-        "  line [--watch] [--plain]   one line for a header: the lead's state and the queue (running, queued, review, owner)",
         "  attach <session> [--agent NAME]  resume a session",
         "  path <path> [--json]             both spellings of one path (Windows/WSL)",
         "  usage [--days N] [--json]        estimated allowance spent, per Go model, plus the Claude window",

@@ -56,9 +56,8 @@ const TASK_USAGE = `usage: hubctl tasks <command>
   list [--state STATE] [--limit N] [--json]
   show <id> [--json]
   run [--once] [--parallel N] [--permission allow-all|allow-reads|deny]
-      [--timeout MS] [--budget USD] [--dry-run] [--herdr]
+      [--timeout MS] [--budget USD] [--dry-run]
       [--sandbox [--sandbox-memory 4g] [--sandbox-cpus 2]]
-      --herdr runs the queue in a tab of the open Herdr; each agent gets its own tab
       --sandbox runs each task in a fresh Docker Sandboxes microVM (claude, opencode)
       from the newest agentichub/<agent> template: only the worktree is writable,
       the git dir is read-only (no commits inside: accept --commit does it).
@@ -347,7 +346,6 @@ export function runTasks(argv) {
     return process.stdout.write(JSON.stringify(task, null, 2) + "\n");
   }
 
-  if (sub === "run" && rest.includes("--herdr")) return import("./watch.mjs").then((m) => m.runQueueInHerdr(rest));
   if (sub === "run") return runTaskQueue(rest);
 
   if (sub === "done") {

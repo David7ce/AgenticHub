@@ -26,14 +26,4 @@ try {
   // Keep Claude usable even if the panel is missing or the cache isn't writable.
 }
 
-// The agent team (agent-hub `hubctl line`), only while a lead runs or tasks are
-// in flight or waiting. Read-only, and any failure leaves the usage alone.
-let hub = '';
-try {
-  const { isActive, readState, renderLine } = await import('../../agent-hub/hubctl/commands/line.mjs');
-  const state = readState();
-  if (isActive(state)) hub = renderLine(state);
-} catch { /* agent-hub missing or not set up */ }
-
-const line = [usage, hub].filter(Boolean).join('  │  ');
-if (line) console.log(line);
+if (usage) console.log(usage);

@@ -84,7 +84,7 @@ Each capability, with its status and limits, is described in
 - **Verification:** the repo's own tests, then an owner `accept` or `reject`.
 - **Audit and cost:** one log line per attempt; tokens and list-price estimates, not invoices.
 - **Continuity:** `brief`, `wrap` and `handoff`, with the roadmap and journal as private Markdown.
-- **Dashboard:** offline pages for repositories, AI usage, roadmap and team.
+- **Dashboard:** offline pages for repositories, AI usage and roadmap.
 
 ## Requirements
 
@@ -143,8 +143,7 @@ your workspace root and generates pages that open from disk, with no server or p
 
 Views: **Home**, **Repositories** (commit calendar and pending work per repo),
 **AI Usage** (quota windows and tokens by subscription, project and model),
-**Roadmap** (rendered read-only from the private `ROADMAP.md`) and **Team** (the
-task queue). Pages are Spanish by default with an English toggle.
+and **Roadmap** (rendered read-only from the private `ROADMAP.md`). Pages are Spanish by default with an English toggle.
 
 - `node workspaces-panel/tool/cli.mjs build` scans the repos and rewrites `dist/`.
   Offline, and read-only with respect to your repos.
