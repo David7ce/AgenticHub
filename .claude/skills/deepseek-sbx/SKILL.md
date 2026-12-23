@@ -15,6 +15,7 @@ not widen the sandbox for it.
 repo=$(git rev-parse --show-toplevel)
 box=$HOME/Workspaces/sbx-trial     # the exchange folder; same path inside the VM
 vm=deepseek-trial
+SKILL_DIR=$repo/.claude/skills/deepseek-sbx   # or wherever this skill is installed
 ```
 
 ## Set up once
