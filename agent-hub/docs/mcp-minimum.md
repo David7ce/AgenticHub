@@ -42,6 +42,8 @@ Only inside the project that needs the server.
 ```bash
 # everywhere (on native Windows: ... -- cmd /c npx @playwright/mcp@0.0.88)
 claude mcp add --scope user playwright -- npx @playwright/mcp@0.0.88
+# Linux without Google Chrome or npx (tested on Fedora 45)
+claude mcp add --scope user playwright -- pnpm dlx --silent @playwright/mcp@0.0.88 --executable-path /usr/bin/chromium-browser
 # in the music project only; then /mcp to sign in
 claude mcp add --transport http suno https://api.suno.com/mcp
 # in the design project only
