@@ -41,8 +41,8 @@ the first step of each.
 Removed: `mcp/`, `fanout`, the router and `--agent auto`, `.mcp.json`,
 `opencode.example.json`, and the hub dispatch of the music template. **Not removed:**
 Codex (limits, spend and panel charts). Taking it out of the panel would also drop the
-record of past use, so it goes with phase 3, once decided. Stale: the two diagrams in
-`assets/` that draw MCP (phase 5).
+record of past use, so it goes with phase 3, once decided. The diagrams and the README were
+corrected on 2026-12-23, ahead of phase 5.
 
 ## Phase 3 as done
 

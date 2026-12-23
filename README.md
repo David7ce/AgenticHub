@@ -20,7 +20,7 @@ it, every attempt is logged, and the project runs no server or cloud service.
 - [`workspaces-panel/`](workspaces-panel/): the dashboard. Generated static HTML
   pages with the inventory of every repository under your workspace root.
 
-![AgenticHub in its environment: Git, VS Code (hosting the Claude Code extension and Copilot Chat) and Herdr on the left; the hub with its consent gate, audit log and task queue in the middle; Claude Code, OpenCode and Codex on the right, linked by MCP and ACP; Node.js, the dashboard and Docker Sandboxes below; a band of shells, command-line tools and the Playwright MCP server; Windows, macOS and Linux; and the KISS and YAGNI principles at the bottom.](assets/agentichub-environment.svg)
+![AgenticHub in its environment: Git, VS Code (hosting the Claude Code extension and Copilot Chat) on the left; the hub with its consent gate, audit log and task queue in the middle; Claude Code and OpenCode on the right, linked by ACP; Node.js, the dashboard and Docker Sandboxes below; a band of shells, command-line tools and the Playwright MCP server; Windows, macOS and Linux; and the KISS and YAGNI principles at the bottom.](assets/agentichub-environment.svg)
 
 *Logos belong to their owners and only identify the tools; the hub, the dashboard,
 Playwright MCP and the search tools have no logo of their own, so they use generic
@@ -79,7 +79,7 @@ Each capability, with its status and limits, is described in
   [`deepseek-sbx`](.claude/skills/deepseek-sbx/SKILL.md) skills, or `hub ask` over ACP.
 - **Consent:** per-agent grants with expiry, permission level, writable trees and spend caps.
 - **Task queue:** atomic claims in one SQLite file, one owner and state per task.
-- **Worktrees and optional sandboxes:** one checkout per writer; Docker Sandboxes microVMs on Windows.
+- **Worktrees and optional sandboxes:** one checkout per writer; Docker Sandboxes microVMs.
 - **Verification:** the repo's own tests, then an owner `accept` or `reject`.
 - **Audit and cost:** one log line per attempt; tokens and list-price estimates, not invoices.
 - **Continuity:** `brief`, `wrap` and `handoff`, with the roadmap and journal as private Markdown.
@@ -93,7 +93,7 @@ embedded SQLite; there are no npm dependencies.
 - **Required:** Node.js 22.13+, Git, and at least one agent client (Claude Code,
   or OpenCode) that you install and sign in to yourself. The hub stores no
   credentials.
-- **Optional:** the dashboard, VS Code, Docker Sandboxes (Windows only), Herdr, Worktrunk.
+- **Optional:** the dashboard, VS Code, Docker Sandboxes (tried on Windows and Linux), Worktrunk.
 - **Models (optional):** plans or API keys through your agent clients, OpenRouter, and
   local models with llama.cpp, only worth it on a powerful GPU with plenty of RAM.
   See [Models](agent-hub/docs/capabilities.md#models-all-optional).
@@ -162,7 +162,7 @@ claim to contain a hostile or compromised agent.
   stay on your machine. Logs and outputs can still contain sensitive content.
 - **Consent is enforced by the hub, not the OS.** Agents started outside the hub
   are not subject to it.
-- **Preventing writes is not preventing reads.** Claude and Codex have no verified
+- **Preventing writes is not preventing reads.** Claude has no verified
   read-only mode, so restricted dispatches fail closed; only OpenCode has a
   tool-removal profile, which is not an OS sandbox.
 - **A Git worktree is not a security boundary.** An agent runs with your user rights.
@@ -178,7 +178,7 @@ Full model and evidence: [Security model](agent-hub/docs/security-model.md).
 | Platform | Evidence |
 |---|---|
 | Windows 11 | Primary. CI on `windows-latest`; real agent runs, scheduled refresh and sandboxes are manual. |
-| Linux | CI on `ubuntu-latest` (panel and hub tests, install smoke test). Best effort; `hubctl search` needs SQLite with FTS5, which the official Node 22 Linux build lacks. |
+| Linux | Used daily. CI on `ubuntu-latest` (panel and hub tests, install smoke test); `hubctl search` needs SQLite with FTS5, which the official Node 22 Linux build lacks. |
 | macOS | CI on `macos-latest`, same jobs as Linux. Not run by hand. Best effort. |
 
 CI uses a fake ACP agent, so no platform has automated tests with a real model.
@@ -202,7 +202,7 @@ Details: [Platform support](agent-hub/docs/platform-support.md).
 
 ## Reference setup
 
-The author's environment, not a requirement: Windows 11, PowerShell 7 and Git Bash,
-VS Code with the Claude Code extension and Copilot Chat, OpenCode, Claude Code and
-Codex, Herdr, Worktrunk, Docker Sandboxes, `gh`, pnpm and the Playwright MCP server.
+The author's environment, not a requirement: Windows 11 and Fedora KDE, PowerShell 7 and Git Bash,
+VS Code with the Claude Code extension and Copilot Chat, OpenCode, Claude Code,
+Worktrunk, Docker Sandboxes, `gh`, pnpm and the Playwright MCP server.
 Details in [Platform support](agent-hub/docs/platform-support.md#reference-setup).
