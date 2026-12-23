@@ -30,7 +30,7 @@ For chat-client setup, optional workspace templates and troubleshooting, follow
 ## Documentation
 
 Start with the [documentation index](docs/README.md). It links to architecture,
-operations, routing, ACP/MCP/CLI references and benchmark evidence.
+operations, routing, ACP/MCP/CLI references and past benchmark reports.
 Coding agents must read [AGENTS.md](AGENTS.md) before editing.
 
 | Folder | Purpose |
@@ -38,7 +38,6 @@ Coding agents must read [AGENTS.md](AGENTS.md) before editing.
 | `acp/` | Agent transport, execution, consent, routing and worktrees |
 | `mcp/` | MCP server, tools and background jobs |
 | `hubctl/` | Command dispatch and control-room commands |
-| `bench/` | Benchmark runners, fixtures and versioned data |
 | `tools/` | Maintenance and verification scripts |
 | `templates/workspace/` | Optional files installed beside the clone |
 | `docs/` | Project documentation and written benchmark reports |
@@ -47,7 +46,7 @@ Coding agents must read [AGENTS.md](AGENTS.md) before editing.
 
 ```bash
 npm test       # offline tests and documentation links
-npm run check  # the same checks plus the benchmark dry-run
+npm run check  # the same checks
 npm run smoke  # clean local clone, setup and fake CLI/MCP delegation
 ```
 

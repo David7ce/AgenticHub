@@ -181,7 +181,6 @@ test('live model and status render include live claims', async (t) => {
   const status = renderStatus({
     now: new Date(2000).toISOString(),
     agents: [], worktrees: { total: 0, agentCheckouts: [] },
-    bench: { baseline: null, attempts: null, latest: null },
     egress: { ok: true, warnings: [] }, runs: [], claims,
   }, { color: false });
   assert.match(status, /claims\s+opencode in /);

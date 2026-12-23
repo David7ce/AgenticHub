@@ -28,7 +28,6 @@ flowchart TD
 | `acp/paths.mjs`        | Windows/WSL path translation                                                   |
 | `mcp/`                 | MCP protocol, tool dispatch, per-tree queue and background jobs                |
 | `hubctl/`              | Control-room commands, local state inspection and task queue                   |
-| `bench/`               | Offline fixtures, benchmark runners and baseline data                          |
 | `templates/workspace/` | Optional launcher assets rendered by workspace initialization                  |
 
 Component details: [ACP](reference/acp.md), [MCP](reference/mcp.md),

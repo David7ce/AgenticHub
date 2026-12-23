@@ -19,7 +19,7 @@ jobs:
       - name: Credentials never enter tracked files (whole repo)
         run: node agent-hub/tools/secret-scan.mjs --all
 
-      - name: Hub - documentation, tests and bench dry-run
+      - name: Hub - documentation and tests
         working-directory: agent-hub
         run: node tools/check.mjs
 
@@ -33,7 +33,7 @@ jobs:
           $files = Get-ChildItem workspaces-panel/tool/test -Filter *.test.mjs | ForEach-Object { $_.FullName }
           node --test $files
 
-  # Linux and macOS: the panel tests and the hub suite (without the benchmark dry-run).
+  # Linux and macOS: the panel tests and the hub suite.
   portability:
     strategy:
       fail-fast: false
@@ -52,7 +52,7 @@ jobs:
 
       - name: Hub - documentation and tests
         working-directory: agent-hub
-        run: node tools/check.mjs --no-bench
+        run: node tools/check.mjs
 
       - name: Hub - fresh-clone installation smoke (offline fake agent)
         working-directory: agent-hub

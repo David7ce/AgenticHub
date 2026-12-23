@@ -61,7 +61,6 @@ const status = {
   hint: null,
   agents: [{ name: "claude", status: "ok", daysLeft: 24 }],
   worktrees: { total: 2, agentCheckouts: [{ path: "/repo/.git/agent-worktrees/x" }] },
-  bench: { baseline: 15, attempts: 15, latest: { passed: 15, attempts: 15, stamp: "2026-10-30" } },
   egress: { ok: true, warnings: [] },
   runs: [{ agent: "claude", status: "ok", durationMs: 4800 }],
 };
@@ -70,7 +69,6 @@ test("renderStatus shows every plane", () => {
   const text = renderStatus(status, { color: false });
   assert.match(text, /claude ok/);
   assert.match(text, /2 total · 1 agent/);
-  assert.match(text, /15\/15 baseline · last ok/);
   assert.match(text, /claude ok 4\.8s/);
 });
 
@@ -147,55 +145,6 @@ test("readInflight sorts by age and marks a dead holder", () => {
   assert.equal(rows[1].lastTool, "patch: a.gd (completed)");
 });
 
-test("a bench run on another model is labelled with that model", () => {
-  const base = {
-    now: "2026-11-04T00:00:00Z",
-    hint: null,
-    agents: [{ name: "opencode", status: "ok", daysLeft: 28 }],
-    worktrees: { total: 1, agentCheckouts: [] },
-    egress: { ok: true, warnings: [] },
-    inflight: [],
-    runs: [],
-    bench: {
-      baseline: 15,
-      attempts: 15,
-      baselineModel: "opencode-go/deepseek-v4.1-flash",
-      latest: {
-        passed: 9,
-        attempts: 15,
-        stamp: "2026-11-04",
-        model: "opencode-go/beam-free",
-      },
-    },
-  };
-  const text = renderStatus(base, { color: false });
-  // 9/15 on a different model is a fact about that model, not a regression.
-  assert.match(text, /last 9\/15 on beam-free/);
-  assert.doesNotMatch(text, /last 9\/15(?! on)/);
-});
-
-test("a clean run over the same tasks is 'last ok' even with a different attempt count", () => {
-  // The v2 baseline ran one task twice: 15 attempts over 14 tasks. A clean
-  // 14/14 today covers the same tasks and is not a subset of it.
-  const status = {
-    now: "2026-11-04T00:00:00Z",
-    hint: null,
-    agents: [{ name: "opencode", status: "ok", daysLeft: 28 }],
-    worktrees: { total: 1, agentCheckouts: [] },
-    egress: { ok: true, warnings: [] },
-    inflight: [],
-    runs: [],
-    bench: {
-      baseline: 15,
-      attempts: 15,
-      tasks: 14,
-      baselineModel: "opencode-go/deepseek-v4.1-flash",
-      latest: { passed: 14, attempts: 14, tasks: 14, stamp: "2026-11-04", model: "opencode-go/deepseek-v4.1-flash" },
-    },
-  };
-  assert.match(renderStatus(status, { color: false }), /last ok/);
-});
-
 test("a job's inflight record names the job", () => {
   const dir = mkdtempSync(join(tmpdir(), "hub-inflight-job-"));
   writeFileSync(
@@ -212,20 +161,4 @@ test("a job's inflight record names the job", () => {
   );
   const rows = readInflight(dir);
   assert.equal(rows[0].jobId, "job_ab12cd34");
-});
-
-test("pickLatestBench keeps the last full run over a newer smoke run", async () => {
-  const { pickLatestBench } = await import("../hubctl.mjs");
-  const baseline = { tasks: 14, attempts: 15, passed: 15 };
-  const candidates = [
-    { stamp: "2026-11-04T10-23", tasks: 1, attempts: 1, passed: 1, model: "beam-free" },
-    { stamp: "2026-11-04T00-58", tasks: 14, attempts: 14, passed: 14, model: "deepseek" },
-    { stamp: "2026-11-04T00-18", tasks: 14, attempts: 14, passed: 14, model: "beam-free" },
-  ];
-  assert.equal(pickLatestBench(candidates, baseline).stamp, "2026-11-04T00-58");
-  // Only partials: report the newest one rather than nothing.
-  assert.equal(pickLatestBench(candidates.slice(0, 1), baseline).stamp, "2026-11-04T10-23");
-  // Dry runs are never a result.
-  assert.equal(pickLatestBench([{ dryRun: true, attempts: 0 }], baseline), null);
-  assert.equal(pickLatestBench([], baseline), null);
 });

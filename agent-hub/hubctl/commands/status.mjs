@@ -1,7 +1,7 @@
 /**
  * `hubctl status` — one-shot health snapshot.
  *
- * Reads consent, the loopback probes, git worktrees, the bench baseline and the
+ * Reads consent, the loopback probes, git worktrees and the
  * newest audit lines; renders one compact screen or the same object as JSON.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -70,23 +70,6 @@ export function countWorktrees(porcelain) {
   return { total: entries.length, agentCheckouts };
 }
 
-/**
- * The bench run `status` should report: the newest one that covers the whole
- * task set, because a one-task smoke run proves nothing about the fleet and
- * would otherwise erase the last real result from the screen. A dry run is not
- * an attempt at all.
- */
-export function pickLatestBench(candidates, baseline) {
-  const usable = (candidates ?? []).filter((row) => row && row.dryRun !== true);
-  if (!usable.length) return null;
-  const wanted = baseline?.tasks ?? null;
-  if (wanted) {
-    const full = usable.find((row) => (row.tasks ?? 0) >= wanted);
-    if (full) return full;
-  }
-  return usable[0];
-}
-
 export async function gatherStatus() {
   const consent = summarizeConsent(readJson(CONSENT_PATH));
   const git = spawnSync("git", ["-C", ROOT, "worktree", "list", "--porcelain"], {
@@ -103,41 +86,10 @@ export async function gatherStatus() {
   const isWsl = process.platform === "linux" && existsSync("/mnt/c/Windows");
   const queue = readTaskCounts(TASKS_DB);
 
-  // The bench baseline is versioned; the latest run is not. Comparing them is
-  // the only way `status` can say "the agents still do what they did".
-  const baseline = readJson(join(HUB, "bench", "baseline.json"));
-  const benchDir = join(HUB, "results", "bench");
-  let latest = null;
-  if (existsSync(benchDir)) {
-    const summaries = readdirSync(benchDir)
-      .filter((name) => name.endsWith("-summary.json"))
-      .sort()
-      .reverse();
-    latest = pickLatestBench(
-      summaries.map((name) => readJson(join(benchDir, name))).filter(Boolean),
-      baseline,
-    );
-  }
-
   return {
     now: new Date().toISOString(),
     agents: consent,
     worktrees,
-    bench: {
-      baseline: baseline?.passed ?? null,
-      attempts: baseline?.attempts ?? null,
-      tasks: baseline?.tasks ?? null,
-      latest: latest
-        ? {
-            passed: latest.passed ?? null,
-            attempts: latest.attempts ?? null,
-            tasks: latest.tasks ?? null,
-            stamp: latest.stamp ?? null,
-            model: latest.model ?? null,
-          }
-        : null,
-      baselineModel: baseline?.model ?? null,
-    },
     egress: {
       ok: egress.ok,
       warnings: egress.checks.filter((check) => check.level === "warn").map((check) => check.id),
@@ -215,28 +167,6 @@ export function renderStatus(status, { color = true } = {}) {
         .join("  ")
     : paintFn.dim("none");
 
-  // A run on a different model is not a regression against the baseline, so it
-  // says which model it was instead of just a number.
-  const shortModel = (id) => String(id).split("/").pop();
-  const bench =
-    status.bench.baseline == null
-      ? paintFn.dim("no baseline")
-      : paintFn.dim(`${status.bench.baseline}/${status.bench.attempts} baseline`) +
-        (status.bench.latest
-          ? status.bench.latest.model &&
-            status.bench.baselineModel &&
-            status.bench.latest.model !== status.bench.baselineModel
-            ? paintFn.dim(
-                ` · last ${status.bench.latest.passed}/${status.bench.latest.attempts}` +
-                  ` on ${shortModel(status.bench.latest.model)}`,
-              )
-            : (status.bench.latest.tasks ?? status.bench.latest.attempts) === (status.bench.tasks ?? status.bench.attempts)
-              ? status.bench.latest.passed === status.bench.latest.attempts
-                ? paintFn.green(" · last ok")
-                : paintFn.yellow(` · last ${status.bench.latest.passed}/${status.bench.latest.attempts}`)
-              : paintFn.dim(` · last ${status.bench.latest.passed}/${status.bench.latest.attempts} (subset)`)
-          : paintFn.dim(" · not run"));
-
   const worktrees =
     paintFn.dim(`${status.worktrees.total} total · `) +
     (status.worktrees.agentCheckouts.length
@@ -307,7 +237,6 @@ export function renderStatus(status, { color = true } = {}) {
     `${pad("worktrees")}${worktrees}`,
     ...(queueText ? [`${pad("queue")}${paintFn.dim(queueText)}`] : []),
     `${pad("claims")}${claims}`,
-    `${pad("bench")}${bench}`,
     `${pad("egress")}${egress}`,
     `${pad("running")}${running}`,
     `${pad("last")}${runs}`,

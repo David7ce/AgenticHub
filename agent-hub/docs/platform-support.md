@@ -11,8 +11,8 @@ platform assumptions, not verified).
 
 | Platform | Evidence |
 |---|---|
-| Windows 11 | **Automated:** `windows-latest`, Node 22: secret scan, hub documentation checks, tests and benchmark dry-run, the offline install smoke test, and the panel tests. **Manual:** real agent runs, the scheduled refresh, Docker Sandboxes, Herdr. |
-| Linux | **Automated:** `ubuntu-latest`: panel tests, hub tests (without the benchmark dry-run) and the install smoke test. **Manual:** panel tests on Ubuntu with Node 22.14, and the Codex ACP `initialize` handshake. Real delegation to agents on Linux is not claimed. Best effort. |
+| Windows 11 | **Automated:** `windows-latest`, Node 22: secret scan, hub documentation checks, tests, the offline install smoke test, and the panel tests. **Manual:** real agent runs, the scheduled refresh, Docker Sandboxes, Herdr. |
+| Linux | **Automated:** `ubuntu-latest`: panel tests, hub tests and the install smoke test. **Manual:** panel tests on Ubuntu with Node 22.14, and the Codex ACP `initialize` handshake. Real delegation to agents on Linux is not claimed. Best effort. |
 | macOS | **Automated:** the same jobs as Linux on `macos-latest`. Not run by hand. Best effort. |
 | WSL | Client side only. The loopback services bind on Windows, so `hubctl` should run from a Windows terminal; from WSL it still shows agents, worktrees and the run log. |
 

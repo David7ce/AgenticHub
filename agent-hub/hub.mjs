@@ -5,7 +5,7 @@
 //   hub fanout <a,b,...> "prompt" [fanout flags]      several agents in parallel
 //   hub route "prompt" [router flags]                 let the router pick, with failover
 //   hub mcp                                           speak MCP on stdio (what a chat client registers)
-//   hub check [--no-bench]                            every test plus the bench dry run
+//   hub check                                         every test and the documentation links
 //   hub <anything else>                               hubctl: status, live, doctor, tasks, ...
 //
 // A prompt can also be piped: `git diff | hub ask claude --permission deny`.
@@ -36,7 +36,7 @@ export const USAGE = `usage: hub <command>
   fanout <a,b,...> "prompt" [flags]   several agents in parallel; add --worktree if they edit
   route "prompt" [flags]              the router picks the agent and walks the failover chain
   mcp                                 the hub as an MCP server on stdio
-  check [--no-bench]                  all tests plus the bench dry run
+  check                               all tests and the documentation links
   init [--workspace] [--dry-run]      first-time setup (never overwrites, never grants)
   status | live | doctor | brief | spend | usage | tasks | handoff | verify | clean | ...
                                       the control room (hub help-ctl lists every command)

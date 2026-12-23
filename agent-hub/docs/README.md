@@ -33,8 +33,8 @@ Each subject has one authoritative page. Setup belongs in Getting started;
 command and tool details belong in the references; operations explains how to
 use them together. The root README and AGENTS.md are short entry points.
 
-Put benchmark scripts, fixtures and JSON data in `bench/`; put written reports in
-`docs/benchmarks/`. Keep runtime output and personal notes outside tracked docs.
+The benchmark code was removed on 2026-12-23 (tag `antes-de-adelgazar` has it); its
+written reports stay in `docs/benchmarks/`. Keep runtime output and personal notes outside tracked docs.
 Older versions remain in Git history. Date measured results and distinguish them
 from current behavior. Prefer upstream documentation for third-party CLI manuals.
 

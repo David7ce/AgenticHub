@@ -64,18 +64,14 @@ Dependencies not named here are still to be checked.
 | Usage and limits (`hubctl usage`: Go, Codex, Claude through the hub) | None; the panel uses it | Move the Go limits into the panel |
 | Brief, wrap, handoff, search | None | Keep |
 | Claims, worktrees and terminal views | The harness's own; the status line imports `line` | Check, then remove |
-| Benchmarks and compare | Written reports stay in `agent-hub/docs/benchmarks/` | Remove the code first |
+| Benchmarks and compare | Written reports stay in `agent-hub/docs/benchmarks/` | Removed |
 
 ## Removal notes
 
-Checked 2026-12-23. Nothing is removed yet.
+Checked 2026-12-23.
 
-- **Benchmarks and compare** (about 1,100 lines): the panel does not run them. To take
-  out: `agent-hub/bench/`, the `bench` and `compare` commands and their tests, the
-  dry-run in `agent-hub/tools/check.mjs`, the benchmark line of `hubctl status` and the
-  CI step name. The `--no-bench` switch then goes too, with its callers: both git hooks,
-  `agent-hub/package.json`, the CI workflow and `hub check`. Keep the written reports in `agent-hub/docs/benchmarks/`; the panel's
-  usage page links to them.
+- **Benchmarks and compare:** removed on 2026-12-23 (phase 1 of the
+  [plan](agent-hub/docs/removal-plan.md)); tag `antes-de-adelgazar` has them.
 - **What the panel calls today:** `hubctl usage` (limits), `hubctl tasks` (Team page
   and tidy), `hubctl clean` (tidy), `hubctl line` (status line) and `hubctl brief` (`sync-all.ps1`).
 

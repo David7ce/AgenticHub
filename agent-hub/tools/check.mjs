@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 // check.mjs — one command that proves the hub still works.
 //
-//   node tools/check.mjs            # tests + bench dry-run (from the hub repo root)
-//   node tools/check.mjs --no-bench # tests only
+//   node tools/check.mjs   # docs links + tests (from the hub repo root)
 //
 // CI (.github/workflows/checks.yml) repeats this on push; locally it is the guard: every test that makes no
-// model calls, plus the bench's dry run, which proves every task is still
-// broken before an agent is asked to fix it. Exit 0 only if both pass.
+// model calls, and the documentation links. Exit 0 only if both pass.
 
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
@@ -30,8 +28,6 @@ const TEST_FILES = TEST_DIRS.flatMap((dir) =>
     .sort()
     .map((name) => join(dir, name)),
 );
-
-const noBench = process.argv.includes('--no-bench');
 
 // The failing subtest plus a few lines of its YAML detail, not the last 60
 // lines of TAP (which are the tests that passed after it).
@@ -63,10 +59,6 @@ function run(label, args, cwd = HUB) {
 const results = [];
 results.push(['docs', run('documentation links', [join(HUB, 'tools', 'docs-check.mjs')])]);
 results.push(['tests', run('tests', ['--test', ...TEST_FILES])]);
-
-if (!noBench) {
-  results.push(['bench', run('bench dry-run', [join(HUB, 'bench', 'run.mjs'), '--dry-run'])]);
-}
 
 const failed = results.filter(([, ok]) => !ok).map(([name]) => name);
 if (failed.length) {

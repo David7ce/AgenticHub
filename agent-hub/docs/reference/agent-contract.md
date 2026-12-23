@@ -82,9 +82,7 @@ or another tool's memory store.
 `describe`). Do not add another drive-letter translator.
 
 Run `npm run check` from `agent-hub/`. It checks documentation links,
-offline tests and the benchmark dry-run. Windows CI repeats it; the pre-commit
-hook runs the faster subset. The benchmark baseline is a regression reference,
-not proof of performance on arbitrary projects. See [Benchmarks](../benchmarks/README.md).
+and offline tests. CI and the pre-commit hook run the same.
 
 Keep a session handoff when local working notes exist; see
 [Session continuity](session-continuity.md). Never assume another harness can read

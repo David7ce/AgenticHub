@@ -1,6 +1,6 @@
 # Removal plan
 
-STATUS: draft 2026-12-23, not approved. Nothing has been removed. It details the table
+STATUS: 2026-12-23. Phase 1 approved and done; the later phases are not approved. It details the table
 in the [roadmap](../../ROADMAP.md), under the [direction](direction.md).
 
 ## Size today

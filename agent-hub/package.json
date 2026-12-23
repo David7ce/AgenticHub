@@ -10,7 +10,7 @@
   },
   "scripts": {
     "check": "node tools/check.mjs",
-    "test": "node tools/check.mjs --no-bench",
+    "test": "node tools/check.mjs",
     "doctor": "node hub.mjs doctor",
     "docs:check": "node tools/docs-check.mjs",
     "smoke": "node tools/smoke.mjs"

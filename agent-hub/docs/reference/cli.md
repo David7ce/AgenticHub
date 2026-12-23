@@ -26,7 +26,7 @@ re-exports other files and tests import. Shared plumbing lives in `common.mjs`
 (paths, colour, `readJson`, consent checks, `buildHubArgs`, `parseFlags`).
 There is one module per subcommand under `commands/`: `status`, `live`,
 `report`, `spend`, `doctor`, `run`, `handoff`, `tasks`, `attach`, `worktree`,
-`usage`, `bench`, `path`.
+`usage`, `path`.
 
 ## Run it on Windows
 
@@ -63,7 +63,6 @@ runs remain visible from either side; only external agents are platform-local.
 | `handoff <agent> [--cwd DIR] [--note TEXT] [--dry-run]` | Relay a tree to another agent when a pool runs out |
 | `attach <session>` | Continue using the agent's advertised resume or load capability; infers the agent from `runs.jsonl` |
 | `path <path>` | Both Windows and WSL spellings |
-| `bench [args...]` | Run the benchmark |
 | `limits [--json]` | One reading of the Codex plan windows into the cache; `brief` starts it in the background when the cache is over 30 minutes old (`AGENT_HUB_NO_REFRESH=1` stops that) |
 | `usage [--days N] [--no-codex]` | Estimated Go allowance spent, Claude cost, and **Codex plan usage** (the windows its account reports: % used and reset time; cached in `logs/codex-limits.json`, shown by `brief` and checked by `doctor`) |
 | `clean [--yes] [--repo PATH]` | Tidy worktrees without locks, inflight records, open-session references, edits or unreferenced commits. Inflight records with dead wrappers are retained for inspection: their agents may still be running. Dry run without `--yes`; rechecks and locks each tree before removal. Locks are host-local and do not cover agents outside the hub or the Windows/WSL boundary |
@@ -194,21 +193,6 @@ is left alone, and with no lead tab it opens a new one. The logon task
 ```powershell
 pwsh -NoProfile -File agent-hub/tools/herdr-task.ps1 -Action install   # -NoLead: server only
 ```
-
-## compare — one prompt, several models
-
-```bash
-hub compare --list
-hub compare "why is the sky blue" -m ollama:qwen3:8b -m ollama:llama3.2
-```
-
-Sends the prompt to each `provider:model` over the OpenAI chat API and prints the
-answers with their time and tokens. Providers: `ollama` (`OLLAMA_HOST`, or
-`:11434`), `llamacpp` (`:8080`), `lmstudio` (`:1234`) and `openrouter`. Without
-`--model` every model of the local servers answers, one at a time. OpenRouter is
-paid: it is used only when named, with `OPENROUTER_API_KEY` from the environment.
-It is a direct chat call, not an agent run: no tools, no files, no run-log line.
-For a conversation with one of these models, use OpenCode.
 
 ## search — history from current source files
 

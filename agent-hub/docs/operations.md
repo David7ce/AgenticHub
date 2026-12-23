@@ -94,17 +94,11 @@ Inspect the tree and running processes before applying a cleanup plan.
 
 ```bash
 npm run check
-node bench/collab.mjs
 hub clean
 hub worktree
 ```
 
-The first two commands use offline fixtures and make no model calls. The
-collaboration benchmark writes its Markdown report to
-`docs/benchmarks/collaboration.md` only with `--write`; its JSON record stays in
-`bench/collaboration.json`. `--real` adds provider calls. See
-[Benchmarks](benchmarks/README.md) before updating measured evidence.
+The checks use offline fixtures and make no model calls.
 
 Clean defaults to a preview. Preserve audit records and worktrees containing
-changes. Destructive cleanup requires the owner's approval. Raw benchmark output
-belongs in ignored `results/bench/`; durable written evidence belongs under `docs/`.
+changes. Destructive cleanup requires the owner's approval.

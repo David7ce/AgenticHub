@@ -26,7 +26,6 @@ import { attach } from "./commands/attach.mjs";
 import { runWorktree } from "./commands/worktree.mjs";
 import { runClean } from "./commands/clean.mjs";
 import { runLimits, runUsage } from "./commands/usage.mjs";
-import { runBench } from "./commands/bench.mjs";
 import { runPath } from "./commands/path.mjs";
 import { runBrief } from "./commands/brief.mjs";
 import { runSearch } from "./commands/search.mjs";
@@ -38,7 +37,6 @@ import { runWatch } from "./commands/watch.mjs";
 import { runDesk } from "./commands/desk.mjs";
 import { runLead } from "./commands/lead.mjs";
 import { runLine } from "./commands/line.mjs";
-import { runCompare } from "./commands/compare.mjs";
 import { runClaim, runRelease } from "./commands/claim.mjs";
 import { runDevice } from "./commands/device.mjs";
 
@@ -47,7 +45,6 @@ export {
   countWorktrees,
   gatherStatus,
   parseRuns,
-  pickLatestBench,
   readInflight,
   renderStatus,
 } from "./commands/status.mjs";
@@ -75,7 +72,6 @@ async function main() {
   if (command === "tasks") return runTasks(argv);
   if (command === "attach") return attach(argv);
   if (command === "path") return runPath(argv.slice(1));
-  if (command === "bench") return runBench(argv.slice(1));
   if (command === "usage") return runUsage(argv.slice(1));
   if (command === "limits") return runLimits(argv.slice(1));
   if (command === "worktree") return runWorktree(argv.slice(1));
@@ -84,7 +80,6 @@ async function main() {
   if (command === "init") return runInit(argv.slice(1));
   if (command === "lead") return runLead(argv);
   if (command === "line") return runLine(argv);
-  if (command === "compare") return runCompare(argv.slice(1));
   if (command === "claim") return runClaim(argv);
   if (command === "release") return runRelease(argv);
   if (command === "device") return runDevice(argv.slice(1));
@@ -114,10 +109,8 @@ async function main() {
         "  tasks add|list|show|run|done|block|cancel|retry   the thin work queue (hubctl tasks --help)",
         "  lead [--herdr] [--model opus|sonnet] [--effort medium]   open the project lead (Claude Code in roles/lead): plans, queues and rejects; never accepts",
         "  line [--watch] [--plain]   one line for a header: the lead's state and the queue (running, queued, review, owner)",
-        "  compare \"prompt\" [--model provider:model ...] [--json]   the same prompt to several models; local ones by default (--list)",
         "  attach <session> [--agent NAME]  resume a session",
         "  path <path> [--json]             both spellings of one path (Windows/WSL)",
-        "  bench [args...]                  run the benchmark (passes --dry-run, --reps, --model through)",
         "  usage [--days N] [--json]        estimated allowance spent, per Go model, plus the Claude window",
         "  clean [--yes]                    tidy clean worktrees; retain unconfirmed inflight records",
         "  verify [dir] [--cmd CMD] [--timeout MS] [--json]   run the repo's tests and return their exit code",
