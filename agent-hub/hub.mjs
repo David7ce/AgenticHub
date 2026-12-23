@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 // hub.mjs — the one front door.
 //
-//   hub ask <agent|auto> "prompt" [hub-acp flags]     one agent, through the consent gate
-//   hub fanout <a,b,...> "prompt" [fanout flags]      several agents in parallel
-//   hub route "prompt" [router flags]                 let the router pick, with failover
-//   hub mcp                                           speak MCP on stdio (what a chat client registers)
+//   hub ask <agent> "prompt"        [hub-acp flags]     one agent, through the consent gate
 //   hub check                                         every test and the documentation links
 //   hub <anything else>                               hubctl: status, live, doctor, tasks, ...
 //
@@ -23,9 +20,6 @@ const HUB = dirname(fileURLToPath(import.meta.url));
 
 const SCRIPTS = {
   ask: 'acp/hub-acp.mjs',
-  fanout: 'acp/fanout-acp.mjs',
-  route: 'acp/router.mjs',
-  mcp: 'mcp/server.mjs',
   check: 'tools/check.mjs',
   hubctl: 'hubctl/hubctl.mjs',
 };
@@ -33,9 +27,6 @@ const SCRIPTS = {
 export const USAGE = `usage: hub <command>
 
   ask <agent|auto> "prompt" [flags]   one agent through the consent gate (flags: hub ask --help)
-  fanout <a,b,...> "prompt" [flags]   several agents in parallel; add --worktree if they edit
-  route "prompt" [flags]              the router picks the agent and walks the failover chain
-  mcp                                 the hub as an MCP server on stdio
   check                               all tests and the documentation links
   init [--workspace] [--dry-run]      first-time setup (never overwrites, never grants)
   status | live | doctor | brief | spend | usage | tasks | handoff | verify | clean | ...
@@ -79,7 +70,7 @@ export function resolveCommand(argv, { stdinIsTTY = true } = {}) {
       if (rest.some((arg) => ['--list', '-h', '--help'].includes(arg))) {
         return { script: SCRIPTS.ask, args: rest };
       }
-      throw new Error('hub ask: name an agent first (hub ask --list shows them, "auto" lets the router pick)');
+      throw new Error('hub ask: name an agent first (hub ask --list shows them)');
     }
     const [agent, ...tail] = rest;
     return {
@@ -87,21 +78,7 @@ export function resolveCommand(argv, { stdinIsTTY = true } = {}) {
       args: ['--agent', agent, ...promptArgs(tail, { stdinIsTTY, command, needsNoPrompt })],
     };
   }
-  if (command === 'fanout') {
-    if (!rest.length || rest[0].startsWith('-')) {
-      if (rest.some((arg) => arg === '-h' || arg === '--help')) return { script: SCRIPTS.fanout, args: rest };
-      throw new Error('hub fanout: list the agents first, e.g. hub fanout opencode,claude "prompt"');
-    }
-    const [agents, ...tail] = rest;
-    return {
-      script: SCRIPTS.fanout,
-      args: ['--agents', agents, ...promptArgs(tail, { stdinIsTTY, command })],
-    };
-  }
-  if (command === 'route') {
-    return { script: SCRIPTS.route, args: promptArgs(rest, { stdinIsTTY, command }) };
-  }
-  if (command === 'mcp' || command === 'check') return { script: SCRIPTS[command], args: rest };
+  if (command === 'check') return { script: SCRIPTS.check, args: rest };
   if (command === 'help-ctl') return { script: SCRIPTS.hubctl, args: ['help'] };
   // Everything else is a hubctl command; hubctl reports the unknown ones.
   return { script: SCRIPTS.hubctl, args: argv };

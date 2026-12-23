@@ -18,7 +18,6 @@ const TEST_DIRS = [
   'acp/tests',
   'tools/tests',
   'hubctl/tests',
-  'mcp/tests',
 ];
 
 // `node --test <dir>` is not supported on this Node, so the files are listed.

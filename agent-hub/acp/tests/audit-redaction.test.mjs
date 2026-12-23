@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hub = resolve(here, '../hub-acp.mjs');
-const fixture = resolve(here, '../../mcp/tests/fixtures/fake-acp-agent.mjs');
+const fixture = resolve(here, './fixtures/fake-acp-agent.mjs');
 
 // 24 characters after the prefix: long enough for redact()'s shape, short
 // enough that a raw copy in this file would still trip the scanner.

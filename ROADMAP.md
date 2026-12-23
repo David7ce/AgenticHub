@@ -58,7 +58,7 @@ Dependencies not named here are still to be checked.
 | Container isolation (`sbx`, today through the task queue) | The `deepseek-sbx` skill | Keep; remove the old path only when the new one works |
 | Delegation to DeepSeek | `deepseek` skill | Remove after the trial |
 | Codex delegation and usage limits | Not used: only DeepSeek is delegated to | Remove, after taking it off the panel |
-| Asking other agents, fan-out, routing, jobs, sessions | The harness's subagents | Remove |
+| Asking other agents, fan-out, routing, jobs, sessions | The harness's subagents | Removed (phase 2) |
 | Consent grant, spend caps, audit log, write lock | Sandbox isolation, OpenCode permissions, the flat plan | Remove after the trial |
 | Task queue | The panel's Team page and refresh use it | Remove with the Team page, once `sbx` no longer needs it |
 | Usage and limits (`hubctl usage`: Go, Codex, Claude through the hub) | None; the panel uses it | Move the Go limits into the panel |

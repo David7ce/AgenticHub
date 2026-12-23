@@ -295,7 +295,7 @@ function handoffInputs(root, stateDir) {
   };
 }
 
-export const OPENCODE_CORE_MCP = ['agent-hub', 'playwright'];
+export const OPENCODE_CORE_MCP = ['playwright'];
 const COLD_START = 'OpenCode listed no MCP servers yet (cold start of its instance)';
 
 // Server names declared in OpenCode configs (global, then project). Accepts the
@@ -318,7 +318,7 @@ export function declaredOpencodeMcp(configs) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Parses `opencode mcp list`. A missing core server is a fail: the daily surface
-// could not reach the hub. Other declared servers (ComfyUI, remote ones) only
+// needs it. Other declared servers (ComfyUI, remote ones) only
 // warn, since they depend on apps or accounts outside the hub.
 export function checkOpencodeMcp(output, core = OPENCODE_CORE_MCP, declared = []) {
   if (output == null) return [row('opencode', 'warn', 'opencode mcp list not run (OpenCode unavailable or --fast)')];

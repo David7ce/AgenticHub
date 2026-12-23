@@ -1,5 +1,8 @@
 # hubctl — the minimal control room
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](../removal-plan.md)). What this page says about them is history.
+
 STATUS: active
 
 No web UI, no daemon. It reads the state that already exists —

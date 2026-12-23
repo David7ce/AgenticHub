@@ -78,18 +78,8 @@ node hub.mjs init --workspace
 ```
 
 Review the dry-run first: this also creates workspace README and agent instructions
-if those files do not exist. Files come from `templates/workspace/`. MCP paths are
-generated for this clone's actual location; no particular folder name is required.
-Existing files are never overwritten. If your parent folder already has a client
-configuration, merge the `agent-hub` entry into it yourself.
-
-Start the client in that parent folder so it can discover its project configuration.
-For a client started elsewhere, register `node` with the absolute path to this
-clone's `mcp/server.mjs`. See the [MCP reference](reference/mcp.md).
-
-OpenCode on Windows uses `cmd.exe /c node`; native non-Windows generation uses
-`node`. A WSL client reaching Windows agents needs a launcher that starts the
-Windows Node process, so review the generated command for that host boundary.
+if those files do not exist. Files come from `templates/workspace/`. Existing files are
+never overwritten.
 
 ## The `hub` command
 

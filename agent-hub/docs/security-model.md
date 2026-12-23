@@ -1,5 +1,8 @@
 # Security model and privacy
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](removal-plan.md)). What this page says about them is history.
+
 AgenticHub reduces and records what agents do. It is not a sandbox, and it does
 not claim to contain a hostile or compromised agent. This page is a summary with
 pointers to the evidence; the rules agents must follow are in the
@@ -72,7 +75,7 @@ registry only holds executable paths. Do not copy tokens into sandboxes, prompts
 test fixtures. `.env*` reads are denied in the author's Claude Code and OpenCode
 configurations, because a token that reaches a model's context has left the
 machine. Sessions that could read secrets should use zero-retention models
-([Routing](routing.md)).
+(the router was removed on 2026-12-23).
 
 ## Machine-specific configuration
 

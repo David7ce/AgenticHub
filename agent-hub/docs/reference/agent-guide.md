@@ -11,7 +11,6 @@ A short guide for the person at the keyboard. The rules agents must follow are i
 | Hard reasoning, risky changes, review | **Claude Code** | Strongest; its quota is the scarce one, so spend it where it matters |
 | A second strong opinion, or Claude is out of quota | **Codex** | Independent model family; runs commands under a sandbox |
 
-Per-model detail and the routing rules: [`docs/routing.md`](../routing.md).
 Tool references: [Claude Code](claude-code-reference.md) ·
 [Codex](codex-reference.md) · [OpenCode](opencode-reference.md).
 
@@ -40,8 +39,7 @@ node acp/hub-acp.mjs --agent codex --prompt "..." --cwd <repo> --permission allo
 hub handoff codex --cwd <repo> --note "what to do next"
 ```
 
-From inside a chat, the same thing is the MCP tools `ask_agent`, `fanout` and
-`route`. Everything is logged to `workspaces-panel/logs/runs.jsonl`.
+Everything is logged to `workspaces-panel/logs/runs.jsonl`.
 
 ## When something looks wrong
 

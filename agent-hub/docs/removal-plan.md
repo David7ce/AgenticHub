@@ -1,6 +1,7 @@
 # Removal plan
 
-STATUS: 2026-12-23. Phase 1 approved and done; the later phases are not approved. It details the table
+STATUS: 2026-12-23. Phases 1 and 2 done (2 on its own branch until merged);
+phases 3 to 5 are not approved. It details the table
 in the [roadmap](../../ROADMAP.md), under the [direction](direction.md).
 
 ## Size today
@@ -35,6 +36,14 @@ Tag `main` before the first removal. One phase per commit or a few, with `npm ru
 
 Dependencies inside `acp/` for phases 2 and 4 are not mapped file by file yet: that is
 the first step of each.
+
+## Phase 2 as done
+
+Removed: `mcp/`, `fanout`, the router and `--agent auto`, `.mcp.json`,
+`opencode.example.json`, and the hub dispatch of the music template. **Not removed:**
+Codex (limits, spend and panel charts). Taking it out of the panel would also drop the
+record of past use, so it goes with phase 3, once decided. Stale: the two diagrams in
+`assets/` that draw MCP (phase 5).
 
 ## What is lost
 

@@ -1,5 +1,8 @@
 # Dispatching work without getting stuck
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](removal-plan.md)). What this page says about them is history.
+
 Written 2026-11-03 after a Claude Code session in this workspace deadlocked
 itself with four `ask_agent` calls plus an unanswered question. Everything
 below was checked against the code at that moment, not remembered.

@@ -56,7 +56,7 @@ test('close() does not keep the process alive once the agent has exited', async 
   const { spawnSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
   const client = fileURLToPath(new URL('../acp-client.mjs', import.meta.url));
-  const agent = fileURLToPath(new URL('../../mcp/tests/fixtures/fake-acp-agent.mjs', import.meta.url));
+  const agent = fileURLToPath(new URL('./fixtures/fake-acp-agent.mjs', import.meta.url));
   const script = `
     const { AcpClient } = await import(${JSON.stringify(new URL('../acp-client.mjs', import.meta.url).href)});
     const c = new AcpClient({ command: process.execPath, args: [${JSON.stringify(agent)}] });

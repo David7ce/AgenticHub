@@ -13,7 +13,7 @@ process.env.AGENT_HUB_RESULTS = mkdtempSync(join(tmpdir(), 'hub-results-'));
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HUB_ACP = resolve(HERE, '..', 'hub-acp.mjs');
-const FIXTURE = resolve(HERE, '..', '..', 'mcp', 'tests', 'fixtures', 'fake-acp-agent.mjs');
+const FIXTURE = resolve(HERE, 'fixtures', 'fake-acp-agent.mjs');
 
 const SCRATCH = 'C:/Temp';
 const win = { scratch: SCRATCH, platform: 'win32' };

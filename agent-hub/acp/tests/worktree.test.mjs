@@ -13,7 +13,7 @@ import {
   safeAgentName,
   worktreeHasChanges,
   worktreePath,
-} from '../fanout-acp.mjs';
+} from '../worktree.mjs';
 
 function git(cwd, args) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });

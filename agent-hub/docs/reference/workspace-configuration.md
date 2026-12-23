@@ -1,5 +1,8 @@
 # Workspace configuration
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](../removal-plan.md)). What this page says about them is history.
+
 The hub derives its checkout path from its source files. No fixed drive, username
 or clone-folder name is required. The supported deployment is Windows; see
 [Getting started](../getting-started.md) for the Windows/WSL client boundary.

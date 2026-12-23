@@ -2,8 +2,7 @@
 
 | Page | Purpose |
 |---|---|
-| [ACP](acp.md) | Agent transport, grants, execution, routing and fan-out |
-| [MCP](mcp.md) | Tool catalogue, registration, jobs and cancellation |
+| [ACP](acp.md) | Agent transport, grants, execution |
 | [CLI](cli.md) | Control-room commands and their arguments |
 | [Workspace configuration](workspace-configuration.md) | Local paths and environment overrides |
 | [Operating contract](agent-contract.md) | Rules for agents working on the hub |

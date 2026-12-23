@@ -8,7 +8,7 @@ human, read [`README.md`](README.md) and [`agent-hub/docs/reference/agent-guide.
 AgentHub is the **control room** for this machine's agent workspace. This folder
 is one **public** repository (`David7ce/AgenticHub`) with two parts, plus the
 launcher files agents and editors read from here (`AGENTS.md`, `CLAUDE.md`,
-`.mcp.json`, `opencode.json`, `.claude/`, `.vscode/`). The only private part,
+`.claude/`, `.vscode/`). The only private part,
 `workspaces-panel/working/`, is a separate nested repository that the public one ignores.
 
 - [`agent-hub/`](agent-hub/) — the local swarm: ACP dispatcher, consent gate, MCP

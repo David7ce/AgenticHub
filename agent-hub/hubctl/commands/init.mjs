@@ -6,11 +6,9 @@
  * grants anything: every grant in consent.example.json is disabled, so a fresh
  * clone still runs nothing until its owner edits consent.json.
  *
- * `--workspace` also puts the launcher files the chat clients read (`.mcp.json`
- * for Claude Code, `opencode.json` for OpenCode, `AGENTS.md`, `.claude/`,
- * `.vscode/`) in the folder that holds this clone, from `templates/workspace/`. The
- * same rule: a file that exists is left alone. `opencode.json` is written with
- * this clone's real path, not the one the template was authored on.
+ * `--workspace` also puts the files the agents read (`AGENTS.md`, `CLAUDE.md`,
+ * `README.md`) in the folder that holds this clone, from `templates/workspace/`. The
+ * same rule: a file that exists is left alone.
  */
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -52,19 +50,6 @@ function filesUnder(dir) {
   return out.sort();
 }
 
-/** OpenCode's project config, pointing at this clone. On Windows through cmd.exe, which also works from WSL. */
-export function opencodeConfig(hub, platform = process.platform) {
-  const server = join(hub, "mcp", "server.mjs");
-  const command = platform === "win32" ? ["cmd.exe", "/c", "node", server] : ["node", server];
-  return { $schema: "https://opencode.ai/config.json", mcp: { servers: { "agent-hub": { type: "local", command } } } };
-}
-
-/** Claude Code's project config: the clone relative to the workspace, whatever the clone's folder is called. */
-export function claudeMcpConfig(hub) {
-  const server = [relative(resolve(hub, ".."), hub), "mcp", "server.mjs"].join("/");
-  return { mcpServers: { "agent-hub": { type: "stdio", command: "node", args: [server] } } };
-}
-
 /** The launcher files for the folder that holds this clone: [{ step, action, detail, from, to, content? }] */
 export function planWorkspace(hub = HUB, { exists = existsSync, platform = process.platform } = {}) {
   const source = join(hub, "templates", "workspace");
@@ -74,16 +59,12 @@ export function planWorkspace(hub = HUB, { exists = existsSync, platform = proce
     const name = relative(source, from);
     const to = join(workspace, name);
     if (exists(to)) return { step: name, action: "keep", detail: "already there, not touched" };
-    // The two files that name this clone are written for where it really is.
-    const generated = name === "opencode.json" ? opencodeConfig(hub, platform) : name === ".mcp.json" ? claudeMcpConfig(hub) : null;
     if (name.endsWith(".md")) {
       const cloneName = relative(workspace, hub).replace(/\\/g, "/");
       const content = readFileSync(from, "utf8").replaceAll("__HUB_DIR__", cloneName);
       return { step: name, action: "create", detail: `written for ${hub}`, to, content };
     }
-    return generated
-      ? { step: name, action: "create", detail: `written for ${hub}`, to, content: `${JSON.stringify(generated, null, 2)}\n` }
-      : { step: name, action: "create", detail: `copied to ${workspace}`, from, to };
+    return { step: name, action: "create", detail: `copied to ${workspace}`, from, to };
   });
 }
 

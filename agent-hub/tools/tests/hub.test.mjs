@@ -29,22 +29,9 @@ test('flags that need no prompt are left alone', () => {
   assert.throws(() => resolveCommand(['ask', '--json']), /name an agent/);
 });
 
-test('fanout and route map the same way', () => {
-  assert.deepEqual(resolveCommand(['fanout', 'opencode,claude', 'review this', '--worktree']), {
-    script: 'acp/fanout-acp.mjs',
-    args: ['--agents', 'opencode,claude', '--prompt', 'review this', '--worktree'],
-  });
-  assert.deepEqual(resolveCommand(['route', 'rename a variable', '--explain']), {
-    script: 'acp/router.mjs',
-    args: ['--prompt', 'rename a variable', '--explain'],
-  });
-  assert.throws(() => resolveCommand(['fanout', '--worktree']), /list the agents/);
-});
-
 test('everything else is hubctl, untouched', () => {
   assert.deepEqual(resolveCommand(['status', '--json']), { script: 'hubctl/hubctl.mjs', args: ['status', '--json'] });
   assert.deepEqual(resolveCommand(['tasks', 'add', '--repo', '.']).args, ['tasks', 'add', '--repo', '.']);
-  assert.deepEqual(resolveCommand(['mcp']), { script: 'mcp/server.mjs', args: [] });
   assert.equal(resolveCommand([]).usage, USAGE);
 });
 

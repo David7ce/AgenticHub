@@ -51,7 +51,7 @@ about the limitation. Do not widen a grant to clear the diagnostic.
   confirmed: treat its tree as live, because a daemon-backed agent (OpenCode) can keep
   going after the client is killed. If the run held a write lock, the hub retains
   it for inspection and records `lockRetained: true` in its result and audit line.
-- Stop means stop: when the chat cancels a tool call (or `job_cancel` is used) the run is asked to
+- Stop means stop: when a run is cancelled it is asked to
   stop, cancels its agent and is audited as `cancelled`, with `cancelAck` as for a timeout.
 - A run still going has no audit line yet; it is `results/inflight/<pid>.json` and
   shows in `hubctl status`. Never write to a tree that line names.
@@ -67,14 +67,6 @@ about the limitation. Do not widen a grant to clear the diagnostic.
 
 
 ## Routing and models
-
-Use [Routing](../routing.md) as the policy reference and the local registry as the
-configured source of defaults and fallback chains. An explicit model is never
-substituted by the model fallback chain. Frontier models (Astra, Opus) require
-explicit selection; never route to them automatically. Do not use a model that
-may train on data in a session able to read credentials or another tool's memory.
-In particular, `muse-spark-*` is allowed only when that session cannot read `.env`
-or another tool's memory store.
 
 ## Paths and verification
 

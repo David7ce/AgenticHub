@@ -108,7 +108,7 @@ test('the pre-commit guard is only ok when hooksPath points at a present hook', 
 });
 
 test('opencode mcp list output is parsed per server, and skipping is a warn', () => {
-  const rows = checkOpencodeMcp('\x1b[32m✓\x1b[0m agent-hub   connected\n✗ playwright  failed');
+  const rows = checkOpencodeMcp('\x1b[32m✓\x1b[0m agent-hub   connected\n✗ playwright  failed', ['agent-hub', 'playwright']);
   assert.equal(rows.find((r) => /agent-hub/.test(r.detail)).level, 'ok');
   assert.equal(rows.find((r) => /playwright/.test(r.detail)).level, 'fail');
   assert.equal(checkOpencodeMcp(null)[0].level, 'warn');
@@ -163,14 +163,14 @@ test('a frontier model enabled for routing is a warn', () => {
 });
 
 test('an MCP server that is still starting is a warning, a failed one is a failure', () => {
-  const rows = checkOpencodeMcp('✓ agent-hub   connected\n○ playwright  pending');
+  const rows = checkOpencodeMcp('✓ agent-hub   connected\n○ playwright  pending', ['agent-hub', 'playwright']);
   assert.equal(rows.find((r) => /playwright/.test(r.detail)).level, 'warn');
-  const failed = checkOpencodeMcp('✗ agent-hub   failed\n✓ playwright  connected');
+  const failed = checkOpencodeMcp('✗ agent-hub   failed\n✓ playwright  connected', ['agent-hub', 'playwright']);
   assert.equal(failed.find((r) => /agent-hub/.test(r.detail)).level, 'fail');
 });
 
 test('a cold OpenCode instance that lists no servers is a start-up warning, not a missing server', () => {
-  const rows = checkOpencodeMcp('No MCP servers configured\n');
+  const rows = checkOpencodeMcp('No MCP servers configured\n', ['agent-hub', 'playwright']);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].level, 'warn');
   assert.match(rows[0].detail, /cold start/);

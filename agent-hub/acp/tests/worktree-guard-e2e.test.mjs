@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hub = resolve(here, '../hub-acp.mjs');
-const fixture = resolve(here, '../../mcp/tests/fixtures/fake-acp-agent.mjs');
+const fixture = resolve(here, './fixtures/fake-acp-agent.mjs');
 
 function sandbox() {
   const dir = mkdtempSync(join(tmpdir(), 'hub-wt-guard-'));

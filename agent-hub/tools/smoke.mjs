@@ -73,76 +73,6 @@ function cleanClone(root, env) {
   return { workspace, clone };
 }
 
-async function mcpCall(command, args, { cwd, env, prompt }) {
-  const child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-  const closed = new Promise((resolve) => child.once('close', resolve));
-  const pending = new Map();
-  let sequence = 0, stderr = '', failure = null;
-  const fail = (error) => {
-    failure = error;
-    for (const waiter of pending.values()) waiter.reject(error);
-    pending.clear();
-  };
-  child.on('error', fail);
-  child.stdin.on('error', fail);
-  child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-8000); });
-  const reader = createInterface({ input: child.stdout });
-  reader.on('line', (line) => {
-    try {
-      const reply = JSON.parse(line);
-      pending.get(reply.id)?.resolve(reply);
-      pending.delete(reply.id);
-    } catch (error) { fail(error); }
-  });
-  child.once('close', (code) => {
-    if (pending.size) fail(new Error(`MCP closed with ${code}: ${stderr}`));
-  });
-  function request(method, params) {
-    if (failure) return Promise.reject(failure);
-    const id = ++sequence;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new Error(`MCP ${method} timed out: ${stderr}`));
-      }, TIMEOUT_MS);
-      pending.set(id, {
-        resolve: (reply) => { clearTimeout(timer); resolve(reply); },
-        reject: (error) => { clearTimeout(timer); reject(error); },
-      });
-      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-    });
-  }
-  try {
-    const init = await request('initialize', {
-      protocolVersion: '2025-06-18', clientInfo: { name: 'fresh-clone-smoke', version: '1' },
-    });
-    assert.equal(init.result?.serverInfo?.name, 'agent-hub');
-    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
-    const catalogue = await request('tools/list', {});
-    assert.ok(catalogue.result.tools.some((tool) => tool.name === 'ask_agent'));
-    const answer = await request('tools/call', {
-      name: 'ask_agent', arguments: { agent: 'smoke', prompt, permission: 'allow-all' },
-    });
-    assert.equal(answer.result?.isError, false, JSON.stringify(answer));
-    assert.ok(answer.result.content.some((part) => part.text?.includes(`ECHO:${prompt}`)));
-    child.stdin.end();
-    const code = await withTimeout(closed, TIMEOUT_MS, 'MCP did not exit after EOF');
-    assert.equal(code, 0, stderr);
-  } finally {
-    reader.close();
-    if (child.exitCode === null && child.signalCode === null) {
-      child.stdin.end();
-      try {
-        await withTimeout(closed, 18000, 'MCP cleanup timed out');
-      } catch {
-        killTree(child);
-        await withTimeout(closed, 2000, 'MCP process did not exit after cleanup');
-      }
-    }
-    for (const waiter of pending.values()) waiter.reject(new Error('smoke transport closed'));
-  }
-}
-
 async function main() {
   // macOS keeps temp folders behind a symlink (/var -> /private/var); the hub resolves it, so compare real paths.
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'hub-install-')));
@@ -157,23 +87,19 @@ async function main() {
     stage = 'initialization';
     cli(['init', '--workspace', '--dry-run']);
     assert.equal(existsSync(join(clone, 'consent.json')), false);
-    assert.equal(existsSync(join(workspace, '.mcp.json')), false);
+    assert.equal(existsSync(join(workspace, 'AGENTS.md')), false);
     cli(['init', '--workspace']);
     const consentPath = join(clone, 'consent.json');
     const registryPath = join(clone, 'acp', 'agents.json');
     assert.ok(Object.entries(json(consentPath)).filter(([name]) => !name.startsWith('_')).every(([, grant]) => grant.enabled === false));
     assert.equal(run('git', ['config', '--get', 'core.hooksPath'], { cwd: clone, env }).trim(), '.githooks');
-    const claude = json(join(workspace, '.mcp.json')).mcpServers['agent-hub'];
-    const opencode = json(join(workspace, 'opencode.json')).mcp.servers['agent-hub'];
-    assert.equal(claude.args[0], 'Renamed Agent Hub/mcp/server.mjs');
-    assert.equal(opencode.command.at(-1), join(clone, 'mcp', 'server.mjs'));
     assert.equal(readFileSync(join(workspace, 'README.md'), 'utf8').includes('__HUB_DIR__'), false);
-    process.stdout.write('ok  initialization keeps grants disabled and generates workspace launchers\n');
+    process.stdout.write('ok  initialization keeps grants disabled and writes the workspace files\n');
 
     stage = 'fake-only configuration and denial';
     writeFileSync(registryPath, JSON.stringify({ agents: { smoke: {
       command: process.execPath,
-      args: [join(clone, 'mcp', 'tests', 'fixtures', 'fake-acp-agent.mjs')],
+      args: [join(clone, 'acp', 'tests', 'fixtures', 'fake-acp-agent.mjs')],
       defaultConfig: { model: 'smoke/model' },
     } } }));
     const grant = { enabled: false, overseerAck: false, expires: '2099-01-01', limits: { maxPermission: 'deny', writeTrees: [], maxBudgetUsd: 1 } };
@@ -207,20 +133,14 @@ async function main() {
     assert.ok(readFileSync(answer.savedTo, 'utf8').includes('SMOKE_CLI'));
     process.stdout.write('ok  CLI delegates to the fake agent and saves its answer\n');
 
-    stage = 'generated Claude MCP launcher';
-    await mcpCall(claude.command, claude.args, { cwd: workspace, env, prompt: 'SMOKE_CLAUDE_MCP' });
-    stage = 'generated OpenCode MCP launcher';
-    await mcpCall(opencode.command[0], opencode.command.slice(1), { cwd: workspace, env, prompt: 'SMOKE_OPENCODE_MCP' });
-    process.stdout.write('ok  both generated launchers complete MCP delegation and graceful EOF\n');
-
     stage = 'audit and cleanup';
     const records = readFileSync(join(workspace, 'workspaces-panel', 'logs', 'runs.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-    assert.deepEqual(records.map((record) => record.status), ['denied', 'denied', 'rejected', 'ok', 'ok', 'ok']);
+    assert.deepEqual(records.map((record) => record.status), ['denied', 'denied', 'rejected', 'ok']);
     assert.ok(records.every((record) => record.agent === 'smoke'));
-    assert.deepEqual(records.slice(3).map((record) => record.prompt), ['SMOKE_CLI', 'SMOKE_CLAUDE_MCP', 'SMOKE_OPENCODE_MCP']);
+    assert.deepEqual(records.slice(3).map((record) => record.prompt), ['SMOKE_CLI']);
     for (const name of ['inflight', 'locks']) assert.deepEqual(files(join(clone, 'results', name)), []);
     assert.equal(run('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: clone, env }).trim(), '');
-    process.stdout.write('ok  six attempts audited once, no live records/locks, clone stays clean\n');
+    process.stdout.write('ok  four attempts audited once, no live records/locks, clone stays clean\n');
   } catch (error) {
     throw new Error(`${stage}: ${error.message}`, { cause: error });
   } finally {

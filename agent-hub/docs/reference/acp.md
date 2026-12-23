@@ -1,5 +1,8 @@
 # acp — Agent Client Protocol transport
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](../removal-plan.md)). What this page says about them is history.
+
 STATUS: active
 
 The hub's ACP path: instead of each worker getting its own bespoke CLI

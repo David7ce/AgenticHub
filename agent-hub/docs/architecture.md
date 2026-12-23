@@ -1,5 +1,8 @@
 # Architecture
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](removal-plan.md)). What this page says about them is history.
+
 AgenticHub governs delegation between a chat client and local coding agents. It
 chooses who works, in which tree, with which grant, and records each attempt.
 It is a backend; OpenCode and Claude Code provide the daily chat surfaces.
@@ -26,11 +29,10 @@ flowchart TD
 | `acp/fanout-acp.mjs`   | Parallel calls, optional worktrees and merged output                           |
 | `acp/tree-lock.mjs`    | A write lock per normalized tree for managed `allow-all` runs                  |
 | `acp/paths.mjs`        | Windows/WSL path translation                                                   |
-| `mcp/`                 | MCP protocol, tool dispatch, per-tree queue and background jobs                |
 | `hubctl/`              | Control-room commands, local state inspection and task queue                   |
 | `templates/workspace/` | Optional launcher assets rendered by workspace initialization                  |
 
-Component details: [ACP](reference/acp.md), [MCP](reference/mcp.md),
+Component details: [ACP](reference/acp.md), 
 [CLI](reference/cli.md). Written benchmark reports live under
 [docs/benchmarks](benchmarks/README.md).
 

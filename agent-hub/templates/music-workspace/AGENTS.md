@@ -22,14 +22,8 @@ Two layers; only the second was observed working under the hub:
 1. `.claude/settings.json` lists the safe tools to allow and makes `batch_delete_clips`, `batch_delete_tracks`,
    `delete_device`, `batch_clear_notes` and `save_project` ask first. It should apply to a Claude Code session opened
    directly in this folder (not tested here).
-2. **Dispatched through the hub, every `daw` tool call is held for the owner** (observed 2026-12-11: even
-   `get_project_info` and `list_tracks` were held; the allow list was not applied). Dispatch with
-   `permission: "ask"` and `background: true`; the hub shows each request in `job_status` with a `requestId`,
-   and `permission_answer` (`allow_once` or `reject`) releases it. The policy therefore lives in whoever answers:
-   approve the read and compose tools freely, and look closely at deletes, clears and saves.
 
 Also ask before `batch_create_clips` with `overwrite: true`, and before touching a project that is not disposable.
-A hub job dies with the hub MCP process that started it: keep that process alive until the job ends.
 
 ## Limits to remember
 

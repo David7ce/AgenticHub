@@ -12,6 +12,4 @@ does not grant permission to run through the hub.
 
 - [Setup and first call](../getting-started.md)
 - [ACP execution reference](acp.md)
-- [MCP client registration](mcp.md)
-- [Routing and fallback policy](../routing.md)
 - [Cancellation and troubleshooting](../operations.md)

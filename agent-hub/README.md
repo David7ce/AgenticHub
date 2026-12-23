@@ -1,8 +1,8 @@
 # AgenticHub
 
 A local backend that lets coding agents delegate to Claude Code, OpenCode and
-Codex over ACP, through one consent gate and an audit log. MCP connects the hub
-to your chat client. The supported deployment is Windows; some clients may run
+Codex over ACP, through one consent gate and an audit log. It is being removed in
+phases ([plan](docs/removal-plan.md)). The supported deployment is Windows; some clients may run
 in WSL. Node.js 22+ and Git are required.
 
 ## Quickstart
@@ -35,8 +35,7 @@ Coding agents must read [AGENTS.md](AGENTS.md) before editing.
 
 | Folder | Purpose |
 |---|---|
-| `acp/` | Agent transport, execution, consent, routing and worktrees |
-| `mcp/` | MCP server, tools and background jobs |
+| `acp/` | Agent transport, execution, consent and worktrees |
 | `hubctl/` | Command dispatch and control-room commands |
 | `tools/` | Maintenance and verification scripts |
 | `templates/workspace/` | Optional files installed beside the clone |

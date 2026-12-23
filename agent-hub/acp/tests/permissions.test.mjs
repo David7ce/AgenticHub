@@ -254,7 +254,7 @@ test('ask records a hold that failed as hold-failed, not as the owner saying no'
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HUB_ACP = resolve(HERE, '..', 'hub-acp.mjs');
-const FIXTURE = resolve(HERE, '..', '..', 'mcp', 'tests', 'fixtures', 'fake-acp-agent.mjs');
+const FIXTURE = resolve(HERE, 'fixtures', 'fake-acp-agent.mjs');
 
 // Spawning hub-acp writes transcripts and inflight files: keep them out of the
 // real results dir, as the other suites do.

@@ -10,7 +10,7 @@ process.env.AGENT_HUB_RESULTS = mkdtempSync(join(tmpdir(), 'hub-results-'));
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hub = resolve(here, '../hub-acp.mjs');
-const fixture = resolve(here, '../../mcp/tests/fixtures/fake-acp-agent.mjs');
+const fixture = resolve(here, './fixtures/fake-acp-agent.mjs');
 
 function run(mode, extra = [], previousMode = undefined, requestMode = true, defaultMode = undefined, options = {}) {
   const { permission = 'allow-all', permissionModes, caps = 'resume', resumeError = false } = options;

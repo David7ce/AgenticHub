@@ -16,8 +16,7 @@ worktrees, and shows every repository, AI usage and the roadmap in an offline
 dashboard. Local-first and consent-based: nothing runs unless a local grant allows
 it, every attempt is logged, and the project runs no server or cloud service.
 
-- [`agent-hub/`](agent-hub/): the backend. ACP dispatcher, consent gate, MCP server,
-  routing, task queue and the `hubctl` command-line control room.
+- [`agent-hub/`](agent-hub/): the backend. ACP dispatcher, consent gate, task queue and the `hubctl` command-line control room.
 - [`workspaces-panel/`](workspaces-panel/): the dashboard. Generated static HTML
   pages with the inventory of every repository under your workspace root.
 
@@ -53,35 +52,15 @@ does not plan or route. See [Direction](agent-hub/docs/direction.md).
 
 ### The hub (under review)
 
-Its code is still here and works as before. Not every operation takes every path: direct
-calls (`hub ask`, MCP tools) go to the consent gate, while the task queue adds a
-worktree, an optional sandbox and a human review step.
-
-![The hub's flow: you reach the hub through a chat client over MCP or the hubctl CLI; direct calls pass optional routing, queued tasks pass the task queue and a git worktree; both pass the consent gate, which logs every attempt, before the hub starts an agent over ACP; the result goes to review and verification and only the owner accepts it. Docker Sandboxes can run the agent in a microVM instead. Apart from that flow, hubctl compare sends one prompt to several models without starting an agent.](assets/agentichub-hub-flow.svg)
-
-- **You direct the work.** The owner writes the prompts and directions. Agents turn
-  them into roadmap entries (they keep `ROADMAP.md` current with what you ask for) and
-  into queued tasks; the roadmap stays your own Markdown, and the panel only renders it.
-- **The UI can be designed the same way.** In Penpot (optional, recommended over
-  pen.dev; see [Design](agent-hub/docs/capabilities.md#design-optional)) an agent reads
-  and edits the design through MCP, like traditional Figma work in the agentic era.
-  Building the UI from that design is then a normal task: queued, reviewed, accepted
-  by you.
-- Direct calls check the exact request against `consent.json` before any agent
-  starts; writing runs also claim a lock on the working tree.
-- Queued tasks run in their own worktree and end in `review`, never `done`. Only the
-  owner accepts; an agent cannot accept its own work. Rejecting sends the task back to
-  the queue with the review appended (not drawn, to keep the diagram readable).
-- With `--sandbox` the agent runs in a microVM instead of through `hub-acp`, but the
-  grant is checked the same way and an audit line is still written.
-- Agents started outside the hub (typing `claude` in a terminal) bypass the gate and
-  the tree lock.
+Its code is being removed in phases ([plan](agent-hub/docs/removal-plan.md)). What is
+left: `hub ask` goes through the consent gate, and the task queue adds a worktree, an
+optional sandbox and a human review step. Queued tasks end in `review`, never `done`:
+only the owner accepts. Agents started outside the hub bypass the gate and the tree lock.
 
 ### How ACP reaches each agent
 
 The hub is the ACP client. Every agent runs as its own subprocess over stdio, one
-session each. ACP does not coordinate several agents, so routing, fan-out and failover
-are the hub's own work, and agents never talk to each other directly. The launch
+session each. Agents never talk to each other directly. The launch
 command of each agent is an entry in `agent-hub/acp/agents.json`, and ACP v1 is pinned.
 
 | Agent | Launched as | What that means |
@@ -97,7 +76,8 @@ Details: [ACP transport reference](agent-hub/docs/reference/acp.md).
 Each capability, with its status and limits, is described in
 [Capabilities and stack](agent-hub/docs/capabilities.md).
 
-- **Delegation:** `hub ask`, `fanout` and `route` over ACP, also exposed as 15 MCP tools.
+- **Delegation:** the [`deepseek`](.claude/skills/deepseek/SKILL.md) and
+  [`deepseek-sbx`](.claude/skills/deepseek-sbx/SKILL.md) skills, or `hub ask` over ACP.
 - **Consent:** per-agent grants with expiry, permission level, writable trees and spend caps.
 - **Task queue:** atomic claims in one SQLite file, one owner and state per task.
 - **Worktrees and optional sandboxes:** one checkout per writer; Docker Sandboxes microVMs on Windows.
@@ -120,16 +100,14 @@ embedded SQLite; there are no npm dependencies.
   See [Models](agent-hub/docs/capabilities.md#models-all-optional).
 - **Design (optional):** Penpot with its MCP server, the open Figma alternative, or [pen.dev](agent-hub/docs/capabilities.md#pendev) `.pen` files, for
   working with agents. See [Design](agent-hub/docs/capabilities.md#design-optional).
-- **Core MCP servers (OpenCode):** `hubctl doctor` fails when OpenCode does not list
-  both `agent-hub` (this hub) and `playwright`. They are declared in your own
-  `opencode.json`, which is git-ignored. Claude Code and other MCP clients can register
-  the same stdio hub server.
+- **Core MCP server (OpenCode):** `hubctl doctor` fails when OpenCode does not list
+  `playwright`. See the [minimum MCP set](agent-hub/docs/mcp-minimum.md).
 - **Author's command-line tools (none required):** a shell (PowerShell 7 or Git Bash
   on Windows, zsh or bash on macOS and Linux), GitHub CLI (`gh`), pnpm, `rg`, `jq`,
   `fd`, `fzf`, `just`, `uv`, `curl` and FFmpeg. Nothing in the hub depends on them.
 - **In VS Code:** the Claude Code extension and GitHub Copilot Chat run as chat agents
   beside the hub. Agents started that way are not driven by the hub, so they bypass the
-  consent gate; to delegate through the hub, register it as an MCP server in the client.
+  consent gate.
 - **Not all clients are equal:** OpenCode is the primary worker; Claude Code works
   through an ACP adapter; Codex is configured and probed but the least exercised;
   Hermes is experimental and disabled. See
@@ -153,8 +131,6 @@ node workspaces-panel/tool/cli.mjs build     # then open workspaces-panel/dist/i
   expiry (the examples expire on `2027-06-30`) and `limits`, especially `writeTrees`.
   Never commit these files.
 - Install and sign in to your agent client first; the hub does not do it.
-- If you use OpenCode, copy `opencode.example.json` to `opencode.json` (machine-specific
-  MCP servers; git-ignored).
 - The `ask` command makes a real model call and spends that provider's allowance.
 - Verify the checkout offline, with no model calls: `cd agent-hub && npm test`.
 - Then queue a first task, review and accept it:
@@ -222,7 +198,7 @@ Details: [Platform support](agent-hub/docs/platform-support.md).
 | Agent contract | [reference/agent-contract.md](agent-hub/docs/reference/agent-contract.md) |
 | Workspace configuration | [reference/workspace-configuration.md](agent-hub/docs/reference/workspace-configuration.md) |
 | Security and isolation | [security-model.md](agent-hub/docs/security-model.md), [read-only-isolation.md](agent-hub/docs/read-only-isolation.md), [tools/sbx](agent-hub/tools/sbx/README.md) |
-| Dispatch and orchestration | [dispatch-playbook.md](agent-hub/docs/dispatch-playbook.md), [routing.md](agent-hub/docs/routing.md), [operations.md](agent-hub/docs/operations.md) |
+| Dispatch and orchestration | [dispatch-playbook.md](agent-hub/docs/dispatch-playbook.md), [operations.md](agent-hub/docs/operations.md) |
 | Workspaces Panel | [workspaces-panel/README.md](workspaces-panel/README.md) |
 | Agents working here | [AGENTS.md](AGENTS.md), [agent-hub/AGENTS.md](agent-hub/AGENTS.md) |
 

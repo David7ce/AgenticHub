@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const hubctl = fileURLToPath(new URL('../hubctl.mjs', import.meta.url));
-const fixture = fileURLToPath(new URL('../../mcp/tests/fixtures/fake-acp-agent.mjs', import.meta.url));
+const fixture = fileURLToPath(new URL('../../acp/tests/fixtures/fake-acp-agent.mjs', import.meta.url));
 
 test('attach continues a session with an agent that only supports load', () => {
   const dir = mkdtempSync(join(tmpdir(), 'hubctl-attach-'));

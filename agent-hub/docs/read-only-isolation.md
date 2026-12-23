@@ -1,5 +1,8 @@
 # Read-only isolation: candidate design
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](removal-plan.md)). What this page says about them is history.
+
 Status: OS isolation research, 2026-11-16; OpenCode tool-removal profile added
 2026-11-19 below. No OS sandbox has been configured or verified for Agent Hub.
 Other adapters' restricted ACP dispatches remain blocked.

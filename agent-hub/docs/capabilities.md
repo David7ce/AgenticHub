@@ -1,5 +1,8 @@
 # Capabilities and stack
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](removal-plan.md)). What this page says about them is history.
+
 What AgenticHub does, how mature each part is, and what it requires. For the
 component map read [Architecture](architecture.md); for commands, the
 [CLI reference](reference/cli.md).
@@ -36,7 +39,7 @@ the hub only routes, gates and logs. Which models sit behind them is your choice
 - **Plans and API keys:** whatever each client signs in to (Claude, ChatGPT, OpenCode Go).
 - **OpenRouter:** one key for many models. The registry entry in `models.json` is
   disabled; set `OPENROUTER_API_KEY` and a balance to use it
-  ([routing](routing.md)). `tools/vscode-models.mjs` keeps a short curated list of
+ . `tools/vscode-models.mjs` keeps a short curated list of
   OpenRouter ids for VS Code and can check online that each still exists.
 - **Local, with llama.cpp:** `llama-server` exposes an OpenAI-compatible endpoint that
   OpenCode can use as a custom provider (see OpenCode's provider documentation). This
@@ -130,7 +133,7 @@ picks an agent by cost, health and the audit log, with quota failover) run agent
 over ACP. The same operations are MCP tools, so a chat client can delegate in
 natural language. Implemented. Fallback to another model or agent is off unless
 the agent's registry entry sets `allowAutomaticFallbacks`, and each fallback still
-needs its own grant. Real agent runs are manual. See [Routing](routing.md).
+needs its own grant. Real agent runs are manual.
 
 ### Consent
 `consent.json` holds one grant per agent: `enabled`, `overseerAck`, expiry and
@@ -149,7 +152,7 @@ Implemented.
 ### ACP adapters and MCP tools
 The hub is an ACP client over stdio and serves 15 MCP tools (`ask_agent`, `fanout`,
 `route`, `sessions`, `brief`, `search`, `status`, job and permission tools and
-more). Implemented. See [ACP](reference/acp.md) and [MCP](reference/mcp.md).
+more). Implemented. See [ACP](reference/acp.md).
 
 ### Git worktrees
 Each task, and each `--worktree` run, gets a detached checkout under

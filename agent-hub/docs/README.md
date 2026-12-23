@@ -17,7 +17,6 @@ Start with setup, then use the reference for the component you are changing.
 | [Platform support](platform-support.md)                    | Windows, Linux, macOS: what is tested and what is not           |
 | [Architecture](architecture.md)                            | Execution flow, component boundaries and runtime state          |
 | [Operations](operations.md)                                | Monitoring, troubleshooting, cancellation and cleanup           |
-| [Routing](routing.md)                                      | Agent/model selection and quota failover                        |
 | [Chat surfaces](harness.md)                                | OpenCode and Claude Code integration choices                    |
 | [Dispatch playbook](dispatch-playbook.md)                  | Delegate or recover a stalled turn                              |
 | [Read-only isolation](read-only-isolation.md)              | Candidate boundaries and acceptance tests; current blocker      |

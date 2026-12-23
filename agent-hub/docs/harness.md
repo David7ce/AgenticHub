@@ -1,5 +1,8 @@
 # Which chat interface to use (decision 2026-11-11, revised 2026-11-15)
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](removal-plan.md)). What this page says about them is history.
+
 STATUS: current implementation and historical evidence; the two-interface
 preference is superseded by [Target workflow](target-workflow.md), updated on
 2026-11-15. The goal is now a centralized CLI and, when viable, a shared harness.

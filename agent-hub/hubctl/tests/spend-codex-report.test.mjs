@@ -25,10 +25,3 @@ test('collectReport hides agents outside the allowed set and counts them', () =>
   assert.equal(r.rows.length, 1);
   assert.equal(r.retired, 1);
 });
-
-import { agentChain } from '../../acp/router.mjs';
-test('agentChain uses the registry list, else the two-pool swap', () => {
-  assert.deepEqual(agentChain({ agentFallbacks: ['codex', 'opencode', 'claude'] }, 'claude'), ['codex', 'opencode']);
-  assert.deepEqual(agentChain({}, 'claude'), ['opencode']);
-  assert.deepEqual(agentChain(null, 'opencode'), ['claude']);
-});

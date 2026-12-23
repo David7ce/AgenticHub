@@ -1,8 +1,10 @@
 # Operations
 
+> **2026-12-23:** the MCP server, `fanout` and the router were removed
+> ([removal plan](removal-plan.md)). What this page says about them is history.
+
 Complete [Getting started](getting-started.md) first. Commands below run from the
 repository root. Detailed options live in the [CLI reference](reference/cli.md);
-MCP tool behavior lives in the [MCP reference](reference/mcp.md).
 
 ## Inspect before dispatch
 
@@ -30,7 +32,7 @@ hub verify <worktree>
 
 These agent calls require valid grants and consume provider allowance. Put every
 simultaneous writer in its own worktree. Use the [dispatch playbook](dispatch-playbook.md)
-for handoffs and the [routing policy](routing.md) for quota failover. The caller
+for handoffs. The caller
 must supply the relevant context; delegated agents do not inherit the chat.
 
 The task queue is a local SQLite file. A task runs through the same consent gate
@@ -67,7 +69,7 @@ produces that warning in `job_cancel`.
 
 Closing the MCP connection also requests cancellation for foreground calls,
 background jobs and fan-outs, suppresses queued dispatches, and waits a bounded
-time for their audit records before exiting. See [MCP lifecycle](reference/mcp.md#cancellation-and-connection-shutdown).
+time for their audit records before exiting.
 
 | Symptom | First action |
 |---|---|
