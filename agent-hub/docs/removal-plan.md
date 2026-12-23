@@ -13,7 +13,7 @@ now the panel, two skills and a few session commands ([direction](direction.md))
 | 5 | Documentation of all the above | `antes-de-fase-4` |
 
 Kept: `brief`, `wrap`, `handoff` (it now only prints the prompt), `search`, `device`, the
-[`sbx` setup scripts](../tools/sbx/README.md) and the music template.
+`sbx` setup scripts (deleted later; see [the notes](../tools/sbx/README.md)) and the music template.
 
 ## What is lost
 
@@ -43,4 +43,9 @@ claude mcp remove agent-hub                                           # if regis
 
 Also remove any `agent-hub` entry in OpenCode's global config, the `claim-hook` hook in
 Claude Code's settings and any scheduled task that runs `run-consent-reminder.ps1`.
-The `AgenticHub-Sbx-Daemon` task is still valid.
+The `sbx` scripts were deleted afterwards, so remove their logon task too; it would
+point at a missing file:
+
+```powershell
+Unregister-ScheduledTask -TaskName AgenticHub-Sbx-Daemon -Confirm:$false   # if it exists
+```

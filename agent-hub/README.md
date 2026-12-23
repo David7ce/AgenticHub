@@ -20,7 +20,7 @@ with the [`deepseek`](../.claude/skills/deepseek/SKILL.md) and
 | Folder | Purpose |
 |---|---|
 | `hubctl/` | The commands above |
-| `tools/` | Checks, secret scan and [`sbx` setup](tools/sbx/README.md) |
+| `tools/` | Checks, secret scan and [`sbx` notes](tools/sbx/README.md) |
 | `templates/music-workspace/` | Music project with its MCP servers |
 | `docs/` | [Documentation](docs/README.md) |
 
