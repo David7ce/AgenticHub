@@ -66,10 +66,10 @@ Dependencies not named here are still to be checked.
 | Asking other agents, fan-out, routing, jobs, sessions | The harness's subagents | Remove |
 | Consent grant, spend caps, audit log, write lock | Sandbox isolation, OpenCode permissions, the flat plan | Remove after the trial |
 | Task queue | The panel's Team page and refresh use it | Remove with the Team page, once `sbx` no longer needs it |
-| Go usage limits (`hubctl usage`) | None; the panel uses it | Move into the panel |
+| Usage and limits (`hubctl usage`: Go, Codex, Claude through the hub) | None; the panel uses it | Move the Go limits into the panel |
 | Brief, wrap, handoff, search | None | Keep |
 | Claims, worktrees and terminal views | The harness's own; the status line imports `line` | Check, then remove |
-| Benchmarks and compare | Git history keeps the reports | Remove first |
+| Benchmarks and compare | Written reports stay in `agent-hub/docs/benchmarks/` | Remove the code first |
 
 ## Removal notes
 
@@ -78,10 +78,11 @@ Checked 2026-12-23. Nothing is removed yet.
 - **Benchmarks and compare** (about 1,100 lines): the panel does not run them. To take
   out: `agent-hub/bench/`, the `bench` and `compare` commands and their tests, the
   dry-run in `agent-hub/tools/check.mjs`, the benchmark line of `hubctl status` and the
-  CI step name. Keep the written reports in `agent-hub/docs/benchmarks/`; the panel's
+  CI step name. The `--no-bench` switch then goes too, with its callers: both git hooks,
+  `agent-hub/package.json`, the CI workflow and `hub check`. Keep the written reports in `agent-hub/docs/benchmarks/`; the panel's
   usage page links to them.
 - **What the panel calls today:** `hubctl usage` (limits), `hubctl tasks` (Team page
-  and tidy), `hubctl line` (status line) and `hubctl brief` (`sync-all.ps1`).
+  and tidy), `hubctl clean` (tidy), `hubctl line` (status line) and `hubctl brief` (`sync-all.ps1`).
 
 ## Later
 
