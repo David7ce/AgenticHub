@@ -1,0 +1,44 @@
+# Removal plan
+
+STATUS: draft 2026-12-23, not approved. Nothing has been removed. It details the table
+in the [roadmap](../../ROADMAP.md), under the [direction](direction.md).
+
+## Size today
+
+`agent-hub` has about 18,700 lines of code and 12,800 of tests (`.mjs`). The goal is
+to keep a few commands, roughly 2,000 lines (an estimate, not measured).
+
+## What must keep working
+
+| Function | Today | Note |
+|---|---|---|
+| Delegation, plain and isolated | `deepseek`, `deepseek-sbx` skills | Tried on Linux only |
+| The owner's Windows workflow | `tasks add` and `tasks run --sandbox` | Must move to the skills first |
+| Installing and testing an Android app | `hubctl device`, which imports `claim.mjs` | In use; keep |
+| Panel: limits, Team page, status line, tidy | `hubctl usage`, `tasks`, `line`, `clean` | Move or retire before their source goes |
+| Start and end of a session | `brief`, `wrap`, `search`, `handoff` | `brief` imports doctor, status, spend and Codex limits: it needs trimming |
+
+## Rules
+
+Tag `main` before the first removal. One phase per commit or a few, with `npm run check`,
+`npm run smoke` and the panel tests passing. Undo with `git revert`.
+
+## Phases
+
+| Phase | Removes | Starts when | Done when |
+|---|---|---|---|
+| 1. Benchmarks | `bench/`, `bench` and `compare` commands and tests, the dry-run in `tools/check.mjs`, `--no-bench` and its callers, the benchmark line of `status`. The written reports stay | Approved | Checks and smoke pass; the panel builds |
+| 2. Other agents | MCP server, fan-out, routing, sessions, jobs, Codex (off the panel first), `.mcp.json` | No client uses the MCP tools for a week | `brief` still works; no dead imports |
+| 3. Untangle what stays | Nothing: trim `brief`, move Go limits into the panel, retire the Team page and terminal views | Phase 2 done | No kept file imports `acp/` except what phase 4 removes |
+| 4. Queue and consent | Task queue, consent gate, audit log, worktrees, `sandbox-run.mjs` | The skills have been used on Windows too, and for a few weeks on Linux | A normal week without `hubctl tasks` |
+| 5. Tidy | Old docs, diagrams, `package.json`, the README | Phase 4 done | Docs check passes |
+
+Dependencies inside `acp/` for phases 2 and 4 are not mapped file by file yet: that is
+the first step of each.
+
+## What is lost
+
+- Spend caps, expiry and an audit log per delegation. OpenCode Go's flat plan limits spend;
+  nothing replaces the log.
+- Running a queue of tasks unattended, and calling Codex or Claude from another agent.
+- Using the hub from a chat client over MCP.
