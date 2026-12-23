@@ -40,17 +40,11 @@ not happen is stopped by the harness, the operating system or a container.
 1. Try the [`deepseek` skill](.claude/skills/deepseek/SKILL.md) on two or three real
    tasks on Linux. Two done and useful on 2026-12-23 ([results](agent-hub/docs/direction.md#trial-runs));
    decide whether that is enough.
-2. Run the same delegation inside `sbx` without the hub, and write it down as a
-   skill. `sbx` supports Ubuntu 24.04 or later with KVM on Linux
-   ([requirements](https://docs.docker.com/ai/sandboxes/install/)); the hub's runner
-   has only been used on Windows. Fedora is
-   not officially supported: the Rocky Linux RPM from
-   [sbx-releases](https://github.com/docker/sbx-releases/releases) is reported to work
-   there, not tried here. Arch has community packages in the
-   AUR ([`docker-sbx`](https://aur.archlinux.org/packages/docker-sbx)).
-   Check which OpenCode version the sandbox has: the skill's permissions are written
-   for OpenCode 2. `sbx` is proprietary and needs a Docker account; Podman is the open
-   alternative, with weaker isolation. Set `--memory`.
+2. Done on 2026-12-23: the [`deepseek-sbx` skill](.claude/skills/deepseek-sbx/SKILL.md)
+   delegates inside `sbx` without the hub, tested on Fedora 45 with the
+   [Rocky Linux RPM](https://github.com/docker/sbx-releases/releases). One task so far;
+   use it on a couple more before removing the hub's runner. `sbx` is proprietary and
+   needs a Docker account; Podman is the open alternative, with weaker isolation.
 3. Once both work, plan the removals.
 4. Review [`STANDARDS.md`](STANDARDS.md) (a draft) and point each project's `AGENTS.md`
    to it, starting with one.
@@ -61,7 +55,7 @@ Dependencies not named here are still to be checked.
 
 | Part | Replacement | Proposal |
 |---|---|---|
-| Container isolation (`sbx`, today through the task queue) | A skill that runs `sbx` directly, to be written | Keep; remove the old path only when the new one works |
+| Container isolation (`sbx`, today through the task queue) | The `deepseek-sbx` skill | Keep; remove the old path only when the new one works |
 | Delegation to DeepSeek | `deepseek` skill | Remove after the trial |
 | Codex delegation and usage limits | Not used: only DeepSeek is delegated to | Remove, after taking it off the panel |
 | Asking other agents, fan-out, routing, jobs, sessions | The harness's subagents | Remove |

@@ -1,0 +1,13 @@
+{
+  "agents": {
+    "delegado-sbx": {
+      "mode": "primary",
+      "description": "Task inside an sbx microVM; the VM is the boundary.",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "allow" },
+        { "action": "external_directory", "resource": "*", "effect": "allow" },
+        { "action": "question", "resource": "*", "effect": "deny" }
+      ]
+    }
+  }
+}

@@ -12,16 +12,16 @@ const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
 );
 
-test('tracked git hooks are executable in the index', (t) => {
+function trackedHooks(t) {
   if (!existsSync(`${root}.git`)) {
     t.skip('not a git checkout: no .git at the repository root');
-    return;
+    return null;
   }
 
   const result = spawnSync('git', ['-C', root, 'ls-files', '-s', '-z'], { env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 
-  const hooks = result.stdout
+  return result.stdout
     .split('\0')
     .filter(Boolean)
     .map((record) => {
@@ -31,6 +31,11 @@ test('tracked git hooks are executable in the index', (t) => {
       return { mode, path };
     })
     .filter(({ path }) => /(^|\/)\.githooks\//.test(path));
+}
+
+test('tracked git hooks are executable in the index', (t) => {
+  const hooks = trackedHooks(t);
+  if (!hooks) return;
 
   assert.ok(hooks.length > 0, 'no tracked file found under a .githooks/ folder');
   const notExecutable = hooks.filter(({ mode }) => mode !== '100755');
@@ -38,5 +43,27 @@ test('tracked git hooks are executable in the index', (t) => {
     notExecutable,
     [],
     `tracked hooks must be mode 100755 in the git index: ${notExecutable.map(({ path, mode }) => `${path} (${mode})`).join(', ')}`,
+  );
+});
+
+test('tracked git hooks start with a shebang in the index', (t) => {
+  const hooks = trackedHooks(t);
+  if (!hooks) return;
+
+  assert.ok(hooks.length > 0, 'no tracked file found under a .githooks/ folder');
+  const missingShebang = [];
+  for (const { path } of hooks) {
+    const result = spawnSync('git', ['-C', root, 'show', `:${path}`], {
+      env,
+      encoding: 'utf8',
+      maxBuffer: 10 * 1024 * 1024,
+    });
+    assert.equal(result.status, 0, `cannot read ${path} from the git index: ${result.stderr}`);
+    if (!result.stdout.startsWith('#!')) missingShebang.push(path);
+  }
+  assert.deepEqual(
+    missingShebang,
+    [],
+    `tracked hooks must start with "#!" in the git index: ${missingShebang.join(', ')}`,
   );
 });
