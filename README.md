@@ -9,7 +9,8 @@ DeepSeek, and a few session commands. It does not plan, route or orchestrate
 
 - [`workspaces-panel/`](workspaces-panel/README.md): the dashboard.
 - [`.claude/skills/`](.claude/skills/): delegation, [without a shell](.claude/skills/deepseek/SKILL.md)
-  or [inside a microVM](.claude/skills/deepseek-sbx/SKILL.md).
+  or [inside a microVM](.claude/skills/deepseek-sbx/SKILL.md),
+  and [social media cards](.claude/skills/visual-cards/SKILL.md).
 - [`agent-hub/`](agent-hub/README.md): `hubctl brief`, `wrap`, `handoff`, `search`, `device`.
 - [`STANDARDS.md`](STANDARDS.md): the engineering standard, and [`REFERENCES.md`](REFERENCES.md):
   where to look things up.
