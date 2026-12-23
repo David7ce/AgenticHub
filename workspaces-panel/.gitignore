@@ -1,6 +1,6 @@
 # This folder is part of the PUBLIC AgenticHub repo. `working/` (roadmap, batons,
 # personal notes) is a separate nested repo with a private remote: never track it here.
-# `logs/` stays out: it is the hub audit log.
+# `logs/` stays out: run evidence, the search index and the token ledger.
 /working/
 /logs/
 /local/*

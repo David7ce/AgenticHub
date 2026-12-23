@@ -19,7 +19,7 @@ labelled in their boxes; everything else is in use.
 block-beta
     columns 12
 
-    host["Host: Windows 11 + WSL2 (current), Fedora KDE / CachyOS (future)"]:12
+    host["Host: Windows 11 + WSL2 and Fedora KDE (current), CachyOS (future)"]:12
 
     cliT["Terminal and CLI tools"]:12
     sh["PowerShell 7.7<br/>Git Bash, Starship"]:3 vc["Git, GitHub CLI<br/>just, pnpm, uv"]:3 ut["rg, jq, fd, fzf"]:3 mm["curl, FFmpeg<br/>nvidia-smi"]:3
@@ -237,7 +237,7 @@ one file.
     tool/pages/roadmap/   Roadmap: roadmap.mjs (parse + render), roadmap.html, roadmap.css, roadmap.js
     tool/pages/shared/    document.mjs (renderDocument, hashed assets, vscodeHref), notes.mjs
                           (reads the Markdown notes), tokens, base, shell, format, calendar and filter
-    tool/schedule/        optional hourly Windows task running refresh
+    tool/schedule/        optional hourly refresh (Windows task or systemd timer)
     tool/test/            node --test
 
 Home, Repositories and AI Usage share the **User** and **Projects** filter: press one or more

@@ -1,6 +1,6 @@
 /**
  * `hubctl brief` — where things stand, in <=40 lines, for a session that has just
- * started. It only reads: git status of the watched repos and the open projects of
+ * started. It only reads: uncommitted and unpushed work in the watched repos and the open projects of
  * `working/ROADMAP.md`. `--project NAME` prints only what the notes say about one.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -25,10 +25,13 @@ export function parseWatchList(text, base) {
 
 export function gitDirty(dir) {
   if (!existsSync(dir)) return { dir, name: basename(dir), missing: true, changed: 0 };
-  const result = spawnSync("git", ["-C", dir, "status", "--porcelain"], { encoding: "utf8", windowsHide: true });
+  const result = spawnSync("git", ["-C", dir, "status", "--porcelain", "--branch"], { encoding: "utf8", windowsHide: true });
   if (result.status !== 0) return { dir, name: basename(dir), missing: true, changed: 0 };
-  const changed = result.stdout.split("\n").filter((line) => line.trim()).length;
-  return { dir, name: basename(dir), missing: false, changed };
+  // The first line is the branch: `## main...origin/main [ahead 2]`.
+  const [branch, ...files] = result.stdout.split("\n");
+  const changed = files.filter((line) => line.trim()).length;
+  const ahead = Number(/\[ahead (\d+)/.exec(branch)?.[1] ?? 0);
+  return { dir, name: basename(dir), missing: false, changed, ahead };
 }
 
 const readNote = (stateDir, name) => {
@@ -60,6 +63,8 @@ export function renderBrief(brief) {
       ? `repos sin commitear: ${dirty.map((repo) => `${repo.name} (${repo.changed})`).join(", ")}`
       : `repos: ${brief.repos.length - missing.length} limpios`,
   );
+  const unpushed = brief.repos.filter((repo) => repo.ahead > 0);
+  if (unpushed.length) lines.push(`repos sin push: ${unpushed.map((repo) => `${repo.name} (${repo.ahead})`).join(", ")}`);
   if (missing.length) lines.push(`  no encontrados: ${missing.map((repo) => repo.name).join(", ")}`);
 
   if (brief.projects == null) lines.push("trabajo abierto: no hay working/ROADMAP.md");

@@ -1,7 +1,16 @@
 # schedule/
 
-Windows only (Task Scheduler, PowerShell 7). Optional safety net for the
-Workspaces panel.
+Optional safety net for the Workspaces panel: run `refresh` every hour.
+
+## Linux (systemd user timer)
+
+    sh workspaces-panel/tool/schedule/refresh-timer.sh install
+    sh workspaces-panel/tool/schedule/refresh-timer.sh uninstall
+
+It runs while you are logged in and catches up on a missed hour. The log is in
+`journalctl --user -u workspaces-refresh`. Install again after moving the clone or Node.
+
+## Windows (Task Scheduler, PowerShell 7)
 
 `refresh-task.ps1` registers a per-user task **Workspaces-Refresh** that runs
 `node workspaces-panel/tool/cli.mjs refresh` every hour and at logon, with no console

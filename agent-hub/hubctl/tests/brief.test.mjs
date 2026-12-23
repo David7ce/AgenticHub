@@ -46,3 +46,24 @@ test("brief on a real git repo counts uncommitted files", () => {
   const empty = gatherBrief({ root, stateDir: root });
   assert.match(renderBrief(empty), /ninguno en working\/ROADMAP\.md/);
 });
+
+test("brief reports commits that were not pushed, apart from uncommitted files", () => {
+  const base = mkdtempSync(join(tmpdir(), "brief-ahead-"));
+  const remote = join(base, "remote.git");
+  const root = join(base, "work");
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+  const git = (...args) => {
+    const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "core.hooksPath=", ...args], { env, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+  };
+  git("init", "-q", "--bare", remote);
+  git("clone", "-q", remote, root);
+  git("-C", root, "commit", "-q", "--allow-empty", "-m", "one");
+  git("-C", root, "push", "-q", "-u", "origin", "HEAD");
+  assert.doesNotMatch(renderBrief(gatherBrief({ root, stateDir: root })), /sin push/);
+  git("-C", root, "commit", "-q", "--allow-empty", "-m", "two");
+  const brief = gatherBrief({ root, stateDir: root });
+  assert.equal(brief.repos[0].changed, 0);
+  assert.equal(brief.repos[0].ahead, 1);
+  assert.match(renderBrief(brief), /repos sin push: work \(1\)/);
+});

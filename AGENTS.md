@@ -5,7 +5,7 @@ human, read [`README.md`](README.md) and [`agent-hub/README.md`](agent-hub/READM
 
 ## What this directory is
 
-AgentHub is the **control room** for this machine's agent workspace. This folder
+AgenticHub is the **control room** for this machine's agent workspace. This folder
 is one **public** repository (`David7ce/AgenticHub`) with two parts, plus the
 launcher files agents and editors read from here (`AGENTS.md`, `CLAUDE.md`,
 `.claude/`, `.vscode/`). The only private part,
@@ -28,6 +28,8 @@ needs around it. Do not add orchestration; read
 [`agent-hub/docs/direction.md`](agent-hub/docs/direction.md) before changing the design.
 To pass work to DeepSeek, use the `deepseek` skill in `.claude/skills/`.
 Follow [`STANDARDS.md`](STANDARDS.md), the default for all the owner's projects (owner, 2026-12-22).
+One exception: this repo has no formatter or linter, because it keeps no npm dependencies;
+follow the style of the file you edit (owner, 2026-12-23).
 
 ## Before you start
 
@@ -57,8 +59,8 @@ nested git repository with a **private** remote (`David7ce/AgenticHub-private`),
 notes keep their history and nothing is published. Commit notes from inside
 `workspaces-panel/working/`, never from the root. The generated `workspaces-panel/dist/` is ignored too.
 Local **config** that code reads stays next to the code and is ignored, each with a
-tracked `*.example` or README to copy from: `workspaces-panel/local/` (accounts, roots, config) and the root
-`opencode.json`. Keep personal or machine-specific data out of tracked files: it goes in
+tracked README to copy from: `workspaces-panel/local/` (accounts, roots, config). The root
+`opencode.json` is ignored too. Keep personal or machine-specific data out of tracked files: it goes in
 `workspaces-panel/working/` or in one of those local files.
 
 Keep `workspaces-panel/working/ROADMAP.md` current: add what the user mentions and you cannot do now,
@@ -136,8 +138,9 @@ remote service, or another person.
 
 **Secrets never enter a transcript.** Credentials, tokens and `.env*` values never go
 into a document, commit, log or prompt. Both `.claude/settings.json` and the global
-OpenCode config deny reading `.env*` (`.env.example` excepted), because a token that
-reaches a model's context has left the machine. If a task needs a credential, read it
+OpenCode config deny reading `.env*`, because a token that reaches a model's context has left
+the machine. `.env.example` is readable by the delegate, not by Claude Code, whose deny
+rules take no exceptions. If a task needs a credential, read it
 inside a process and pass it on — never print it.
 
 **Model choice follows what the session touches.** Public repos and anything without

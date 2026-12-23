@@ -54,7 +54,8 @@ and **Roadmap** (rendered read-only from the private `ROADMAP.md`). Pages are Sp
 - `node workspaces-panel/tool/cli.mjs refresh` is the one to run day to day: it
   updates the local token ledger (`costs --write`), then runs `build`.
 
-An optional hourly Windows task runs `refresh`; elsewhere use cron or a systemd timer.
+An optional [hourly schedule](workspaces-panel/tool/schedule/README.md) runs `refresh` on
+Windows and Linux.
 
 ## Security and privacy
 
