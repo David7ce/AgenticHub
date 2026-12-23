@@ -1,11 +1,14 @@
-# tools/sbx — Docker Sandboxes for hub agents
+# tools/sbx — optional Docker Sandboxes scripts for Windows
 
-Windows only for now (Docker Sandboxes `sbx` ≥ 0.55, Windows Hypervisor
-Platform, PowerShell 7). Each sandbox is a Debian microVM with its own kernel;
-it sees only the folders mounted into it. Evidence and limits:
-[sbx probe](../../docs/benchmarks/sbx-probe-2026-12-06.md). The task queue
-uses them with `hubctl tasks run --sandbox` (see
-[cli reference](../../docs/reference/cli.md)).
+The [`deepseek-sbx` skill](../../../.claude/skills/deepseek-sbx/SKILL.md) does not need
+anything here: it runs plain `sbx` commands. These scripts are left from the old hub
+([removal record](../../docs/removal-plan.md)), and nothing calls them now. Use them to
+start the daemon at logon or to build a reusable image with the tools already inside.
+
+They need Windows, Docker Sandboxes `sbx` 0.55 or later, Windows Hypervisor Platform
+and PowerShell 7. They have not been run since the hub was removed. Each sandbox is a
+Debian microVM with its own kernel that sees only the folders mounted into it. Older
+evidence: [sbx probe](../../docs/benchmarks/sbx-probe-2026-12-06.md).
 
 | File | What it does |
 |---|---|
@@ -52,8 +55,9 @@ it (`-WarmMemory`, 6 GB by default: a full Android build does not fit in the
 source sandbox's 2 GB), copies in only the repo's committed files
 (`git archive HEAD`), runs the Gradle tasks once, removes the copy, the Gradle
 daemons and the Java keystore, and saves that sandbox as `<tag>-warm`, which
-sorts after the plain tag, so hubctl uses it. Rebuild with it when the repo's
-dependencies change; an image is only as warm as the commit it was built from.
+sorts after the plain tag. Rebuild with it when the repo's dependencies change; an
+image is only as warm as the commit it was built from. To use a template:
+
     sbx create --name <name> --cpus 2 --memory 2g -t agentichub/claude:<tag> --pull never claude <worktree>
 
 A template holds a sign-in credential. It stays in the local image store:

@@ -76,6 +76,51 @@
           "effect": "deny"
         },
         {
+          "action": "edit",
+          "resource": "*/.claude/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/.opencode/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/opencode.json*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".githooks/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/.githooks/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".vscode/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/.vscode/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".mcp.json",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/.mcp.json",
+          "effect": "deny"
+        },
+        {
           "action": "external_directory",
           "resource": "*",
           "effect": "deny"

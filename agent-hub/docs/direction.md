@@ -60,6 +60,7 @@ tool calls, so no real model was involved. The owner's machine runs Windows:
 | Read `.env.example` | Allowed |
 | Read or write outside the project by path | Denied |
 | Write `.git/config`, `.claude/`, `opencode.json` | Denied |
+| Write `.githooks/`, `.vscode/`, `.mcp.json`, nested `.claude/` (added 2026-12-23) | Denied |
 | `shell`, `webfetch`, `grep` | Tool not available |
 | Global and project configs that allow everything | Did not override these rules |
 | Permissions variable missing | Run fails: `Agent not found` |

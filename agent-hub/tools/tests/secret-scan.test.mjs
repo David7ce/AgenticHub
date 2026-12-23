@@ -52,3 +52,36 @@ test('findings never include the value', () => {
   assert.equal(finding.rule, 'aws-access-key');
   assert.equal(Object.values(finding).some((v) => String(v).includes(awsKey)), false);
 });
+
+// A long mixed value, built at runtime like the fixtures above.
+const value = 'a1B2'.repeat(12);
+const rulesFor = (text) => scanText(text).map((f) => f.rule);
+
+test('project, fine-grained and Google key shapes are found', () => {
+  assert.deepEqual(rulesFor(`k sk-${'proj'}-${value}`), ['openai-key']);
+  assert.deepEqual(rulesFor(`k sk-${'or-v1'}-${value}`), ['openai-key']);
+  assert.deepEqual(rulesFor(`k github_${'pat'}_${value}`), ['github-token']);
+  assert.deepEqual(rulesFor(`k AI${'za'}${value.slice(0, 35)}`), ['google-api-key']);
+});
+
+test('prefixed names and JSON keys are assignments too', () => {
+  assert.deepEqual(rulesFor(`OPENCODE_API_${'KEY'}: "${value}"`), ['generic-assignment']);
+  assert.deepEqual(rulesFor(`  "api_${'key'}": "${value}",`), ['generic-assignment']);
+});
+
+test('unquoted env-style assignments are found', () => {
+  assert.deepEqual(rulesFor(`API_${'KEY'}=${value}`), ['env-assignment']);
+  assert.deepEqual(rulesFor(`export GITHUB_${'TOKEN'}=${value} # ci`), ['env-assignment']);
+  assert.deepEqual(rulesFor(`  OPENCODE_API_${'KEY'}: ${value}`), ['env-assignment']);
+});
+
+test('references, placeholders and code are not env-style secrets', () => {
+  for (const line of [
+    'GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}',
+    'API_KEY=$OPENCODE_API_KEY_FROM_SHELL',
+    'API_KEY=your_api_key_goes_here_1234',
+    'const TOKEN = readTokenFromStore2(path);',
+    'MAX_TOKENS=4096',
+    'PASSWORD=short1',
+  ]) assert.deepEqual(rulesFor(line), [], line);
+});

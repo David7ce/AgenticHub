@@ -68,7 +68,7 @@ if ($WarmRepo) {
   # compiles instead of downloading. The warm-up runs in a throwaway sandbox
   # made from the image just saved, with room for a full build (the source
   # sandbox has 2 GB), and that sandbox is saved as <stamp>-warm, which sorts
-  # after the plain tag, so hubctl picks it. Only the committed files go in
+  # after the plain tag, so it lists as the newest. Only the committed files go in
   # (git archive of HEAD, LF line endings); the copy, the Gradle daemons and
   # the Java keystore made with that sandbox's proxy CA are removed first.
   $warmName = "sbx-warm-$Agent"

@@ -59,7 +59,10 @@ VM and check it against `SHASUMS256.txt` (use the `.tar.gz`; there is no `xz`).
    ```
 
 4. Read the whole patch, then `git -C "$repo" apply "$idx.patch"` and run the tests.
-   Ignored files are not in the patch.
+   Ignored files are not in the patch. The VM does not limit what the patch touches:
+   list its files with `git apply --numstat "$idx.patch"` and do not apply changes to
+   `.githooks/`, `.vscode/`, `.mcp.json`, `.claude/`, `.opencode/` or `opencode.json`
+   unless the task asked for them, because they run code or widen permissions on the host.
 
 5. Empty the folder: `find "$box" -mindepth 1 -delete`. When done, `sbx stop "$vm"`.
 

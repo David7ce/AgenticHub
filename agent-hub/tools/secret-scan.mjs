@@ -17,14 +17,22 @@ import { pathToFileURL } from 'node:url';
 export const RULES = [
   // Order matters only for readability; a line can match several rules.
   { name: 'anthropic-key', re: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/ },
-  { name: 'openai-key', re: /\bsk-[A-Za-z0-9]{32,}\b/ },
+  { name: 'openai-key', re: /\bsk-(?:(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}|(?:or-v1-)?[A-Za-z0-9]{32,}\b)/ },
+  { name: 'google-api-key', re: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/ },
   { name: 'aws-access-key', re: /\bAKIA[0-9A-Z]{16}\b/ },
-  { name: 'github-token', re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/ },
+  { name: 'github-token', re: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{36,})\b/ },
   { name: 'slack-token', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
   { name: 'private-key', re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/ },
   {
     name: 'generic-assignment',
-    re: /\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|secret[_-]?key|password)\b\s*[:=]\s*["'][^"'\s]{16,}["']/i,
+    // A prefix (OPENCODE_API_KEY) and a quoted name (JSON) count too.
+    re: /(?<![A-Za-z])(?:api[_-]?key|access[_-]?token|client[_-]?secret|secret[_-]?key|password)\b["']?\s*[:=]\s*["'][^"'\s]{16,}["']/i,
+  },
+  {
+    // .env and YAML style, without quotes: an upper-case name, then a value
+    // with a digit that is not a variable reference or a call.
+    name: 'env-assignment',
+    re: /^\s*(?:-\s+)?(?:export\s+)?[A-Z0-9_]*(?:API_?KEY|SECRET_?KEY|SECRET|TOKEN|PASSWORD)\s*[:=]\s*(?=[^\s#]*\d)[^\s"'$(){}<>[\]#]{16,}\s*(?:#.*)?$/,
   },
 ];
 
@@ -42,7 +50,7 @@ export function scanText(text) {
     for (const rule of RULES) {
       const match = line.match(rule.re);
       if (!match) continue;
-      if (rule.name === 'generic-assignment' && isPlaceholder(match[0])) continue;
+      if (rule.name.endsWith('-assignment') && isPlaceholder(match[0])) continue;
       findings.push({ rule: rule.name, line: index + 1, column: (match.index ?? 0) + 1 });
     }
   });
