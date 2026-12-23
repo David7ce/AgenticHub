@@ -39,6 +39,15 @@ Nothing is removed before that plan is agreed.
 What the direct path does not give: a common audit log, per-agent grants and caps,
 and a lock against two writers in one tree.
 
+## Trial runs
+
+2026-12-23, Fedora 45, OpenCode 2.6.7, the real DeepSeek model:
+
+| Task | Outcome |
+|---|---|
+| Read-only review of the standard and the roadmap | About 4 minutes; 4 of 5 findings held, 1 was partly wrong |
+| Write a test for non-executable git hooks | Worked first time; one check added in review |
+
 ## Permission test
 
 2026-12-22, OpenCode 2.6.7 on Linux, with a local fake model that requested the

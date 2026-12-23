@@ -38,7 +38,8 @@ not happen is stopped by the harness, the operating system or a container.
 ## Next
 
 1. Try the [`deepseek` skill](.claude/skills/deepseek/SKILL.md) on two or three real
-   tasks on Linux. It has only run there against a simulated model.
+   tasks on Linux. Two done and useful on 2026-12-23 ([results](agent-hub/docs/direction.md#trial-runs));
+   decide whether that is enough.
 2. Run the same delegation inside `sbx` without the hub, and write it down as a
    skill. `sbx` supports Ubuntu 24.04 or later with KVM on Linux
    ([requirements](https://docs.docker.com/ai/sandboxes/install/)); the hub's runner
