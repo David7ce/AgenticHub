@@ -53,6 +53,29 @@ say why. It is public: nothing personal goes here.
 - One writer per working tree.
 - Say what was not checked. A step that was skipped is reported as skipped.
 
+## Looking things up
+
+Use the first way that answers, the cheapest one:
+
+1. **What is already here:** the repository (`rg`), `--help`, `man` and the installed
+   version of a dependency.
+2. **A command-line tool** that filters its output (`gh`, `curl` with `jq`).
+3. **An MCP server**, when there is no good command.
+4. **Fetching a page:** prefer `llms.txt`, raw Markdown or a JSON API over HTML.
+
+| For | Source | How |
+|---|---|---|
+| How a tool or library works | Its official documentation, or [DevDocs](https://devdocs.io) | Fetch |
+| Code, issues, releases | GitHub | `gh search code`, `gh search issues`, `gh release view`, `gh api` |
+| Curated lists | `awesome-*` repositories | `gh search repos "awesome <topic>"` |
+| Models and datasets | [Hugging Face](https://huggingface.co) | `https://huggingface.co/api/models?search=…` |
+| What practitioners report | [Hacker News](https://news.ycombinator.com) | `https://hn.algolia.com/api/v1/search?query=…` |
+| General background | Wikipedia and project wikis | `https://en.wikipedia.org/api/rest_v1/page/summary/…` |
+| Talks and tutorials | YouTube, the last resort: slow and hard to check | Subtitles with `yt-dlp`, if installed |
+
+Official documentation and source code outrank posts and videos. Check the date and the
+version, and verify a command or package exists before relying on it.
+
 ## Documentation
 
 - One place for each fact; link to it instead of copying.
