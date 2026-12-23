@@ -10,7 +10,7 @@ The [engineering standard](STANDARDS.md) for people and agents, and the
 [roadmap](ROADMAP.md).
 
 AgenticHub is a local **control room** for AI coding agents. It lets agents such as
-Claude Code, OpenCode and Codex delegate work to each other through one consent
+Claude Code and OpenCode delegate work to each other through one consent
 gate and an append-only audit log, queues bounded tasks into isolated Git
 worktrees, and shows every repository, AI usage and the roadmap in an offline
 dashboard. Local-first and consent-based: nothing runs unless a local grant allows
@@ -67,7 +67,6 @@ command of each agent is an entry in `agent-hub/acp/agents.json`, and ACP v1 is 
 |---|---|---|
 | OpenCode | `opencode acp` | Native ACP server, no adapter. |
 | Claude Code | `@agentclientprotocol/claude-agent-acp` (via `npx`) | Claude Code is not an ACP server, so the adapter wraps the Claude Agent SDK. Needs your Claude sign-in on the machine that runs the hub. |
-| Codex | `@agentclientprotocol/codex-acp` (via `npx`) | Adapter that starts the Codex App Server and reuses your ChatGPT sign-in. |
 
 Details: [ACP transport reference](agent-hub/docs/reference/acp.md).
 
@@ -92,7 +91,7 @@ No external server or database service is required. State is Markdown, JSON and
 embedded SQLite; there are no npm dependencies.
 
 - **Required:** Node.js 22.13+, Git, and at least one agent client (Claude Code,
-  OpenCode or Codex) that you install and sign in to yourself. The hub stores no
+  or OpenCode) that you install and sign in to yourself. The hub stores no
   credentials.
 - **Optional:** the dashboard, VS Code, Docker Sandboxes (Windows only), Herdr, Worktrunk.
 - **Models (optional):** plans or API keys through your agent clients, OpenRouter, and
@@ -109,7 +108,7 @@ embedded SQLite; there are no npm dependencies.
   beside the hub. Agents started that way are not driven by the hub, so they bypass the
   consent gate.
 - **Not all clients are equal:** OpenCode is the primary worker; Claude Code works
-  through an ACP adapter; Codex is configured and probed but the least exercised;
+  through an ACP adapter; Codex was removed;
   Hermes is experimental and disabled. See
   [agent client status](agent-hub/docs/capabilities.md#agent-clients).
 

@@ -198,7 +198,7 @@ export function claudeReference(config = {}, hits = [], rows = []) {
 export const LIMITS_CONFIG_PATH = join(PROJECTS_DIR, 'local', 'limits.json');
 const ALLOWANCE = fileURLToPath(new URL('./allowance.mjs', import.meta.url));
 
-/** Codex plan windows and Go % per model, from allowance.mjs. */
+/** Go % per model, from allowance.mjs. */
 function readUsage() {
   const result = spawnSync(process.execPath, [ALLOWANCE], {
     encoding: 'utf8', timeout: 60_000, windowsHide: true,
@@ -217,8 +217,8 @@ function readLimitsConfig(path = LIMITS_CONFIG_PATH) {
 }
 
 /**
- * The limits reading `costs --write` stores in the ledger. Codex and Go come
- * from allowance.mjs (a failure leaves them null with the reason); Claude's part is
+ * The limits reading `costs --write` stores in the ledger. Go (and Codex, if a reader returns it)
+ * comes from allowance.mjs (a failure leaves them null with the reason); Claude's part is
  * always computed locally from the ledger rows and the transcripts.
  */
 export function collectLimits({
@@ -290,13 +290,13 @@ function quotaWeight(config, rows, hits) {
 
 /**
  * The limits reading for one `costs` run. A dry run stays local: it computes
- * Claude's part but does not ask the Codex account (that is `--write`'s job).
+ * Claude's part but does not read Go (that is `--write`'s job).
  */
 export function limitsForRun({ write = false, ...options } = {}) {
   if (write) return collectLimits(options);
   return collectLimits({
     ...options,
-    runUsage: () => { throw new Error('Codex/Go not read in a dry run; use --write'); },
+    runUsage: () => { throw new Error('Go not read in a dry run; use --write'); },
   });
 }
 
@@ -353,9 +353,6 @@ export function roomRows(limits, now) {
     rows.push(accounted('codex', codexLabel(w), w, limits.codex.measuredAt ?? limits.measuredAt));
   }
   if (limits.subscription) {
-    for (const label of ['week', 'month']) {
-      if (!rows.some((r) => r.agent === 'codex' && r.label === label)) rows.push(missing('codex', label));
-    }
     for (const [, label] of GO_WINDOWS) {
       const manual = limits.subscription.goManual;
       const w = manual?.windows?.find((window) => window.label === label);

@@ -40,7 +40,7 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
       Reconcile local agent token histories into logs/costs.json and
       logs/COSTS.md (local, not in git). Dry-run by default; never stores prompts or responses
       (only Claude Code's own short limit-reached records are matched, by time).
-      --write also reads the Codex/Go limits through hubctl (asks the Codex account).
+      --write also reads the Go limits (usage/allowance.mjs).
 
   node workspaces-panel/tool/cli.mjs refresh [build options] [--no-tidy]
       tidy the hub queue, then costs --write, then build: updates every page
@@ -243,7 +243,7 @@ function renderLimitsLine(limits) {
     .map((w) => `${w.label} ${w.usedPercent}%`).join(', ');
   const c = limits.claude;
   const record = c.record5h.tokens ? `${Math.round((c.window5h.tokens / c.record5h.tokens) * 100)}% of record` : 'no record';
-  return `  limits: codex ${codex || '—'} · go account ${go || '—'}`
+  return `  limits: ${codex ? `codex ${codex} · ` : ''}go account ${go || '—'}`
     + ` · claude 5h ${c.window5h.tokens} work tokens (${record}${c.reference ? `, ref ${c.reference.source}` : ', no plan reference'})`
     + `${limits.error ? ` · ${limits.error}` : ''}`;
 }

@@ -1,7 +1,6 @@
 # Removal plan
 
-STATUS: 2026-12-23. Phases 1 and 2 merged into `main`. Phase 3 done, except
-the Codex decision. Phases 4 and 5 are not approved. It details the table
+STATUS: 2026-12-23. Phases 1 and 2 merged into `main`. Phase 3 done. Phases 4 and 5 are not approved. It details the table
 in the [roadmap](../../ROADMAP.md), under the [direction](direction.md).
 
 ## Size today
@@ -52,6 +51,20 @@ page; `usage` and `limits`, whose Go estimate and Codex reading now live in
 `workspaces-panel/tool/usage/allowance.mjs`. `brief` is now uncommitted changes and open
 projects: doctor warnings, last runs and spend left it (`doctor`, `status` and `spend`
 still show them).
+
+## Codex: removed, and how to bring it back
+
+Removed: the quota reader and the `codex` entry of the registry and consent examples;
+its models are `enabled: false` in `models.json`. A machine with its own `agents.json`
+keeps delegating until the entry is deleted there.
+
+Kept: the token history (collectors, `spend`, prices) and the Codex account activity in
+the panel; the `codex` field of the limits reading and its rendering; the conditional
+checks in `doctor` and the per-agent code in `acp/` (which phase 4 would delete).
+
+To bring it back, from tag `antes-de-quitar-codex`: copy the `codex` entries of
+`acp/agents.example.json` and `consent.example.json`, set the models to `enabled: true`,
+and return `codex: { source, summary }` from `tool/usage/allowance.mjs`.
 
 ## On a machine that used the removed parts
 

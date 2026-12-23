@@ -31,15 +31,12 @@ test('effortConfig returns null for an agent without an effort option, and rejec
   assert.deepEqual(EFFORT_LEVELS, ['low', 'medium', 'high', 'max']);
 });
 
-test('the shipped registry maps every level for opencode and codex', () => {
+test('the shipped registry maps every level for opencode', () => {
   const agents = JSON.parse(readFileSync(REGISTRY, 'utf8')).agents;
-  for (const name of ['opencode', 'codex']) {
-    for (const level of EFFORT_LEVELS) {
-      assert.ok(effortConfig(agents[name].effort, level), `${name} ${level}`);
-    }
+  for (const level of EFFORT_LEVELS) {
+    assert.ok(effortConfig(agents.opencode.effort, level), `opencode ${level}`);
   }
   assert.equal(effortConfig(agents.opencode.effort, 'low'), 'effort=low');
-  assert.equal(effortConfig(agents.codex.effort, 'low'), 'reasoning_effort=low');
 });
 
 function run(effortEntry, effort) {

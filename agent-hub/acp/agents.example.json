@@ -37,7 +37,6 @@
     },
     "claude": {
       "agentFallbacks": [
-        "codex",
         "opencode"
       ],
       "label": "Claude Agent (ACP adapter)",
@@ -55,32 +54,6 @@
         "model": "sonnet"
       },
       "notes": "Claude Code itself is not an ACP server; the first-party adapter wraps the Claude Agent SDK. Needs Claude credentials in the same environment that runs this entry, which in practice means the hub must run on Windows: the credentials live in %USERPROFILE%\\.claude, and the WSL-side `npx` adapter fails with `session/prompt: Authentication required (code -32000)`. The adapter exposes these model values: default (Sonnet 5), sonnet (Sonnet 5.5), haiku (Haiku 5.5), opus (Opus 5.5), fable (Fable 5.1). Use --model haiku for cheap runs and --model sonnet for coding; the plan's weekly limit still applies."
-    },
-    "codex": {
-      "label": "Codex (ACP adapter)",
-      "command": "npx",
-      "args": [
-        "-y",
-        "@agentclientprotocol/codex-acp@2.6.0"
-      ],
-      "platforms": {
-        "win32": {
-          "command": "npx.cmd"
-        }
-      },
-      "defaultConfig": {
-        "model": "gpt-6.1-terra"
-      },
-      "notes": "Maintained adapter; exact version pin. Speaks ACP v1/v2 and starts the Codex App Server (depends on @openai/codex ^0.166.0; local CLI 0.167.0). Uses the existing ChatGPT sign-in; never pass or print tokens. Replaces @zed-industries/codex-acp@0.16.0 (deprecated: embeds Codex 0.137 and fails with -32603 on 6.x models). Models (models_cache.json, 2026-11-08): gpt-6.1-terra default, gpt-6.1-sol escalation, gpt-6-luna batch; gpt-6-astra only with an explicit --model.",
-      "effort": {
-        "option": "reasoning_effort",
-        "values": {
-          "low": "low",
-          "medium": "medium",
-          "high": "high",
-          "max": "max"
-        }
-      }
     },
     "hermes": {
       "label": "Hermes Agent",

@@ -125,7 +125,7 @@ responses, and is a dry-run unless `--write` is explicit. The personal ledger
 lives in `logs/` (local, not in git: the hourly refresh rewrites it); see `logs/COSTS.md` for coverage and
 known gaps. It preserves prior buckets if a provider rotates or purges history.
 With `--write`, it also stores a **limits reading** (`ledger.limits`):
-- Codex detects the plan and reads the available account windows through `tool/usage/allowance.mjs`.
+- Codex quota windows are not read any more (token history stays); see the [removal plan](../agent-hub/docs/removal-plan.md).
 - OpenCode Go accepts manually copied shared 5 h, weekly and monthly readings from
   the signed-in Console; the panel doesn't access the account or use API keys.
   The quota bars compare weekly windows across subscriptions. Without a current

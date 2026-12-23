@@ -1,133 +1,44 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { EventEmitter } from 'node:events';
-import { PassThrough } from 'node:stream';
-import {
-  queryCodexLimits, readLimitsCache, summarizeLimits, windowLabel, writeLimitsCache,
-} from '../usage/allowance.mjs';
 
-const WEEKLY = { usedPercent: 74, windowDurationMins: 10080, resetsAt: 1794617615 };
-const FIVE_H = { usedPercent: 12, windowDurationMins: 300, resetsAt: 1794500000 };
+import { estimateGo, opencodeStatsCommand } from '../usage/allowance.mjs';
 
-test('windowLabel names the common windows', () => {
-  assert.equal(windowLabel(10080), 'weekly');
-  assert.equal(windowLabel(300), '5h');
-  assert.equal(windowLabel(1440), '1d');
-  assert.equal(windowLabel(45), '45min');
-  assert.equal(windowLabel(null), 'window');
+// The usage estimate is the only local way to see how much of the Go allowance
+// is gone: the provider reports cost 0 for flat-rate models. These pin the
+// arithmetic, not the table.
+const entry = (id, input, output, cache = 0) => ({
+  model: { id },
+  tokens: { input, output, cache: { read: cache } },
 });
 
-test('summarizeLimits: a Plus plan reports only a weekly window', () => {
-  const s = summarizeLimits({ rateLimits: { planType: 'plus', primary: WEEKLY, secondary: null, credits: { hasCredits: false, unlimited: false } }, ordinaryUsageAllowed: true });
-  assert.equal(s.plan, 'plus');
-  assert.equal(s.windows.length, 1);
-  assert.equal(s.windows[0].label, 'weekly');
-  assert.equal(s.windows[0].usedPercent, 74);
-  assert.equal(s.windows[0].resetsAt, '2026-11-14T00:53:35.000Z');
-  assert.deepEqual(s.credits, { has: false, unlimited: false });
+test('prices a model against its monthly allowance', () => {
+  const result = estimateGo(entry('deepseek-v4.1-flash', 1_000_000, 1_000_000));
+  assert.equal(result.cost, 0.75); // 0.15 in + 0.60 out
+  assert.equal(result.limit, 100);
+  assert.ok(Math.abs(result.pct - 0.0075) < 1e-9);
 });
 
-test('summarizeLimits keeps both windows when the plan has two and picks the weekly one as main', () => {
-  const s = summarizeLimits({ rateLimits: { planType: 'pro', primary: FIVE_H, secondary: WEEKLY } });
-  assert.deepEqual(s.windows.map((w) => w.label), ['5h', 'weekly']);
+test('cached reads are priced separately and cheaply', () => {
+  const result = estimateGo(entry('deepseek-v4.1-flash', 0, 0, 1_000_000));
+  assert.equal(result.cost, 0.003);
 });
 
-test('the cache round-trips and reports its age', () => {
-  const path = join(mkdtempSync(join(tmpdir(), 'codex-limits-')), 'logs', 'codex-limits.json');
-  assert.equal(readLimitsCache(path), null);
-  const summary = summarizeLimits({ rateLimits: { planType: 'plus', primary: WEEKLY } });
-  const now = new Date('2026-11-12T10:00:00Z');
-  writeLimitsCache(path, summary, now);
-  const cache = readLimitsCache(path);
-  assert.equal(cache.windows[0].usedPercent, 74);
+test('a free model reports a null limit instead of a percentage', () => {
+  const result = estimateGo(entry('iceman-contributor-free', 1_000_000, 1_000_000));
+  assert.equal(result.cost, 0);
+  assert.equal(result.limit, null);
 });
 
-// A fake `codex app-server` that answers over stdio, to test the protocol dance without Codex.
-function fakeServer(answer) {
-  return () => {
-    const child = new EventEmitter();
-    child.stdin = new PassThrough();
-    child.stdout = new PassThrough();
-    child.kill = () => { child.killed = true; };
-    let buffer = '';
-    child.stdin.on('data', (chunk) => {
-      buffer += chunk;
-      let nl;
-      while ((nl = buffer.indexOf('\n')) >= 0) {
-        const msg = JSON.parse(buffer.slice(0, nl));
-        buffer = buffer.slice(nl + 1);
-        if (msg.id == null) continue;
-        child.stdout.write(`${JSON.stringify(answer(msg))}\n`);
-      }
-    });
-    fakeServer.last = child;
-    return child;
-  };
-}
-
-test('queryCodexLimits runs initialize then account/rateLimits/read and stops the server', async () => {
-  const seen = [];
-  const out = await queryCodexLimits({
-    timeoutMs: 2000,
-    spawnImpl: fakeServer((msg) => {
-      seen.push(msg.method);
-      return msg.method === 'initialize'
-        ? { jsonrpc: '2.0', id: msg.id, result: {} }
-        : { jsonrpc: '2.0', id: msg.id, result: { rateLimits: { planType: 'plus', primary: WEEKLY } } };
-    }),
-  });
-  assert.deepEqual(seen, ['initialize', 'account/rateLimits/read']);
-  assert.equal(out.ok, true);
-  assert.equal(out.summary.windows[0].usedPercent, 74);
-  assert.equal(fakeServer.last.killed, true);
+test('a model with no price entry returns null rather than guessing', () => {
+  assert.equal(estimateGo(entry('some-unknown-model', 1_000_000, 1_000_000)), null);
 });
 
-test('Windows quota query stops its wrapper and server process', { skip: process.platform !== 'win32', timeout: 15000 }, async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'codex-limits-process-'));
-  const pidFile = join(dir, 'server.pid');
-  const serverCode = `const readline=require('node:readline');
-    setTimeout(()=>process.exit(0),10000);
-    readline.createInterface({input:process.stdin}).on('line',line=>{
-      const m=JSON.parse(line); if(m.id==null)return;
-      const result=m.method==='initialize'?{}:{rateLimits:{planType:'plus',primary:${JSON.stringify(WEEKLY)}}};
-      process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');
-    });`;
-  const wrapperCode = `const {spawn}=require('node:child_process'); const fs=require('node:fs');
-    const child=spawn(process.execPath,['-e',${JSON.stringify(serverCode)}],{stdio:['pipe','pipe','ignore'],windowsHide:true});
-    fs.writeFileSync(${JSON.stringify(pidFile)},String(child.pid));
-    process.stdin.pipe(child.stdin); child.stdout.pipe(process.stdout); setInterval(()=>{},1000);`;
-  const result = await queryCodexLimits({
-    timeoutMs: 5000,
-    spawnImpl: () => spawn(process.execPath, ['-e', wrapperCode], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }),
-  });
-  const pid = Number(readFileSync(pidFile, 'utf8'));
-  assert.ok(Number.isInteger(pid) && pid > 0);
-  assert.equal(result.ok, true);
-  const deadline = Date.now() + 2000;
-  let alive = true;
-  while (Date.now() < deadline) {
-    try { process.kill(pid, 0); } catch (error) {
-      if (error.code === 'ESRCH') { alive = false; break; }
-      throw error;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  assert.equal(alive, false, 'the spawned server must exit with its wrapper');
-});
-
-test('queryCodexLimits reports an error answer, a spawn failure and a silent server', async () => {
-  const bad = await queryCodexLimits({ timeoutMs: 2000, spawnImpl: fakeServer((m) => ({ jsonrpc: '2.0', id: m.id, error: { message: 'not logged in' } })) });
-  assert.deepEqual(bad, { ok: false, error: 'not logged in' });
-  const thrown = await queryCodexLimits({ spawnImpl: () => { throw new Error('ENOENT'); } });
-  assert.deepEqual(thrown, { ok: false, error: 'ENOENT' });
-  const silent = await queryCodexLimits({
-    timeoutMs: 80,
-    spawnImpl: () => { const c = new EventEmitter(); c.stdin = new PassThrough(); c.stdout = new PassThrough(); c.kill = () => {}; return c; },
-  });
-  assert.equal(silent.ok, false);
-  assert.match(silent.error, /no answer/);
+test('OpenCode stats is read natively on Windows, not through WSL', () => {
+  const win = opencodeStatsCommand({ platform: 'win32', comspec: 'cmd.exe', days: 7 });
+  assert.equal(win.command, 'cmd.exe');
+  assert.ok(!win.args.some((arg) => String(arg).includes('wsl')));
+  assert.match(win.args.at(-1), /^"opencode" stats --days 7 --cost --models --json$/);
+  const linux = opencodeStatsCommand({ platform: 'linux', days: 1 });
+  assert.equal(linux.command, 'opencode');
+  assert.deepEqual(linux.args, ['stats', '--days', '1', '--cost', '--models', '--json']);
 });

@@ -465,6 +465,8 @@
     for (const agent of agents) {
       const period = quotaPeriod(agent);
       const r = windowOf(agent, period);
+      // Codex has no quota reader now: draw its meter only when a reading exists.
+      if (agent === 'codex' && !r) continue;
       const { pct: shown, estimated, state, note: why, elapsed } = quotaStatus({ window: r, estimate: estimateOf(agent, period), period, now });
       const reset = r?.resetsAt && fill(t('resets'), { date: stamp(r.resetsAt) });
       const date = r?.measuredAt && fill(t('reading'), { date: stamp(r.measuredAt) });

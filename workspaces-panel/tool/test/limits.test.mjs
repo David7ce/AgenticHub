@@ -240,7 +240,7 @@ test('account windows take precedence and missing subscription windows remain un
   assert.equal(view.room.find((r) => r.id === 'opencode-week').pct, 0.73);
   assert.equal(view.room.find((r) => r.id === 'opencode-week').source, 'manual');
   assert.equal(view.room.find((r) => r.id === 'claude-7d').source, 'measured');
-  assert.equal(view.room.filter((r) => r.label === 'month' && r.source === 'unavailable').length, 3);
+  assert.equal(view.room.filter((r) => r.label === 'month' && r.source === 'unavailable').length, 2);
   assert.ok(!view.room.some((r) => r.id === 'opencode-gpt-6-luna'));
 });
 

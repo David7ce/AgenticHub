@@ -29,20 +29,6 @@
       "maxContextTokens": 200000
     }
   },
-  "codex": {
-    "enabled": false,
-    "overseerAck": false,
-    "grantedBy": null,
-    "grantedAt": null,
-    "expires": "2027-06-30T00:00:00Z",
-    "scope": "Example: escalation and hard coding work. Codex harness settings stay native.",
-    "limits": {
-      "maxPermission": "allow-reads",
-      "writeTrees": [],
-      "maxBudgetUsd": 1,
-      "maxDailyTokens": 2000000
-    }
-  },
   "hermes": {
     "enabled": false,
     "overseerAck": false,
