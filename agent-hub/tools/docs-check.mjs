@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Offline file-link and heading-anchor validation for every Markdown file of the
-// repository that git does not ignore.
+// repository that git does not ignore. Links to ignored files (private notes,
+// generated pages) are skipped: a clean clone does not have them.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve, relative, join } from 'node:path';
@@ -36,6 +37,10 @@ export function anchorsOf(markdown) {
   return out;
 }
 
+// `path` keeps its trailing slash, so a `folder/` rule matches a folder that is absent.
+const isIgnored = (root, path) => spawnSync('git', ['check-ignore', '-q', '--', path],
+  { cwd: root, windowsHide: true }).status === 0;
+
 export function checkDocumentation(root = ROOT, files = documentationFiles(root)) {
   const errors = [];
   const anchors = new Map();
@@ -59,6 +64,7 @@ export function checkDocumentation(root = ROOT, files = documentationFiles(root)
       try { [path, anchor] = target.split('#').map(decodeURIComponent); }
       catch { errors.push(`${name}: invalid URL ${target}`); continue; }
       const linked = path ? resolve(dirname(file), path) : file;
+      if (path && isIgnored(root, path.endsWith('/') ? `${linked}/` : linked)) continue;
       if (!existsSync(linked)) errors.push(`${name}: missing target ${target}`);
       else if (anchor && linked.endsWith('.md') && !anchorsIn(linked).has(anchor)) {
         errors.push(`${name}: missing anchor ${target}`);

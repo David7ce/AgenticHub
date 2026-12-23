@@ -10,4 +10,5 @@
 | [Written benchmarks](benchmarks/README.md) | Reports from the time of the hub |
 
 `npm run check` (from `agent-hub/`) validates relative links and heading anchors in every
-Markdown file of the repository that git does not ignore. Older pages are in the Git history (tag `antes-de-fase-4`).
+Markdown file of the repository that git does not ignore. Links to ignored files are not
+checked. Older pages are in the Git history (tag `antes-de-fase-4`).

@@ -51,3 +51,9 @@ test('heading anchors are checked, in the same file and in others', (t) => {
     'README.md: missing anchor docs/guide.md#nope',
   ]);
 });
+
+test('links to git-ignored files pass, whether or not they exist on this machine', (t) => {
+  const root = fixture(t, '[Notes](private/notes.md#x)\n[Folder](private/)\n[Page](index.html)\n[Gone](gone.md)\n');
+  writeFileSync(join(root, '.gitignore'), '/private/\n/index.html\n');
+  assert.deepEqual(checkDocumentation(root).errors, ['README.md: missing target gone.md']);
+});
