@@ -1,17 +1,14 @@
 /**
  * `hubctl wrap` — a DRAFT of the end-of-session JOURNAL entry, built from facts
- * that already exist: commits since the last wrap, failed or costly runs,
- * doctor warnings and repos with uncommitted work. It prints; it writes only
+ * that already exist: commits since the last wrap and repos
+ * with uncommitted work. It prints; it writes only
  * with `--write --yes`, which also moves the marker (`working/.last-wrap`).
  * `--mark` moves the marker without touching the JOURNAL (you pasted the draft yourself).
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { gatherDoctor } from "../doctor.mjs";
-import { readLocks } from "../live.mjs";
-import { HUB, LOCKS_DIR, LOG_PATH, ROOT, STATE_DIR, readJson } from "../common.mjs";
-import { readInflight } from "./status.mjs";
+import { ROOT, STATE_DIR } from "../common.mjs";
 import { gitDirty, parseWatchList } from "./brief.mjs";
 import { resolve } from "node:path";
 
@@ -27,30 +24,7 @@ export function parseMarker(text) {
   return Number.isFinite(ms) ? { time: new Date(ms).toISOString(), hash: hash || null } : null;
 }
 
-export function pickRuns(jsonl, sinceIso) {
-  const since = Date.parse(sinceIso);
-  const out = [];
-  for (const line of String(jsonl ?? "").split("\n")) {
-    if (!line.trim()) continue;
-    let rec;
-    try { rec = JSON.parse(line); } catch { continue; }
-    if (!(Date.parse(rec.time) >= since)) continue;
-    const cost = typeof rec.cost === "number" ? rec.cost : rec.cost?.amount;
-    const failed = rec.status && rec.status !== "ok";
-    if (failed || (typeof cost === "number" && cost > 0)) {
-      out.push({
-        time: String(rec.time).slice(11, 16),
-        agent: rec.agent ?? "?",
-        status: rec.status ?? "?",
-        cost: typeof cost === "number" ? cost : null,
-        prompt: String(rec.prompt ?? "").replace(/\s+/g, " ").slice(0, 70),
-      });
-    }
-  }
-  return out;
-}
-
-export function buildDraft({ now, commits, runs, issues, dirty }) {
+export function buildDraft({ now, commits, dirty }) {
   const day = now.toISOString().slice(0, 10);
   const hour = now.toISOString().slice(11, 16);
   const lines = [`## ${day} (${hour}) — TITLE`, ""];
@@ -59,14 +33,6 @@ export function buildDraft({ now, commits, runs, issues, dirty }) {
     for (const c of commits) lines.push(`  - \`${c.hash}\` ${c.subject}`);
   } else {
     lines.push("- **Commits**: none since the last wrap.");
-  }
-  if (runs.length) {
-    lines.push("- **Runs that failed or cost money**:");
-    for (const r of runs) lines.push(`  - ${r.time} ${r.agent} ${r.status}${r.cost ? ` $${r.cost.toFixed(2)}` : ""} — ${r.prompt}`);
-  }
-  if (issues.length) {
-    lines.push("- **Doctor warnings**:");
-    for (const i of issues) lines.push(`  - ${i.level} ${i.check}: ${i.detail}`);
   }
   const open = dirty.filter((d) => d.changed > 0);
   if (open.length) lines.push(`- **Uncommitted**: ${open.map((d) => `${d.name} (${d.changed})`).join(", ")}`);
@@ -104,16 +70,13 @@ export async function runWrap(argv) {
   const commits = (git(ROOT, ["log", "--format=%h%x1f%s", ...range]) ?? "")
     .split("\n").filter(Boolean).map((l) => { const [hash, subject] = l.split("\x1f"); return { hash, subject }; });
 
-  const report = gatherDoctor({ root: ROOT, stateDir: STATE_DIR, hub: HUB, readJson, inflight: readInflight(), locks: readLocks(LOCKS_DIR), fast: true, codexCache: null });
-  const issues = report.checks.filter((c) => c.level !== "ok");
   const watchFile = join(STATE_DIR, "working", "repos-vigilados.txt");
   const watched = existsSync(watchFile) ? parseWatchList(readFileSync(watchFile, "utf8"), resolve(ROOT, "..")) : [];
   const dirty = [...new Set([ROOT, STATE_DIR, ...watched].map((d) => resolve(d)))].map(gitDirty);
-  const runs = pickRuns(existsSync(LOG_PATH) ? readFileSync(LOG_PATH, "utf8") : "", sinceIso);
 
-  const draft = buildDraft({ now, commits, runs, issues, dirty });
+  const draft = buildDraft({ now, commits, dirty });
   if (argv.includes("--json")) {
-    process.stdout.write(`${JSON.stringify({ since: sinceIso, commits, runs, issues, dirty, draft }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ since: sinceIso, commits, dirty, draft }, null, 2)}\n`);
     return;
   }
   process.stdout.write(`${draft}\n`);

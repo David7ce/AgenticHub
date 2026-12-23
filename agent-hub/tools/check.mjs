@@ -15,7 +15,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const HUB = resolve(HERE, '..');
 
 const TEST_DIRS = [
-  'acp/tests',
   'tools/tests',
   'hubctl/tests',
 ];

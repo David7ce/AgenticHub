@@ -12,7 +12,7 @@ review, not a head-to-head performance benchmark. No live model call was made.
   consent, audit, cancellation, routing, task queues and worktree ownership
   remain in the hub. OpenCode is the primary chat surface; native Claude Code
   and Codex remain available. Direct Herdr agents are outside the hub gate.
-- The [previous SDK measurement](../decisions.md) found that adopting the
+- The previous SDK measurement found that adopting the
   then-current ACP and MCP SDKs would leave the hub's control logic in place,
   add dependencies and increase fixture startup time. It is not evidence about
   later versions. The [prior orchestration comparison](orchestration-comparison-2026-11-16.md)
@@ -163,7 +163,7 @@ without exposing credentials. Provider calls are authorized for this review
 when they are necessary, within the existing grants and limits.
 
 The OpenCode restricted profile removes tools and was tested only within the
-scope in [read-only isolation](../read-only-isolation.md); it is not an OS
+scope in read-only isolation; it is not an OS
 sandbox or a general confidentiality guarantee. Other adapters fail closed
 for restricted dispatches. A worktree and a consent grant are not sandboxes.
 

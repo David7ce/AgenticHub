@@ -1,7 +1,7 @@
 # Direction: infrastructure around the harness of the day
 
-STATUS: active, decided 2026-12-22. Supersedes the orchestration goal in
-[Target workflow](target-workflow.md). The hub's code is still in place.
+STATUS: active, decided 2026-12-22. The orchestration code was removed on 2026-12-23
+([record](removal-plan.md)).
 
 ## What AgenticHub is
 
@@ -21,23 +21,20 @@ Each addition waits for a real task that needs it.
 | Need | How | State |
 |---|---|---|
 | Repositories, roadmap, handoff, journal | [Workspaces Panel](../../workspaces-panel/README.md) and the private notes | Kept: the centre |
-| Delegate to DeepSeek | [`deepseek` skill](../../.claude/skills/deepseek/SKILL.md) | On trial |
-| Limit the delegated agent | [OpenCode permissions](../../.claude/skills/deepseek/permissions.json) | On trial |
+| Delegate to DeepSeek | [`deepseek` skill](../../.claude/skills/deepseek/SKILL.md) | In use |
+| Limit the delegated agent | [OpenCode permissions](../../.claude/skills/deepseek/permissions.json) | In use |
 | Spend | OpenCode Go plan (flat rate) | Already in place |
-| Untrusted work | `sbx` microVMs | Today only through the hub queue; to decide |
-| Software integrations (MCP or CLI) | CLI first; [minimum MCP set](mcp-minimum.md) | Proposed |
+| Untrusted work | [`deepseek-sbx` skill](../../.claude/skills/deepseek-sbx/SKILL.md) | Tried on Linux, not on Windows |
+| Software integrations (MCP or CLI) | CLI first; [MCP servers](mcp-minimum.md) | In use per project |
 | Other machines, servers, GPU | SSH and a skill | When there is a machine to use |
 | External service keys | A store to be chosen | When a service asks for one |
 
-## The trial
+## What the direct path does not give
 
-Do two or three real tasks with the skill. If it is as good as the hub for this,
-plan the hub's removal in stages. If the shared audit log, spend caps or write lock
-are missed, go back to a minimal bridge (ask an agent, check the grant, log it).
-Nothing is removed before that plan is agreed.
-
-What the direct path does not give: a common audit log, per-agent grants and caps,
-and a lock against two writers in one tree.
+A common audit log, per-agent grants and spend caps, and a lock against two writers in
+one tree. The owner accepted this and removed the hub before trying the skills on
+Windows. If one of them is missed, bring back a minimal bridge (ask an agent, check the
+grant, log it) from the tag in the [removal record](removal-plan.md).
 
 ## Trial runs
 
@@ -76,7 +73,3 @@ Known gaps:
 - OpenCode still offers a worktree-removal tool (it counts as an edit). It refused
   to remove a worktree made with `git worktree add`; worktrees created by OpenCode
   were not tested.
-
-## Still to define
-
-What happens to `sbx` and which hub parts leave.

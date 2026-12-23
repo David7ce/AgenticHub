@@ -1,6 +1,6 @@
 // device.mjs — `hub device`: put a build on a phone and check it came up.
 //
-// For the director only: it needs adb and a build toolchain, which a sandbox does
+// It needs adb and a build toolchain, which a sandbox does
 // not have. It never touches signing keys; the project says what to build in a
 // committed `hub-device.json` at its root:
 //
@@ -21,28 +21,26 @@
 //     }
 //   }
 //
-// Everything `install` changes in the project (the task's diff, the version bump,
+// Everything `install` changes in the project (the applied diff, the version bump,
 // the test-copy edit) is undone when it ends, whether the build worked or not.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { claimRepo, releaseClaim } from './claim.mjs';
 
 const CONFIG_FILE = 'hub-device.json';
-const CLAIM_AGENT = 'hub-device';
 
 export const USAGE = `usage: hubctl device <command>
 
   doctor                               adb found? which devices are attached
-  install --repo DIR [--task ID | --from DIR] [--bump patch|minor] [--no-launch] [--serial S]
-                                       build the project (optionally with a task's uncommitted work
-                                       applied on top), install it and check it starts; the tree is
+  install --repo DIR [--from DIR] [--bump patch|minor] [--no-launch] [--serial S]
+                                       build the project (optionally with another checkout's
+                                       uncommitted work applied on top), install it and check it starts; the tree is
                                        restored afterwards. Reads DIR/hub-device.json.
   shot [--out FILE] [--serial S]       screenshot of the phone
   logs [--serial S]                    crash buffer of the phone
 
-A bumped version is only for the install; set the same one when you accept the task.
+A bumped version is only for the install; set the same one when you keep the change.
 `;
 
 // ---------- pure helpers ----------
@@ -185,13 +183,6 @@ export async function installOnDevice(options, deps = {}) {
   const adbArgs = (...rest) => ['-s', serial, ...rest];
   note(`device ${serial}`);
 
-  const claim = claimRepo(repo, { agent: CLAIM_AGENT, ...(deps.claimsDir ? { claimsDir: deps.claimsDir } : {}) });
-  // The director's own session claims trees it edits; that is not a conflict for its own tool.
-  const ownClaim = !claim.ok && claim.holder?.agent === 'claude';
-  if (!claim.ok && !ownClaim) {
-    throw new Error(`${repo} is claimed by ${claim.holder?.agent ?? 'another agent'}; try again when it releases`);
-  }
-
   const restores = []; // run in reverse order
   let patchFile = null;
   const edits = new Map();
@@ -205,15 +196,15 @@ export async function installOnDevice(options, deps = {}) {
   try {
     if (options.from) {
       const from = resolve(options.from);
-      must(run('git', ['-C', from, 'add', '-N', '.']), 'git add -N in the task copy');
-      const diff = must(run('git', ['-C', from, 'diff', '--binary']), 'git diff in the task copy').stdout;
+      must(run('git', ['-C', from, 'add', '-N', '.']), 'git add -N in the other checkout');
+      const diff = must(run('git', ['-C', from, 'diff', '--binary']), 'git diff in the other checkout').stdout;
       if (!diff.trim()) throw new Error(`${from} has no uncommitted changes to install`);
       const dir = mkdtempSync(join(tmpdir(), 'hub-device-'));
-      patchFile = join(dir, 'task.patch');
+      patchFile = join(dir, 'applied.patch');
       writeFileSync(patchFile, diff, 'utf8');
-      must(run('git', ['-C', repo, 'apply', '--check', patchFile]), 'the task diff does not apply to the main tree');
+      must(run('git', ['-C', repo, 'apply', '--check', patchFile]), 'the applied diff does not apply to the main tree');
       must(run('git', ['-C', repo, 'apply', '--whitespace=nowarn', patchFile]), 'git apply');
-      restores.push(() => must(run('git', ['-C', repo, 'apply', '--whitespace=nowarn', '-R', patchFile]), 'undo of the task diff'));
+      restores.push(() => must(run('git', ['-C', repo, 'apply', '--whitespace=nowarn', '-R', patchFile]), 'undo of the applied diff'));
       note(`applied the work of ${from}`);
     }
     if (options.bump) {
@@ -263,11 +254,10 @@ export async function installOnDevice(options, deps = {}) {
       try { writeFileSync(path, original, 'utf8'); } catch (error) { steps.push(`could not restore ${path}: ${error.message}`); }
     }
     for (const undo of restores.reverse()) {
-      try { undo(); } catch (error) { steps.push(`could not undo the task diff: ${error.message}`); }
+      try { undo(); } catch (error) { steps.push(`could not undo the applied diff: ${error.message}`); }
     }
     try { run('git', ['-C', repo, 'update-index', '-q', '--refresh']); } catch {}
     if (patchFile) { try { rmSync(join(patchFile, '..'), { recursive: true, force: true }); } catch {} }
-    if (!ownClaim) try { releaseClaim(repo, { agent: CLAIM_AGENT, ...(deps.claimsDir ? { claimsDir: deps.claimsDir } : {}) }); } catch {}
   }
 }
 
@@ -284,7 +274,6 @@ function parseArgs(argv) {
     };
     if (arg === '--repo') opts.repo = value();
     else if (arg === '--from') opts.from = value();
-    else if (arg === '--task') opts.task = value();
     else if (arg === '--bump') opts.bump = value();
     else if (arg === '--serial') opts.serial = value();
     else if (arg === '--out') opts.out = value();
@@ -293,15 +282,6 @@ function parseArgs(argv) {
     else throw new Error(`unknown argument ${arg}`);
   }
   return opts;
-}
-
-async function taskWorktree(id) {
-  const { openTaskDb, getTask } = await import('../tasks.mjs');
-  const { TASKS_DB } = await import('../common.mjs');
-  const task = getTask(openTaskDb(TASKS_DB), id);
-  if (!task) throw new Error(`no task ${id}`);
-  if (!task.worktree) throw new Error(`task ${id} has no worktree on disk (already accepted or cleaned)`);
-  return { worktree: task.worktree, repo: task.repo };
 }
 
 export async function runDevice(argv) {
@@ -318,19 +298,14 @@ export async function runDevice(argv) {
     return;
   }
   if (sub === 'install') {
-    if (opts.task) {
-      const found = await taskWorktree(opts.task);
-      opts.from = opts.from ?? found.worktree;
-      opts.repo = opts.repo ?? found.repo;
-    }
-    if (!opts.repo) throw new Error('install needs --repo DIR (or --task ID)');
+    if (!opts.repo) throw new Error('install needs --repo DIR');
     const result = await installOnDevice(opts);
     for (const step of result.steps) process.stdout.write(`  ${step}\n`);
     process.stdout.write(
       `${result.ok ? 'OK' : 'PROBLEM'}  ${result.package}  ${result.versionName ?? '?'} (${result.versionCode ?? '?'})  pid ${result.pid ?? 'none'}  crash lines ${result.crashLines ?? '?'}\n`,
     );
     for (const line of result.crashHead ?? []) process.stdout.write(`    ${line}\n`);
-    if (result.bumped) process.stdout.write(`  set ${result.bumped.version} (${result.bumped.code}) when you accept the task\n`);
+    if (result.bumped) process.stdout.write(`  set ${result.bumped.version} (${result.bumped.code}) when you keep the change\n`);
     if (!result.ok) process.exitCode = 1;
     return;
   }

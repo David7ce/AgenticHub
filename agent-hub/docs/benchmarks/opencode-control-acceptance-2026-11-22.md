@@ -1,8 +1,8 @@
 # OpenCode control room: live acceptance
 
 Date: 2026-11-22. Host: Windows. Branch `opencode-control` at `5965dcf`.
-Design: [2026-11-22-opencode-control-design.md](../superpowers/specs/2026-11-22-opencode-control-design.md).
-Plan: [2026-11-22-opencode-control.md](../superpowers/plans/2026-11-22-opencode-control.md).
+Design: 2026-11-22-opencode-control-design.md.
+Plan: 2026-11-22-opencode-control.md.
 
 A fresh `mcp/server.mjs` was driven over JSON-RPC against the real registry,
 consent, results and audit log — not the server an OpenCode chat started

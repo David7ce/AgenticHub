@@ -1,54 +1,27 @@
-# AgenticHub
+# agent-hub
 
-A local backend that lets coding agents delegate to Claude Code and OpenCode
-over ACP, through one consent gate and an audit log. It is being removed in
-phases ([plan](docs/removal-plan.md)). Used on Windows and Linux. Node.js 22+ and Git are required.
-
-## Quickstart
-
-Run these commands **from the `agent-hub/` folder**, whatever you named the clone (from the outer
-AgenticHub root, prefix paths with `agent-hub/`):
+Session helpers around the current coding harness. It used to be a hub that let agents
+delegate to each other; that part was removed ([record](docs/removal-plan.md)). Node.js
+22.13+ and Git; no npm dependencies.
 
 ```bash
-node hub.mjs init
+node agent-hub/hubctl/hubctl.mjs brief                     # uncommitted work and open projects
+node agent-hub/hubctl/hubctl.mjs brief --project NAME      # one project's notes
+node agent-hub/hubctl/hubctl.mjs wrap                      # draft the journal entry
+node agent-hub/hubctl/hubctl.mjs handoff --note "next step"  # prompt for whoever takes over
+node agent-hub/hubctl/hubctl.mjs search "text"             # notes, git and old run log
+node agent-hub/hubctl/hubctl.mjs device install --repo DIR # Android build onto a phone
 ```
 
-Edit `consent.json` and `acp/agents.json` for your machine. Every example grant
-starts disabled: explicitly enable and acknowledge the agents you want, set
-expiry and limits, and configure their executable paths. Then:
-
-```bash
-node hub.mjs doctor
-node hub.mjs ask opencode "Reply with exactly: HUB_OK" --permission deny --json
-```
-
-The last command makes a real agent call and uses that provider's allowance.
-For chat-client setup, optional workspace templates and troubleshooting, follow
-[Getting started](docs/getting-started.md).
-
-## Documentation
-
-Start with the [documentation index](docs/README.md). It links to architecture,
-operations, ACP and CLI references and past benchmark reports.
-Coding agents must read [AGENTS.md](AGENTS.md) before editing.
+`npm link` (from `agent-hub/`) installs the short `hubctl` command. Delegation is done
+with the [`deepseek`](../.claude/skills/deepseek/SKILL.md) and
+[`deepseek-sbx`](../.claude/skills/deepseek-sbx/SKILL.md) skills.
 
 | Folder | Purpose |
 |---|---|
-| `acp/` | Agent transport, execution, consent and worktrees |
-| `hubctl/` | Command dispatch and control-room commands |
-| `tools/` | Maintenance and verification scripts |
-| `templates/workspace/` | Optional files installed beside the clone |
-| `docs/` | Project documentation and written benchmark reports |
+| `hubctl/` | The commands above |
+| `tools/` | Checks, secret scan and [`sbx` setup](tools/sbx/README.md) |
+| `templates/music-workspace/` | Music project with its MCP servers |
+| `docs/` | [Documentation](docs/README.md) |
 
-## Checks
-
-```bash
-npm test       # offline tests and documentation links
-npm run check  # the same checks
-npm run smoke  # clean local clone, setup and fake CLI delegation
-```
-
-No dependencies need installing. `npm link` optionally installs the short `hub`
-command. Simultaneous writers require separate worktrees. See
-[the operating contract](docs/reference/agent-contract.md) for consent, audit,
-cancellation and safety rules.
+`npm run check` runs the offline tests and the documentation links.

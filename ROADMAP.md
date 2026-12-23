@@ -4,16 +4,6 @@ Open work on AgenticHub itself, under its [direction](agent-hub/docs/direction.m
 It is public and generic. Personal plans, machines and accounts go in the private
 notes (`workspaces-panel/working/`).
 
-## Rule for removing code
-
-The goal is to own less, without losing anything that matters.
-
-1. Remove a part only when nothing still wanted depends on it, or its replacement
-   has done the same job in a real task.
-2. Move what the panel needs out of the hub before removing the hub around it.
-3. Tag `main` before the first removal, so anything can be brought back.
-4. One part per commit, with the checks passing.
-
 ## What is used
 
 Decided by the owner on 2026-12-22: the dashboard, one main harness (today Claude
@@ -37,43 +27,13 @@ not happen is stopped by the harness, the operating system or a container.
 
 ## Next
 
-1. Try the [`deepseek` skill](.claude/skills/deepseek/SKILL.md) on two or three real
-   tasks on Linux. Two done and useful on 2026-12-23 ([results](agent-hub/docs/direction.md#trial-runs));
-   decide whether that is enough.
-2. Done on 2026-12-23: the [`deepseek-sbx` skill](.claude/skills/deepseek-sbx/SKILL.md)
-   delegates inside `sbx` without the hub, tested on Fedora 45 with the
-   [Rocky Linux RPM](https://github.com/docker/sbx-releases/releases). One task so far;
-   use it on a couple more before removing the hub's runner. `sbx` is proprietary and
-   needs a Docker account; Podman is the open alternative, with weaker isolation.
-3. Once both work, plan the removals.
-4. Point each project's `AGENTS.md` to [`STANDARDS.md`](STANDARDS.md) (adopted), starting
-   with one.
+1. Try the [`deepseek`](.claude/skills/deepseek/SKILL.md) and
+   [`deepseek-sbx`](.claude/skills/deepseek-sbx/SKILL.md) skills on Windows.
+2. Point each project's `AGENTS.md` to [`STANDARDS.md`](STANDARDS.md), starting with one.
+3. `sbx` is proprietary and needs a Docker account; Podman is the open alternative, with
+   weaker isolation. Keep an eye on it.
 
-## The hub, part by part
-
-Dependencies not named here are still to be checked.
-
-| Part | Replacement | Proposal |
-|---|---|---|
-| Container isolation (`sbx`, today through the task queue) | The `deepseek-sbx` skill | Keep; remove the old path only when the new one works |
-| Delegation to DeepSeek | `deepseek` skill | Remove after the trial |
-| Codex delegation and usage limits | Not used: only DeepSeek is delegated to | Removed; history kept ([how to bring it back](agent-hub/docs/removal-plan.md)) |
-| Asking other agents, fan-out, routing, jobs, sessions | The harness's subagents | Removed (phase 2) |
-| Consent grant, spend caps, audit log, write lock | Sandbox isolation, OpenCode permissions, the flat plan | Remove after the trial |
-| Task queue | The panel's refresh tidies it | Remove with the queue (phase 4) |
-| Usage and limits (`hubctl usage`: Go, Codex, Claude through the hub) | None; the panel uses it | Moved into the panel (phase 3) |
-| Brief, wrap, handoff, search | None | Keep |
-| Claims, worktrees and terminal views | The harness's own | Terminal views removed (phase 3); claims and worktrees go with the queue |
-| Benchmarks and compare | Written reports stay in `agent-hub/docs/benchmarks/` | Removed |
-
-## Removal notes
-
-Checked 2026-12-23.
-
-- **Benchmarks and compare:** removed on 2026-12-23 (phase 1 of the
-  [plan](agent-hub/docs/removal-plan.md)); tag `antes-de-adelgazar` has them.
-- **What the panel calls today:** `hubctl tasks` and `hubctl clean`
-  (tidy) and `hubctl brief` (`sync-all.ps1`).
+The hub was removed on 2026-12-23 ([record](agent-hub/docs/removal-plan.md)).
 
 ## Later
 

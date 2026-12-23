@@ -5,10 +5,7 @@ Workspaces panel.
 
 `refresh-task.ps1` registers a per-user task **Workspaces-Refresh** that runs
 `node workspaces-panel/tool/cli.mjs refresh` every hour and at logon, with no console
-window and no admin rights. Nothing stays resident between runs. `refresh` also
-tidies the hub queue before rebuilding (closed rows older than a day, or a week
-while work is open, plus clean agent worktrees), so the panel cleans itself after
-tasks finish; `--no-tidy` skips that part.
+window and no admin rights. Nothing stays resident between runs.
 
     pwsh -NoProfile -File workspaces-panel/tool/schedule/refresh-task.ps1 -Action install
     pwsh -NoProfile -File workspaces-panel/tool/schedule/refresh-task.ps1 -Action uninstall

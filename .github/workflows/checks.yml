@@ -6,8 +6,7 @@ on:
 
 jobs:
   checks:
-    # The hub is Windows-first: path translation, the OpenCode launcher and the
-    # sandbox assumptions are exercised there.
+    # Windows is one of the two systems in daily use.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,10 +21,6 @@ jobs:
       - name: Hub - documentation and tests
         working-directory: agent-hub
         run: node tools/check.mjs
-
-      - name: Hub - fresh-clone installation smoke (offline fake agent)
-        working-directory: agent-hub
-        run: node tools/smoke.mjs
 
       - name: Projects - inventory and panel tests
         shell: pwsh
@@ -53,7 +48,3 @@ jobs:
       - name: Hub - documentation and tests
         working-directory: agent-hub
         run: node tools/check.mjs
-
-      - name: Hub - fresh-clone installation smoke (offline fake agent)
-        working-directory: agent-hub
-        run: node tools/smoke.mjs

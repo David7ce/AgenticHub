@@ -39,7 +39,7 @@ function makeRepo() {
   writeFileSync(join(repo, 'feature.txt'), 'old\n');
   git(repo, 'add', '.');
   git(repo, 'commit', '-qm', 'init');
-  return { root, repo, claimsDir: join(root, 'claims') };
+  return { root, repo };
 }
 
 // A fake adb/build. `seen` records every command; `fail` picks a step to break.
@@ -78,7 +78,7 @@ test('the pure helpers', () => {
 });
 
 test('install builds a bumped test copy, checks it runs, and restores the tree', async () => {
-  const { root, repo, claimsDir } = makeRepo();
+  const { root, repo } = makeRepo();
   try {
     const seen = [];
     let editedDuringBuild = null;
@@ -86,7 +86,7 @@ test('install builds a bumped test copy, checks it runs, and restores the tree',
       seen,
       build: (cwd) => { editedDuringBuild = [readFileSync(join(cwd, 'app.gradle'), 'utf8'), readFileSync(join(cwd, 'gradle.properties'), 'utf8')]; },
     });
-    const result = await installOnDevice({ repo, bump: 'minor' }, { run, sleep: async () => {}, adb: 'adb', claimsDir });
+    const result = await installOnDevice({ repo, bump: 'minor' }, { run, sleep: async () => {}, adb: 'adb' });
     assert.equal(result.ok, true);
     assert.equal(result.package, 'demo.app.test');
     assert.deepEqual(result.bumped, { version: '1.3.0', code: 41 });
@@ -106,7 +106,7 @@ test('install builds a bumped test copy, checks it runs, and restores the tree',
 });
 
 test('a task copy is applied for the build and undone after', async () => {
-  const { root, repo, claimsDir } = makeRepo();
+  const { root, repo } = makeRepo();
   try {
     const task = join(root, 'task');
     git(repo, 'worktree', 'add', '-q', '--detach', task);
@@ -115,7 +115,7 @@ test('a task copy is applied for the build and undone after', async () => {
     const seen = [];
     let during = null;
     const run = fakeRun({ seen, build: (cwd) => { during = [readFileSync(join(cwd, 'feature.txt'), 'utf8'), readFileSync(join(cwd, 'added.txt'), 'utf8')]; } });
-    const result = await installOnDevice({ repo, from: task }, { run, sleep: async () => {}, adb: 'adb', claimsDir });
+    const result = await installOnDevice({ repo, from: task }, { run, sleep: async () => {}, adb: 'adb' });
     assert.equal(result.ok, true);
     assert.deepEqual(during.map((text) => text.trim()), ['new', 'brand new']);
     assert.equal(readFileSync(join(repo, 'feature.txt'), 'utf8').trim(), 'old');
@@ -126,11 +126,11 @@ test('a task copy is applied for the build and undone after', async () => {
 });
 
 test('a failed build still restores everything and reports the cause', async () => {
-  const { root, repo, claimsDir } = makeRepo();
+  const { root, repo } = makeRepo();
   try {
     const seen = [];
     await assert.rejects(
-      installOnDevice({ repo, bump: 'patch' }, { run: fakeRun({ seen, fail: 'build' }), sleep: async () => {}, adb: 'adb', claimsDir }),
+      installOnDevice({ repo, bump: 'patch' }, { run: fakeRun({ seen, fail: 'build' }), sleep: async () => {}, adb: 'adb' }),
       /the build failed.*BUILD FAILED/s,
     );
     assert.equal(readFileSync(join(repo, 'app.gradle'), 'utf8'), 'applicationId = "demo.app"\n');
@@ -142,12 +142,12 @@ test('a failed build still restores everything and reports the cause', async () 
 });
 
 test('a crash or a dead app is a PROBLEM, not OK', async () => {
-  const { root, repo, claimsDir } = makeRepo();
+  const { root, repo } = makeRepo();
   try {
-    const crashed = await installOnDevice({ repo }, { run: fakeRun({ seen: [], crash: 'FATAL EXCEPTION: main\n' }), sleep: async () => {}, adb: 'adb', claimsDir });
+    const crashed = await installOnDevice({ repo }, { run: fakeRun({ seen: [], crash: 'FATAL EXCEPTION: main\n' }), sleep: async () => {}, adb: 'adb' });
     assert.equal(crashed.ok, false);
     assert.equal(crashed.crashLines, 1);
-    const dead = await installOnDevice({ repo }, { run: fakeRun({ seen: [], pid: '' }), sleep: async () => {}, adb: 'adb', claimsDir });
+    const dead = await installOnDevice({ repo }, { run: fakeRun({ seen: [], pid: '' }), sleep: async () => {}, adb: 'adb' });
     assert.equal(dead.ok, false);
     assert.equal(dead.pid, null);
   } finally {
@@ -156,10 +156,10 @@ test('a crash or a dead app is a PROBLEM, not OK', async () => {
 });
 
 test('no phone attached stops before touching the tree', async () => {
-  const { root, repo, claimsDir } = makeRepo();
+  const { root, repo } = makeRepo();
   try {
     const run = (command, args) => (args?.includes('devices') ? { status: 0, stdout: 'List of devices attached\n', stderr: '' } : { status: 0, stdout: '', stderr: '' });
-    await assert.rejects(installOnDevice({ repo, bump: 'patch' }, { run, adb: 'adb', claimsDir }), /no phone ready/);
+    await assert.rejects(installOnDevice({ repo, bump: 'patch' }, { run, adb: 'adb' }), /no phone ready/);
     assert.equal(readFileSync(join(repo, 'gradle.properties'), 'utf8'), 'v=1.2.3\ncode=40\n');
   } finally {
     rmSync(root, { recursive: true, force: true });

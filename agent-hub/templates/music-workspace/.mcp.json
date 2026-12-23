@@ -9,6 +9,10 @@
       "type": "stdio",
       "command": "__AUDIO2SCORE_DIR__/venv/Scripts/python.exe",
       "args": ["__AUDIO2SCORE_DIR__/mcp_server.py"]
+    },
+    "suno": {
+      "type": "http",
+      "url": "https://api.suno.com/mcp"
     }
   }
 }

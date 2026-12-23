@@ -1,4 +1,4 @@
-// node:sqlite (the task queue, search, spend) announces that it is experimental
+// node:sqlite (used by search) announces that it is experimental
 // on every command. That one line is noise here; every other warning still
 // prints. Import this before anything that loads node:sqlite.
 const emitWarning = process.emitWarning;

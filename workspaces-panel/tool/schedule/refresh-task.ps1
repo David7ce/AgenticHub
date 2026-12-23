@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Hourly safety net for the Workspaces panel: runs `cli.mjs refresh` (tidy the hub
-  queue + costs --write + build) so token usage is stored before agent transcripts
+  Hourly safety net for the Workspaces panel: runs `cli.mjs refresh` (costs --write
+  + build) so token usage is stored before agent transcripts
   are cleaned up and finished tasks leave the page on their own.
 
 .EXAMPLE

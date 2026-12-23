@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="430" viewBox="0 0 960 430" role="img" aria-labelledby="t d">
   <title id="t">How AgenticHub works</title>
-  <desc id="d">You talk to the harness of the day, today Claude Code with its model. The harness starts from AgenticHub: the panel with repositories, roadmap and handoff, plus skills and permissions. The harness does the work itself, and when it helps it uses the deepseek skill to run OpenCode with DeepSeek, limited by OpenCode permissions: project files only, no shell and no network. The harness reviews the changes and runs the tests, and you decide. Software is used by command line first, with Playwright MCP everywhere and music and design servers per project. Still being defined: other machines. The hub with consent gate, audit log and task queue is still available and under review.</desc>
+  <desc id="d">You talk to the harness of the day, today Claude Code with its model. The harness starts from AgenticHub: the panel with repositories, roadmap and handoff, plus skills and permissions. The harness does the work itself, and when it helps it uses the deepseek skill to run OpenCode with DeepSeek, limited by OpenCode permissions: project files only, no shell and no network. The harness reviews the changes and runs the tests, and you decide. Software is used by command line first, with Playwright MCP everywhere and music and design servers per project. Still being defined: other machines.</desc>
   <style>
     text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
     .b { font-size: 14px; font-weight: 700; fill: #1f2430; }
@@ -10,7 +10,7 @@
   <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker></defs>
   <rect x="0.5" y="0.5" width="959" height="429" rx="20" fill="#ffffff" stroke="#e3e6ec"/>
   <text x="24" y="32" class="b" style="font-size:16px">How AgenticHub works</text>
-  <text x="936" y="32" class="l" text-anchor="end">Dashed = to define, or under review</text>
+  <text x="936" y="32" class="l" text-anchor="end">Dashed = per project, or to define</text>
   <rect x="24" y="56" width="150" height="120" rx="12" fill="#f6f7f9" stroke="#d5d9e0"/>
   <text x="38" y="80" class="b">You</text>
   <text x="38" y="102" class="l">Ask, review</text>
@@ -35,10 +35,6 @@
   <text x="534" y="278" class="l">CLI first. Playwright MCP;</text>
   <text x="534" y="295" class="l">music and design per project.</text>
   <text x="534" y="312" class="l">Other machines: to define.</text>
-  <rect x="750" y="232" width="186" height="120" rx="12" fill="#f6f7f9" stroke="#d5d9e0" stroke-dasharray="5 4"/>
-  <text x="764" y="256" class="b">Hub (under review)</text>
-  <text x="764" y="278" class="l">Consent gate, audit log,</text>
-  <text x="764" y="295" class="l">task queue, sandboxes.</text>
   <path d="M176 116H228" class="e" marker-end="url(#m)"/>
   <path d="M472 100H688" class="e" marker-end="url(#m)"/>
   <text x="580" y="90" class="l" text-anchor="middle">deepseek skill · opencode run</text>
@@ -47,6 +43,5 @@
   <path d="M350 178V230" class="e" marker-start="url(#m)" marker-end="url(#m)"/>
   <text x="338" y="208" class="l" text-anchor="end">reads and updates</text>
   <path d="M440 176V206H620V230" class="e" marker-end="url(#m)" stroke-dasharray="4 3"/>
-  <path d="M470 164H502V216H843V230" class="e" marker-end="url(#m)" stroke-dasharray="4 3"/>
   <text x="24" y="394" class="l">The harness decides how to work. AgenticHub gives it context, limits and connections; it does not plan or route.</text>
 </svg>

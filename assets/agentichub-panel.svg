@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="410" viewBox="0 0 960 410" role="img" aria-labelledby="t d">
   <title id="t">Where Workspaces Panel gets its data</title>
-  <desc id="d">The panel's command line reads local sources and writes static pages. Git repositories under the workspace root feed the Repositories tab. The owner's ROADMAP.md feeds the Roadmap tab. Agent session histories and limit readings feed the AI Usage tab. Home summarises repositories, AI usage and the roadmap. Building is offline and read-only; the refresh command also tidies closed tasks and clean worktrees in the hub.</desc>
+  <desc id="d">The panel's command line reads local sources and writes static pages. Git repositories under the workspace root feed the Repositories tab. The owner's ROADMAP.md feeds the Roadmap tab. Agent session histories and limit readings feed the AI Usage tab. Home summarises repositories, AI usage and the roadmap. Building is offline and read-only.</desc>
   <style>
     text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
     .t { font-size: 15px; font-weight: 700; fill: #1f2430; }
@@ -31,13 +31,9 @@
   <text class="b" x="40" y="174">working/ROADMAP.md</text>
   <text class="l" x="40" y="193">the only editable roadmap</text>
 
-  <rect class="hub" x="24" y="228" width="300" height="62" rx="10"/>
-  <text class="b" x="40" y="254">AgenticHub</text>
-  <text class="l" x="40" y="273">task queue, tidied by refresh</text>
-
-  <rect class="box" x="24" y="308" width="300" height="62" rx="10"/>
-  <text class="b" x="40" y="334">Agent histories and limits</text>
-  <text class="l" x="40" y="353">Claude Code · Codex · OpenCode</text>
+  <rect class="box" x="24" y="228" width="300" height="62" rx="10"/>
+  <text class="b" x="40" y="254">Agent histories and limits</text>
+  <text class="l" x="40" y="273">Claude Code · Codex · OpenCode</text>
 
   <rect class="run" x="400" y="68" width="160" height="302" rx="10"/>
   <text class="b" x="480" y="190" text-anchor="middle">cli.mjs refresh</text>
@@ -47,8 +43,7 @@
 
   <path class="in" d="M324 99H398"/>
   <path class="in" d="M324 179H398"/>
-  <path class="back" d="M400 259H326"/>
-  <path class="in" d="M324 339H398"/>
+  <path class="in" d="M324 259H398"/>
 
   <path class="in" d="M560 99H634"/>
   <path class="in" d="M560 179H634"/>
@@ -71,5 +66,5 @@
   <text class="b" x="652" y="330">Home</text>
   <text class="l" x="652" y="347">repositories, usage and roadmap at a glance</text>
 
-  <text class="l" x="24" y="396">Building is offline and read-only. Dashed: refresh also tidies closed tasks and clean worktrees.</text>
+  <text class="l" x="24" y="396">Building is offline and read-only.</text>
 </svg>

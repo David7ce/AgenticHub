@@ -1,8 +1,8 @@
 # Music session instructions for agents
 
 This workspace connects an agent to Bitwig Studio through two MCP servers, `daw` (daw-mcp) and
-`audio2score` (audio2score-mcp). The hub only dispatches and gates; it does not duplicate them.
-Read [the hub instructions](<__HUB_DIR__/AGENTS.md>) first, and the `AGENTS.md` of daw-mcp for tool limits.
+`audio2score` (audio2score-mcp), and to Suno's server for generating songs (ask before generating:
+it may spend credits). Read the `AGENTS.md` of daw-mcp for tool limits.
 
 ## The loop
 
@@ -17,11 +17,9 @@ timing, pitch and spectrum. Only the owner can say it sounds good; ask for a lis
 
 ## Approvals
 
-Two layers; only the second was observed working under the hub:
-
-1. `.claude/settings.json` lists the safe tools to allow and makes `batch_delete_clips`, `batch_delete_tracks`,
+`.claude/settings.json` lists the safe tools to allow and makes `batch_delete_clips`, `batch_delete_tracks`,
    `delete_device`, `batch_clear_notes` and `save_project` ask first. It should apply to a Claude Code session opened
-   directly in this folder (not tested here).
+   directly in this folder (not tested here). Tools it does not list, Suno's included, ask by default.
 
 Also ask before `batch_create_clips` with `overwrite: true`, and before touching a project that is not disposable.
 
@@ -30,4 +28,4 @@ Also ask before `batch_create_clips` with `overwrite: true`, and before touching
 - Waiting during a render: do not run shell commands such as `sleep` (they are refused). Call `get_project_info` again and read `playbackPosition` (beats; the first read after `launch_clip` can be stale) until it passes the clip length plus about 4 beats of tail.
 - Launcher clips only: no arrangement through the public Bitwig API. `save_project` and `master_recording` report "requested", not "done"; confirm a recording with `isMasterRecording`.
 - One writer per Bitwig session: do not run two agents against the same project.
-- Never widen a consent grant to make something work; ask.
+- Never widen a permission to make something work; ask.

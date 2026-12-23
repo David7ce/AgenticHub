@@ -1,7 +1,7 @@
 # OpenCode control room: phase 0 checks
 
 Date: 2026-11-22. Host: Windows. OpenCode v2.3.2. Design:
-[2026-11-22-opencode-control-design.md](../superpowers/specs/2026-11-22-opencode-control-design.md).
+2026-11-22-opencode-control-design.md.
 Small live checks, not a benchmark.
 
 ## Session resume capability of the pinned adapters
