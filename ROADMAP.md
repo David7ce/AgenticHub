@@ -71,6 +71,18 @@ Dependencies not named here are still to be checked.
 | Claims, worktrees and terminal views | The harness's own; the status line imports `line` | Check, then remove |
 | Benchmarks and compare | Git history keeps the reports | Remove first |
 
+## Removal notes
+
+Checked 2026-12-23. Nothing is removed yet.
+
+- **Benchmarks and compare** (about 1,100 lines): the panel does not run them. To take
+  out: `agent-hub/bench/`, the `bench` and `compare` commands and their tests, the
+  dry-run in `agent-hub/tools/check.mjs`, the benchmark line of `hubctl status` and the
+  CI step name. Keep the written reports in `agent-hub/docs/benchmarks/`; the panel's
+  usage page links to them.
+- **What the panel calls today:** `hubctl usage` (limits), `hubctl tasks` (Team page
+  and tidy), `hubctl line` (status line) and `hubctl brief` (`sync-all.ps1`).
+
 ## Later
 
 - Other machines: laptops, phone, server, GPU.
