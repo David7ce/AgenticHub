@@ -36,6 +36,11 @@ TASK
 )"
 ```
 
+- Inside Claude Code's `/sandbox` the home folder is hidden, so `opencode` and its
+  login are not found. Run this one command outside the sandbox (it goes through
+  the permission check); do not widen the sandbox for it. DeepSeek is then held only
+  by the permissions below.
+- A run takes a few minutes: give it a 10-minute timeout.
 - Keep every flag. Without `--standalone` a running OpenCode service ignores the
   permissions variable. Never add `--auto`.
 - If it says `Agent not found: "delegado"`, the permissions were not loaded: fix
@@ -53,12 +58,13 @@ no subagents and no MCP**, so it cannot run tests: you do that.
 
 1. Read the whole diff **before running anything**: tests execute the code it wrote,
    with your permissions.
-2. Run the tests yourself and report what DeepSeek did, separately from what you checked.
+2. Check its claims as well as its changes: a report can be partly wrong.
+3. Run the tests yourself and report what DeepSeek did, separately from what you checked.
 
 ## Limits of these permissions
 
 They are OpenCode's own rules, not an operating-system sandbox. Tested with
-OpenCode 2.6.7 on Linux ([evidence](../../../agent-hub/docs/direction.md#permission-test)).
+OpenCode 2.6.7 on Linux, and used with the real model on Fedora ([evidence](../../../agent-hub/docs/direction.md#permission-test)).
 For work or code you do not trust, use a container or VM.
 
 ## Install for every project
