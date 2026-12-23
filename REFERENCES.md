@@ -53,6 +53,17 @@ curl -s https://code.claude.com/docs/llms.txt | grep -i hooks
 | General background | Wikipedia and project wikis | `https://en.wikipedia.org/api/rest_v1/page/summary/…` |
 | Talks and tutorials | YouTube, the last resort: slow and hard to check | Subtitles with `yt-dlp`, if installed |
 
+## A command line for software that has none
+
+Before writing an integration or adding an MCP server, look in
+[CLI-Anything](https://github.com/HKUDS/CLI-Anything) (Apache-2.0): ready-made CLIs for
+Blender, GIMP, LibreOffice, draw.io and more, listed at <https://clianything.cc>. Treat
+each one as code from others: read what it installs (some entries run `curl | bash`) and
+try it in a container. Its `cli-hub` installer sends usage analytics unless
+`CLI_HUB_NO_ANALYTICS=1`. Generating a new CLI with it needs a frontier model.
+
+## Trust
+
 Official documentation and source code outrank posts and videos. Check the date and the
 version, and verify a command or package exists before relying on it.
 
