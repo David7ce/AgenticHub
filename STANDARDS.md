@@ -1,6 +1,6 @@
 # Engineering standard
 
-STATUS: draft (2026-12-22)
+STATUS: adopted (2026-12-23)
 
 The default for every project of the owner, read by people (the owner, colleagues)
 and by AI agents and bots. A project may override a rule in its own `AGENTS.md` and
@@ -57,8 +57,8 @@ say why. It is public: nothing personal goes here.
 
 Use the first way that answers, the cheapest one:
 
-1. **What is already here:** the repository (`rg`), `--help`, `man` and the installed
-   version of a dependency.
+1. **What is already here:** the repository (`rg`), `--help`, `man`, the installed
+   version of a dependency and, where there is one, the owner's notes vault.
 2. **A command-line tool** that filters its output (`gh`, `curl` with `jq`).
 3. **An MCP server**, when there is no good command.
 4. **Fetching a page:** prefer `llms.txt`, raw Markdown or a JSON API over HTML.
