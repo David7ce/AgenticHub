@@ -26,7 +26,7 @@ const SCRIPTS = {
 
 export const USAGE = `usage: hub <command>
 
-  ask <agent|auto> "prompt" [flags]   one agent through the consent gate (flags: hub ask --help)
+  ask <agent> "prompt" [flags]        one agent through the consent gate (flags: hub ask --help)
   check                               all tests and the documentation links
   init [--workspace] [--dry-run]      first-time setup (never overwrites, never grants)
   status | live | doctor | brief | spend | usage | tasks | handoff | verify | clean | ...
