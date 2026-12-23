@@ -21,7 +21,7 @@ Start with setup, then use the reference for the component you are changing.
 | [Dispatch playbook](dispatch-playbook.md)                  | Delegate or recover a stalled turn                              |
 | [Read-only isolation](read-only-isolation.md)              | Candidate boundaries and acceptance tests; current blocker      |
 | [Docker Sandboxes probe](benchmarks/sbx-probe-2026-12-06.md) | `sbx` microVM checks on Windows: isolation, network, stop       |
-| [Reference index](reference/README.md)                     | ACP, MCP, CLI, configuration and agent integration              |
+| [Reference index](reference/README.md)                     | ACP, CLI, configuration and agent integration              |
 | [Benchmarks](benchmarks/README.md)                         | Offline checks, measured workflow and collaboration reports     |
 | [Decisions](decisions.md)                                  | Architectural choices and reasons                               |
 | [Runtime audit requirements](tetragon-runtime-security.md) | Constraints on audit changes                                    |

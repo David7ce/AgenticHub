@@ -1,5 +1,8 @@
 # Codex integration
 
+> Removed on 2026-12-23. Kept for bringing it back: see the
+> [removal plan](../removal-plan.md).
+
 The registry example uses `@agentclientprotocol/codex-acp@2.6.0`. The hub negotiates ACP v1; do not restore the retired `@zed-industries/codex-acp` adapter. Keep model selection in the local registry/catalogue. Provider allowance and the hub's configured token or estimated-dollar caps are separate controls.
 
 Install, authenticate and configure the upstream tool using its

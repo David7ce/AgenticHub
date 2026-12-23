@@ -1,9 +1,8 @@
 # AgenticHub
 
-A local backend that lets coding agents delegate to Claude Code, OpenCode and
-Codex over ACP, through one consent gate and an audit log. It is being removed in
-phases ([plan](docs/removal-plan.md)). The supported deployment is Windows; some clients may run
-in WSL. Node.js 22+ and Git are required.
+A local backend that lets coding agents delegate to Claude Code and OpenCode
+over ACP, through one consent gate and an audit log. It is being removed in
+phases ([plan](docs/removal-plan.md)). Used on Windows and Linux. Node.js 22+ and Git are required.
 
 ## Quickstart
 
@@ -30,7 +29,7 @@ For chat-client setup, optional workspace templates and troubleshooting, follow
 ## Documentation
 
 Start with the [documentation index](docs/README.md). It links to architecture,
-operations, routing, ACP/MCP/CLI references and past benchmark reports.
+operations, ACP and CLI references and past benchmark reports.
 Coding agents must read [AGENTS.md](AGENTS.md) before editing.
 
 | Folder | Purpose |
@@ -46,7 +45,7 @@ Coding agents must read [AGENTS.md](AGENTS.md) before editing.
 ```bash
 npm test       # offline tests and documentation links
 npm run check  # the same checks
-npm run smoke  # clean local clone, setup and fake CLI/MCP delegation
+npm run smoke  # clean local clone, setup and fake CLI delegation
 ```
 
 No dependencies need installing. `npm link` optionally installs the short `hub`

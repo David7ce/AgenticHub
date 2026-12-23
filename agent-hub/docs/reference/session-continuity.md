@@ -24,7 +24,7 @@ cannot read. These three files are how it picks up where the last one stopped.
 All readers share `agent-hub/notes.mjs`; the Markdown files stay the only source.
 
 - `hubctl brief` lists the open projects of the roadmap, the most urgent first.
-- `hubctl brief --project NAME` (MCP: `brief` with `project`) prints only that project's
+- `hubctl brief --project NAME` prints only that project's
   roadmap block, how to start it and its last journal lines. Part of the name is
   enough; an ambiguous one lists the options.
 - `hubctl search` covers the three notes; `hubctl doctor` warns about more than one P0

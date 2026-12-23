@@ -10,7 +10,6 @@
 | [Session continuity](session-continuity.md) | Local handoff and journal conventions |
 | [Agent basics](agent-basics.md) | Context, memory, MCP, skills, plugins and harnesses |
 | [Claude Code integration](claude-code-reference.md) | Hub-specific notes and upstream documentation |
-| [Codex integration](codex-reference.md) | Hub-specific notes and upstream documentation |
 | [OpenCode integration](opencode-reference.md) | Hub-specific notes and upstream documentation |
 
 Return to the [documentation index](../README.md).

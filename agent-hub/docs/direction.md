@@ -48,6 +48,7 @@ and a lock against two writers in one tree.
 | Read-only review of the standard and the roadmap | About 4 minutes; 4 of 5 findings held, 1 was partly wrong |
 | Write a test for non-executable git hooks | Worked first time; one check added in review |
 | Inside `sbx`: add a shebang check to that test and run the suite | About 3 minutes; the patch was applied after review |
+| Read-only review: stale mentions of removed features in the docs | 39 findings; those checked held and were fixed |
 
 ## Permission test
 

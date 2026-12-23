@@ -1,5 +1,7 @@
 # Tetragon and the hub: watching what agents actually do
 
+> A note from 2026-10-29. The fan-out it mentions has since been removed.
+
 Read 2026-10-29 from [`doniacld/gh26-tetragon`](https://github.com/doniacld/gh26-tetragon)
 (Apache-2.0, GitHub Universe 2026 demo, "Who's watching the agents?").
 

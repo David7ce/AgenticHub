@@ -129,7 +129,7 @@ individually. Do not paste credentials or conversation text.
 
 Use the **AI Usage** subscription chips to change a plan, remove one (×) or add one (**+ Add subscription**) in the browser, or set local defaults
 in `limits.json`, e.g. `{"opencode":{"plan":"go"},"claude":{"plan":"pro"}}`.
-Codex reports its plan automatically. Settings don't change the account measured.
+Settings don't change the account measured.
 
 For OpenCode Go, open your signed-in [Console](https://opencode.ai/console) and
 copy the percentages and reset times you see into `go-usage.json`. For example

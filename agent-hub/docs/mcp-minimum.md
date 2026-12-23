@@ -39,8 +39,7 @@ claude mcp add pen-dev-mcp -- node <server folder>/dist/server.js
 ## Size
 
 Tool definitions, measured 2026-12-22 by asking each server for its list: Playwright
-25 tools (about 21,900 characters), daw-mcp 32 (22,500), the hub 15 tools plus
-instructions (17,400). Roughly 4 characters make a token. A client that loads tools
+25 tools (about 21,900 characters) and daw-mcp 32 (22,500). Roughly 4 characters make a token. A client that loads tools
 on demand pays less.
 
 [Playwright CLI](https://github.com/microsoft/playwright-cli) with its skill is the

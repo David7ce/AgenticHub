@@ -11,8 +11,8 @@ launcher files agents and editors read from here (`AGENTS.md`, `CLAUDE.md`,
 `.claude/`, `.vscode/`). The only private part,
 `workspaces-panel/working/`, is a separate nested repository that the public one ignores.
 
-- [`agent-hub/`](agent-hub/) — the local swarm: ACP dispatcher, consent gate, MCP
-  server, `hubctl` control room, conversation manager, routing and audit log.
+- [`agent-hub/`](agent-hub/) — the local swarm: ACP dispatcher, consent gate, task
+  queue, `hubctl` control room and audit log (being removed in phases).
 - [`workspaces-panel/`](workspaces-panel/) — the inventory of repositories under the workspace root
   (generated pages: commit calendar + repo table, AI usage and a glance) and the
   owner's working notes, which stay Markdown.

@@ -151,12 +151,11 @@ Untracked and ignored files, including your grants and agent registry, are not
 copied. Stage new source files before running it if they belong in the checkout.
 
 The check exercises dry-run initialization, disabled grants, repeat initialization,
-permission denial, doctor, a saved CLI answer, and real MCP exchanges through both
-generated launcher commands. Only a temporary fake ACP agent is configured; no
+permission denial, doctor, and a saved CLI answer. Only a temporary fake ACP agent is configured; no
 provider installation, sign-in, npm download or network connection is needed.
-It verifies five audit records, cleared inflight/lock directories and a clean Git
+It verifies four audit records, cleared inflight/lock directories and a clean Git
 checkout, then removes its temporary workspace.
 
 Windows/Node 22 CI runs this as a separate installation smoke step after the
-normal checks. It validates the generated server commands and MCP protocol, not
-the Claude/OpenCode application UI or real-provider authentication.
+normal checks. It does not validate the Claude/OpenCode
+application UI or real-provider authentication.

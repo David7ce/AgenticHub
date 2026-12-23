@@ -25,7 +25,7 @@ block-beta
     sh["PowerShell 7.7<br/>Git Bash, Starship"]:3 vc["Git, GitHub CLI<br/>just, pnpm, uv"]:3 ut["rg, jq, fd, fzf"]:3 mm["curl, FFmpeg<br/>nvidia-smi"]:3
 
     coreT["Orchestration and agents"]:12
-    hub["AgenticHub<br/>tasks, agents, consent"]:3 oc["OpenCode"]:3 cc["Claude Code"]:3 cx["Codex"]:3
+    hub["AgenticHub<br/>tasks, agents, consent"]:3 oc["OpenCode"]:3 cc["Claude Code"]:3 space:3
 
     infT["Inference (LLM)"]:6 medT["Multimedia"]:6
     loc["Local<br/>llama.cpp, GGUF / CUDA<br/>Qwen, Gemma, Llama"]:2 cl["Open cloud<br/>Ollama Cloud<br/>OpenRouter"]:2 fro["Frontier<br/>Anthropic, OpenAI, Google<br/>subscriptions / APIs"]:2 cf["ComfyUI (headless)<br/>JSON workflows"]:2 ff["FFmpeg<br/>Blender (optional)"]:2 au["Audio, voice,<br/>music"]:2
@@ -47,7 +47,7 @@ or video).
 
 AgenticHub is the local orchestration layer in [`../agent-hub/`](../agent-hub/).
 It needs Node.js 22+, Git and whichever agent executables you will call (Claude
-Code, OpenCode, Codex). Their sign-in is yours; the hub stores no credentials.
+Code, OpenCode). Their sign-in is yours; the hub stores no credentials.
 
 From the AgenticHub root:
 

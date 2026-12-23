@@ -1,6 +1,6 @@
 # Operating contract
 
-The hub is a backend for agent delegation over ACP and MCP. For the component
+The hub is a backend for agent delegation over ACP. For the component
 map, read [Architecture](../architecture.md); for commands, read the
 [CLI reference](cli.md). OpenCode and Claude Code are the supported daily chat
 surfaces; see [Chat surfaces](../harness.md).
@@ -62,11 +62,7 @@ about the limitation. Do not widen a grant to clear the diagnostic.
   dead wrappers. Unreadable records, other-platform records and old restricted
   records without a project path block cleanup until inspected. The records are
   re-read under the tree lock; this cannot prevent unmanaged or cross-host races.
-- The daily dollar cap counts the audit log's reported cost plus, for Codex (which
-  reports none), the estimated cost of the sessions the hub started.
-
-
-## Routing and models
+- The daily dollar cap counts the audit log's reported cost.
 
 ## Paths and verification
 
@@ -90,8 +86,7 @@ the current chat transcript.
    secret. Live output buffers incomplete tokens so a key split across chunks is
    not printed early; an oversized token is omitted in the live view and the full
    redacted answer is printed after the turn. Historic records are not rewritten.
-2. **Escalate on scope or consequence**, not on perceived difficulty (the bench showed
-   difficulty predicts nothing): a change spanning untested modules, or anything touching
+2. **Escalate on scope or consequence**, not on perceived difficulty: a change spanning untested modules, or anything touching
    credentials, permissions, money or a public API.
 3. **Verify before claiming.** Re-fetch, re-run, re-read. A tool saying "ok" is not
    evidence.

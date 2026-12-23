@@ -1,6 +1,6 @@
 # Claude Code integration
 
-The hub reaches Claude over ACP. Run it on the host where Claude is signed in; a Windows installation and a WSL installation do not automatically share credentials. Claude may also host the hub as an MCP server.
+The hub reaches Claude over ACP. Run it on the host where Claude is signed in; a Windows installation and a WSL installation do not automatically share credentials.
 
 Install, authenticate and configure the upstream tool using its
 [official documentation](https://code.claude.com/docs/en/overview). This repository documents its own integration,
