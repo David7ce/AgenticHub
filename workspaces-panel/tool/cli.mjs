@@ -5,13 +5,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { AUTHOR, readUsageExclusions } from './core/local.mjs';
+import { GITHUB_USER, AUTHOR, readUsageExclusions } from './core/local.mjs';
 import { collectUsage } from './usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, readCostLedger, splitExcluded } from './usage/ledger.mjs';
 import { writeCostLedger } from './usage/report.mjs';
 import { limitsForRun } from './usage/limits.mjs';
 import { nativeSnapshots, queryCodexActivity, readOpenCodeStats } from './usage/native.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
+import { readOwners, readRemotes, remoteOnlyRows, updateRemotes } from './repos/remotes.mjs';
 import { DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
 import { syncRepos } from './repos/sync.mjs';
@@ -41,15 +42,18 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
       (only Claude Code's own short limit-reached records are matched, by time).
       --write also reads the Go limits (usage/allowance.mjs).
 
+  node workspaces-panel/tool/cli.mjs remotes
+      List every repository of your GitHub accounts now (needs gh), then build.
+
   node workspaces-panel/tool/cli.mjs refresh [build options]
-      costs --write, then build: updates every page
+      costs --write, the GitHub list if a day old, then build: updates every page
       (Repos + IA + Roadmap) in one go. This is what agents run when
       asked to update the Workspaces panel. The hourly schedule runs it too
       (tool/schedule/).
 
 Options go before or after names; --help prints this.`;
 
-const COMMANDS = new Set(['build', 'sync', 'stars', 'costs', 'refresh']);
+const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh']);
 
 export function parseArgs(argv) {
   const options = {
@@ -111,13 +115,14 @@ async function commandBuild(options, { withStars = false } = {}) {
     console.log(`stars: ${result.fetched} fetched of ${result.total} GitHub repos${result.failed ? `, ${result.failed} without data` : ''}`);
   }
   applyStars(rows, stars);
+  const remoteRows = remoteOnlyRows(rows, readRemotes(), { defaultUser: GITHUB_USER, owners: readOwners() });
 
   writeSite(rows, days, {
     root: toDisplayPath(root),
     generatedAt: `${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`,
     author: AUTHOR,
     toolDir: toWindowsPath(TOOL_DIR),
-  }, readCostLedger(), activity);
+  }, readCostLedger(), activity, remoteRows);
   const commits = days.reduce((sum, d) => sum + Object.values(d).reduce((a, b) => a + b, 0), 0);
   console.log(`wrote ${REPOS_JSON}`);
   console.log(`wrote ${INDEX_HTML}`);
@@ -174,7 +179,7 @@ async function commandCosts(options) {
 }
 
 /** costs --write, then build. Build runs even if costs fails, so Repos stays fresh. */
-export async function commandRefresh(options, steps = { costs: commandCosts, build: commandBuild }) {
+export async function commandRefresh(options, steps = { costs: commandCosts, remotes: updateRemotes, build: commandBuild }) {
   let failed = false;
   try {
     if ((await steps.costs({ ...options, write: true })) !== 0) failed = true;
@@ -182,6 +187,8 @@ export async function commandRefresh(options, steps = { costs: commandCosts, bui
     console.error(`refresh: costs failed: ${error.message}`);
     failed = true;
   }
+  // Once a day; updateRemotes keeps the last list and never throws.
+  await steps.remotes?.();
   if ((await steps.build(options)) !== 0) failed = true;
   return failed ? 1 : 0;
 }
@@ -223,6 +230,7 @@ async function main() {
       case 'help': console.log(USAGE); return 0;
       case 'sync': return await commandSync(options);
       case 'stars': return await commandBuild(options, { withStars: true });
+      case 'remotes': updateRemotes({ force: true }); return await commandBuild(options);
       case 'costs': return commandCosts(options);
       case 'refresh': return await commandRefresh(options);
       default: return await commandBuild(options);

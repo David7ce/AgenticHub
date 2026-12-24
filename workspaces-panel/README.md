@@ -64,6 +64,7 @@ Node 22+, from any shell (PowerShell, Git Bash, WSL):
     node workspaces-panel/tool/cli.mjs sync --dry-run    # what would happen
     node workspaces-panel/tool/cli.mjs sync --fetch      # fetch only
     node workspaces-panel/tool/cli.mjs stars [--refresh] # GitHub stars -> local/stars.json, then build
+    node workspaces-panel/tool/cli.mjs remotes           # list all your GitHub repos now (needs gh) -> local/remotes.json
     node workspaces-panel/tool/cli.mjs costs             # scan local token histories (dry-run)
     node workspaces-panel/tool/cli.mjs costs --write     # reconcile logs/costs.json + COSTS.md, and read limits
     node --test "workspaces-panel/tool/test/*.test.mjs"
@@ -140,7 +141,12 @@ pages that have `<!--CALENDAR-->`. Page-specific CSS and JS use the same hashed 
 The page still opens straight from disk: `dist/` is self-contained as a folder, not
 one file.
 
-- `dist/index.html` (Repos) — a
+- `dist/index.html` (Repos) lists every repository of your GitHub accounts, not only the
+  clones. Those without a clone here say **remote only**; the **On this PC** pill hides them,
+  and forks and archived ones stay hidden until **Forks and archived** is pressed. The list
+  comes from `gh`, renewed by `refresh` once a day, and lives in `local/` (not in git).
+  Accounts that are not your organisations go in `working/owners.txt`
+  (`Account` or `Account => User`). `repos.json` keeps only what is on disk. It has a
   collapsible calendar of your commits (day/week/month) above one filterable,
   sortable repo table: a **Status** column with pending-work tags, VS Code links,
   a copyable `sync` command and **Commits** (the branch total; hover for how many

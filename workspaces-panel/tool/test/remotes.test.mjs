@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import vm from 'node:vm';
+
+import { fetchRemotes, parseOwners, readRemotes, remoteOnlyRows, updateRemotes } from '../repos/remotes.mjs';
+
+const repo = (owner, name, extra = {}) => ({ owner, name, url: `https://github.com/${owner}/${name}`, fork: false, archived: false, pushedAt: '2026-12-01T10:00:00Z', createdAt: '2026-01-01T10:00:00Z', stars: 0, ...extra });
+const gh = (args) => {
+  if (args[1] === 'user') return 'Me\n';
+  if (args[1] === 'user/orgs') return 'my-org\n';
+  return JSON.stringify([{ name: `${args[2]}-repo`, url: `https://github.com/${args[2]}/r`, isFork: true, isArchived: false, pushedAt: 'x', createdAt: 'y', stargazerCount: 2 }]);
+};
+
+test('owners file: an account, and optionally the user it belongs to', () => {
+  assert.deepEqual(parseOwners('# c\n\nOther\nOtherOrg => Other\n'), { Other: null, OtherOrg: 'Other' });
+});
+
+test('the account, its organisations and the extra ones are listed once each', () => {
+  const rows = fetchRemotes({ extra: ['Other', 'my-org'], run: gh });
+  assert.deepEqual(rows.map((r) => r.owner), ['Me', 'my-org', 'Other']);
+  assert.equal(rows[0].fork, true);
+  assert.equal(rows[0].stars, 2);
+});
+
+test('a repository cloned here is not listed again, whatever its folder or letter case', () => {
+  const local = [{ webUrl: 'https://github.com/me/Here', owner: 'Me' }];
+  const rows = remoteOnlyRows(local, [repo('Me', 'here'), repo('Me', 'away'), repo('my-org', 'x'), repo('OtherOrg', 'y')],
+    { defaultUser: 'Me', owners: { OtherOrg: 'Other' } });
+  assert.deepEqual(rows.map((r) => [r.owner, r.project, r.name]),
+    [['Me', 'Me', 'away'], ['Me', 'My Org', 'x'], ['Other', 'OtherOrg', 'y']]);
+  assert.ok(rows.every((r) => r.remoteOnly && r.local === '' && r.commits === null && !r.working));
+});
+
+test('the cache is renewed only when old, and survives a failed listing', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'remotes-')), 'remotes.json');
+  const now = new Date('2026-12-24T00:00:00Z');
+  assert.equal(updateRemotes({ path, now, run: gh, extra: [], log: () => {} }), true);
+  const first = readFileSync(path, 'utf8');
+  const fail = () => { throw new Error('offline'); };
+  assert.equal(updateRemotes({ path, now, run: fail, extra: [], log: () => {} }), false, 'still fresh: not asked');
+  const later = new Date('2026-12-26T00:00:00Z');
+  assert.equal(updateRemotes({ path, now: later, run: fail, extra: [], log: () => {} }), false);
+  assert.equal(readFileSync(path, 'utf8'), first);
+  assert.equal(readRemotes(path).length, 2);
+});
+
+test('pills: on this PC hides remote-only rows; forks and archived are hidden until asked', () => {
+  const c = { shellLang: () => 'es' };
+  vm.runInNewContext(readFileSync(new URL('../pages/repos/common.js', import.meta.url), 'utf8'), c);
+  const here = { fork: true };
+  const away = { remoteOnly: true };
+  const fork = { remoteOnly: true, fork: true };
+  const old = { remoteOnly: true, archived: true };
+  const shown = (options) => [here, away, fork, old].filter((r) => c.showsRepo(r, options));
+  assert.deepEqual(shown({ localOnly: false, allRemotes: false }), [here, away]);
+  assert.deepEqual(shown({ localOnly: true, allRemotes: true }), [here]);
+  assert.deepEqual(shown({ localOnly: false, allRemotes: true }), [here, away, fork, old]);
+});

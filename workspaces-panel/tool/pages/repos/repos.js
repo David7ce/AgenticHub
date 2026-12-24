@@ -54,6 +54,17 @@ function initRepos(icons, selectedRange, filter) {
   let alert = Object.hasOwn(ALERTS, asked ?? '') ? asked : null;
   const alertEl = $('alert');
   alertEl.addEventListener('click', () => { alert = null; render(); q.focus(); });
+  const shown = { localOnly: false, allRemotes: false };
+  const remoteTotal = rows.filter((r) => r.remoteOnly).length;
+  for (const [id, key] of [['localOnly', 'localOnly'], ['allRemotes', 'allRemotes']]) {
+    const button = $(id);
+    button.hidden = !remoteTotal;
+    button.addEventListener('click', () => {
+      shown[key] = !shown[key];
+      button.setAttribute('aria-pressed', String(shown[key]));
+      render();
+    });
+  }
   let view = null;
   const setView = (next) => {
     view = view === next ? null : next;
@@ -64,6 +75,10 @@ function initRepos(icons, selectedRange, filter) {
 
   /** Pending work as short tags; the tooltip spells it out. */
   function status(r) {
+    if (r.remoteOnly) {
+      const kind = [r.fork && 'fork', r.archived && t('archived')].filter(Boolean).join(', ');
+      return '<span class="disabled">' + esc(kind || '—') + '</span>';
+    }
     const branches = r.otherBranches || [];
     const parts = [
       ...gitChangeParts(r),
@@ -107,10 +122,12 @@ function initRepos(icons, selectedRange, filter) {
       ['class="nowrap"', icons.owner(r.owner) + esc(r.owner)],
       ['class="nowrap"', icons.project(r.owner, r.project) + esc(r.project)],
       // The branch only shows when it is not the usual main/master.
-      esc(r.displayName || r.name) + (/^(main|master)$/.test(r.branch) ? '' : ' <span class="chip" title="' + esc(t('branch')) + '">' + esc(r.branch) + '</span>'),
+      esc(r.displayName || r.name) + (!r.branch || /^(main|master)$/.test(r.branch) ? '' : ' <span class="chip" title="' + esc(t('branch')) + '">' + esc(r.branch) + '</span>'),
       status(r),
-      ['class="nowrap"', '<a class="open" href="' + esc(vscodeUrl(r.local)) + '" title="' + esc(t('openTitle')) + '">' + esc(t('open')) + '</a>'
-        + '<button type="button" class="copy-code" data-path="' + esc(r.local) + '" title="' + esc(t('copyCodeTitle')) + '" aria-label="' + esc(t('copyCodeTitle')) + '">⧉</button>'],
+      ['class="nowrap"', r.remoteOnly
+        ? '<span class="disabled" title="' + esc(t('remoteOnlyTitle')) + '">' + esc(t('remoteOnly')) + '</span>'
+        : '<a class="open" href="' + esc(vscodeUrl(r.local)) + '" title="' + esc(t('openTitle')) + '">' + esc(t('open')) + '</a>'
+          + '<button type="button" class="copy-code" data-path="' + esc(r.local) + '" title="' + esc(t('copyCodeTitle')) + '" aria-label="' + esc(t('copyCodeTitle')) + '">⧉</button>'],
       ['class="nowrap"', remote],
       stars,
       // Date only; the time is in the tooltip.
@@ -128,6 +145,7 @@ function initRepos(icons, selectedRange, filter) {
     visible = rows.filter((r) => {
       // Reference clones are hidden by default and the only rows shown when their filter is on.
       if ((r.project === CLONE) !== (view === 'clones')) return false;
+      if (!showsRepo(r, shown)) return false;
       if (!filter.matches(rowIdentity(r), { byUser: r.project === CLONE })) return false;
       if (alert && !ALERTS[alert](r)) return false;
       if (view === 'working' && !r.working) return false;
@@ -142,7 +160,7 @@ function initRepos(icons, selectedRange, filter) {
       const shownCommits = range ? mine.count : r.commits;
       const commitsTitle = range
         ? t('commitsInPeriod', { n: mine.count }) + (mine.last ? ' · ' + t('lastMine', { date: mine.last }) : '')
-        : t('commitsMine', { total: r.commits, mine: commitsIn(r.days, null).count });
+        : r.remoteOnly ? '' : t('commitsMine', { total: r.commits, mine: commitsIn(r.days, null).count });
       return { ...r, displayName: r.displayName || r.name, mine: mine.count, shownCommits, commitsTitle, pending: (r.working ? 1e6 : 0) + amount };
     }).filter((r) => !range || r.mine > 0); // a selected period shows only the repos you touched in it
     if (state.key) visible.sort(compareBy(state.key === 'name' ? 'displayName' : state.key, state.dir));

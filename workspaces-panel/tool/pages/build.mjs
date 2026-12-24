@@ -30,14 +30,18 @@ export const ROADMAP_HTML = join(DIST_DIR, 'roadmap.html');
 const PAGE_HTML = new Set(['index.html', 'ai-usage.html', 'roadmap.html']);
 
 /** Write the offline inventory, token report, roadmap and the Inicio page after rendering all outputs. */
-export function writeSite(rows, days, meta, ledger = null, activity = null) {
+export function writeSite(rows, days, meta, ledger = null, activity = null, remoteRows = []) {
   const data = ledger ?? { schemaVersion: 2, generatedAt: null, sources: {}, rows: [] };
   const identify = makeIdentify(rows, meta.root, USERS, PROJECTS);
   const history = subscriptionHistory(data);
   const usageRows = visibleRows(history, HIDDEN_AGENTS, data.limits?.subscription?.openAiViaChatGpt === true)
     .map((row) => ({ ...row, ...identify(row.project) }));
   const catalog = buildCatalog([...rows.map(repoIdentity), ...usageRows]);
-  const html = renderPage(rows, days, meta, activity, catalog);
+  // Only the table lists what is not cloned here: repos.json, Inicio and the usage stay local.
+  const listed = [...rows, ...remoteRows];
+  const offered = buildCatalog([...rows, ...remoteRows.filter((r) => !r.fork && !r.archived)].map(repoIdentity)
+    .concat(usageRows));
+  const html = renderPage(listed, days, meta, activity, offered);
   const costsHtml = renderCostsPage(data, new Date(), { catalog, rows: usageRows });
   const notes = readNotes();
   const homeHtml = renderHomePage(summarizeHome({

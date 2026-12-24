@@ -10,6 +10,12 @@ function t(key, vars) {
 }
 function plural(n, one, many) { return t(n === 1 ? one : many, { n }); }
 
+/** The two pills over the table. A clone on disk is always listed, fork or not. */
+function showsRepo(r, { localOnly, allRemotes }) {
+  if (!r.remoteOnly) return true;
+  return !localOnly && (allRemotes || !(r.fork || r.archived));
+}
+
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
