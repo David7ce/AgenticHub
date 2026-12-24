@@ -159,12 +159,12 @@ function initRepos(icons, selectedRange, filter) {
       const shownCommits = range ? mine.count : r.commits;
       const commitsTitle = range
         ? t('commitsInPeriod', { n: mine.count }) + (mine.last ? ' · ' + t('lastMine', { date: mine.last }) : '')
-        : r.remoteOnly ? '' : t('commitsMine', { total: r.commits, mine: commitsIn(r.days, null).count });
+        : t('commitsMine', { total: r.commits, mine: commitsIn(r.days, null).count });
       return { ...r, displayName: r.displayName || r.name, mine: mine.count, shownCommits, commitsTitle, pending: (r.working ? 1e6 : 0) + amount };
     }).filter((r) => !range || r.mine > 0); // a selected period shows only the repos you touched in it
     if (state.key) visible.sort(compareBy(state.key === 'name' ? 'displayName' : state.key, state.dir));
     $('commitsLabel').textContent = t(range ? 'commitsPeriodLabel' : 'commits');
-    $('count').textContent = t('showing', { shown: visible.length, total: rows.length });
+    $('count').textContent = t('showing', { shown: visible.length, total: rows.filter((r) => !r.hidden).length });
     paintSync();
     body.innerHTML = visible.length
       ? visible.map((r) => '<tr>' + cells(r) + '</tr>').join('')

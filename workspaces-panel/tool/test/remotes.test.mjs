@@ -47,9 +47,9 @@ test('the cache is renewed only when old, and survives a failed listing', () => 
   assert.equal(readRemotes(path).length, 2);
 });
 
-test('an archived repository that is only on GitHub is not listed', () => {
+test('an archived repository that is only on GitHub is marked as never listed', () => {
   const rows = remoteOnlyRows([], [repo('Me', 'live'), repo('Me', 'old', { archived: true })], { defaultUser: 'Me' });
-  assert.deepEqual(rows.map((r) => r.name), ['live']);
+  assert.deepEqual(rows.map((r) => [r.name, r.hidden]), [['live', false], ['old', true]]);
 });
 
 test('pills: on this PC hides remote-only rows; forks are hidden until asked', () => {
@@ -58,7 +58,8 @@ test('pills: on this PC hides remote-only rows; forks are hidden until asked', (
   const here = { fork: true };
   const away = { remoteOnly: true };
   const fork = { remoteOnly: true, fork: true };
-  const shown = (options) => [here, away, fork].filter((r) => c.showsRepo(r, options));
+  const old = { remoteOnly: true, hidden: true };
+  const shown = (options) => [here, away, fork, old].filter((r) => c.showsRepo(r, options));
   assert.deepEqual(shown({ localOnly: false, showForks: false }), [here, away]);
   assert.deepEqual(shown({ localOnly: true, showForks: true }), [here]);
   assert.deepEqual(shown({ localOnly: false, showForks: true }), [here, away, fork]);

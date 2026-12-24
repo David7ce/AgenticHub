@@ -46,10 +46,12 @@ say why. It is public: nothing personal goes here.
 ## Agents
 
 - May edit, run tests and commit without asking.
+- Commit as the work goes. Push when the work is finished, or earlier only if something
+  needs it, unless told not to.
 - In shared repositories, work on a branch; a person reviews it before it reaches `main`.
   In the owner's own repositories, `main` is fine.
-- Ask before deleting outside the project, rewriting history, publishing, spending or
-  changing the system. A project's `AGENTS.md` may grant some of these.
+- Ask before deleting outside the project, rewriting history, publishing something new,
+  spending or changing the system. A project's `AGENTS.md` may grant some of these.
 - One writer per working tree.
 - Say what was not checked. A step that was skipped is reported as skipped.
 

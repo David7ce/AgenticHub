@@ -13,6 +13,7 @@ function plural(n, one, many) { return t(n === 1 ? one : many, { n }); }
 /** The two pills over the table. A clone on disk is always listed, fork or not. */
 function showsRepo(r, { localOnly, showForks }) {
   if (!r.remoteOnly) return true;
+  if (r.hidden) return false;
   return !localOnly && (showForks || !r.fork);
 }
 

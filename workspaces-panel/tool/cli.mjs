@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { GITHUB_USER, AUTHOR, readUsageExclusions } from './core/local.mjs';
+import { addOwnAccounts } from './core/accounts.mjs';
 import { collectUsage } from './usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, readCostLedger, splitExcluded } from './usage/ledger.mjs';
 import { writeCostLedger } from './usage/report.mjs';
@@ -13,7 +14,8 @@ import { limitsForRun } from './usage/limits.mjs';
 import { nativeSnapshots, queryCodexActivity, readOpenCodeStats } from './usage/native.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
 import { readOwners, readRemotes, remoteOnlyRows, updateRemotes } from './repos/remotes.mjs';
-import { DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
+import { readHistory, updateHistory } from './repos/history.mjs';
+import { activityOf, addActivity, DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
 import { syncRepos } from './repos/sync.mjs';
 import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
@@ -98,6 +100,8 @@ export function parseArgs(argv) {
 
 async function commandBuild(options, { withStars = false } = {}) {
   const started = Date.now();
+  const history = readHistory();
+  addOwnAccounts(history.accounts);
   const { root, rows, days, activity } = await scanRepos({ root: options.root, depth: options.depth, jobs: options.jobs });
   if (!rows.length) throw new Error(`no git repos found under ${root}`);
 
@@ -116,6 +120,14 @@ async function commandBuild(options, { withStars = false } = {}) {
   }
   applyStars(rows, stars);
   const remoteRows = remoteOnlyRows(rows, readRemotes(), { defaultUser: GITHUB_USER, owners: readOwners() });
+  // What is not cloned here counts too, from the GitHub history.
+  const away = remoteRows.map((row) => {
+    const entry = history.repos[row.key];
+    const found = activityOf(entry?.commits ?? []);
+    Object.assign(row, { days: found.days, commits: entry ? entry.total : null });
+    return found;
+  });
+  addActivity(activity, away);
 
   writeSite(rows, days, {
     root: toDisplayPath(root),
@@ -178,8 +190,14 @@ async function commandCosts(options) {
   return 0;
 }
 
+const updateGitHubHistory = () => updateHistory(readRemotes(), { extra: Object.keys(readOwners()) });
+async function updateGitHub() {
+  updateRemotes();
+  await updateGitHubHistory();
+}
+
 /** costs --write, then build. Build runs even if costs fails, so Repos stays fresh. */
-export async function commandRefresh(options, steps = { costs: commandCosts, remotes: updateRemotes, build: commandBuild }) {
+export async function commandRefresh(options, steps = { costs: commandCosts, remotes: updateGitHub, build: commandBuild }) {
   let failed = false;
   try {
     if ((await steps.costs({ ...options, write: true })) !== 0) failed = true;
@@ -187,7 +205,7 @@ export async function commandRefresh(options, steps = { costs: commandCosts, rem
     console.error(`refresh: costs failed: ${error.message}`);
     failed = true;
   }
-  // Once a day; updateRemotes keeps the last list and never throws.
+  // The list once a day, then the history of what was pushed; neither throws.
   await steps.remotes?.();
   if ((await steps.build(options)) !== 0) failed = true;
   return failed ? 1 : 0;
@@ -230,7 +248,7 @@ async function main() {
       case 'help': console.log(USAGE); return 0;
       case 'sync': return await commandSync(options);
       case 'stars': return await commandBuild(options, { withStars: true });
-      case 'remotes': updateRemotes({ force: true }); return await commandBuild(options);
+      case 'remotes': updateRemotes({ force: true }); await updateGitHubHistory(); return await commandBuild(options);
       case 'costs': return commandCosts(options);
       case 'refresh': return await commandRefresh(options);
       default: return await commandBuild(options);

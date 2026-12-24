@@ -146,7 +146,9 @@ one file.
   and forks stay hidden until **Forks** is pressed. An archived repository that is
   not cloned is never listed. The list
   comes from `gh`, renewed by `refresh` once a day, and lives in `local/` (not in git).
-  Accounts that are not your organisations go in `working/owners.txt`
+  The calendar and **Commits** count your commits everywhere, public and private, of every
+  account of yours: clones with git, the rest from GitHub (default branch only, asked
+  again after a push). Accounts that are not your organisations go in `working/owners.txt`
   (`Account` or `Account => User`). `repos.json` keeps only what is on disk. It has a
   collapsible calendar of your commits (day/week/month) above one filterable,
   sortable repo table: a **Status** column with pending-work tags, VS Code links,

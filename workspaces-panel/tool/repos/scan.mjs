@@ -143,6 +143,14 @@ async function commitActivity(repo) {
   const out = await git(repo, [
     'log', '--format=%ae%x09%an%x09%ad%x09%(trailers:key=Co-authored-by,valueonly,separator=%x1f)', '--date=short',
   ], { timeout: 120_000 });
+  return activityOf((out ?? '').split('\n').filter(Boolean).map((line) => {
+    const [email, name, date, trailers] = line.split('\t');
+    return [date, email, name, trailers];
+  }));
+}
+
+/** `[date, email, name, co-authors]` commits -> the counts above, from git or from GitHub. */
+export function activityOf(commits) {
   const days = {};
   const accounts = {};
   const ai = {};
@@ -151,9 +159,7 @@ async function commitActivity(repo) {
     const group = (grouped[key] = grouped[key] ?? {});
     group[date] = (group[date] ?? 0) + 1;
   };
-  for (const line of (out ?? '').split('\n')) {
-    if (!line) continue;
-    const [email, name, date, trailers] = line.split('\t');
+  for (const [date, email, name, trailers] of commits) {
     if (!date) continue;
     const hit = classifyCommit({ name, email, trailers });
     if (hit.owner) days[date] = (days[date] ?? 0) + 1;
@@ -249,6 +255,28 @@ function adoptForkProjects(rows) {
     const match = projects.get(`${normalizeName(row.owner)}|${normalizeName(webAccount(row.webUrl))}`);
     if (match) row.project = match;
   }
+}
+
+/** Add the commits of repositories that are not cloned here to the year summary. */
+export function addActivity(activity, extra) {
+  const add = (into, from) => {
+    for (const [date, n] of Object.entries(from ?? {})) into[date] = (into[date] ?? 0) + n;
+  };
+  const accountAi = sumByRepo(extra, 'accountAi');
+  const accounts = sumByRepo(extra, 'accounts');
+  const ai = sumByRepo(extra, 'ai');
+  for (const account of activity.accounts) {
+    add(account.days, accounts[account.name]);
+    for (const { name } of AI_PROVIDERS) {
+      const days = accountAi[`${account.name}\u001f${name}`];
+      if (!days) continue;
+      let entry = account.ai.find((p) => p.provider === name);
+      if (!entry) account.ai.push(entry = { provider: name, days: {} });
+      add(entry.days, days);
+    }
+  }
+  for (const entry of activity.ai) add(entry.days, ai[entry.provider]);
+  return activity;
 }
 
 /** Sum `entry[field][name][date]` over every repo -> `{ name: { date: n } }`. */

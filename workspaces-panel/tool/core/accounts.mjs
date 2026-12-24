@@ -36,6 +36,15 @@ export const ACCOUNTS = buildAccounts(
   readLocalJson('accounts.json', []),
 );
 
+/** The owner's GitHub accounts and the addresses that signed for them (from history.json). */
+export function addOwnAccounts(found, accounts = ACCOUNTS) {
+  for (const [name, emails] of Object.entries(found ?? {})) {
+    const known = accounts.find((a) => a.name.toLowerCase() === name.toLowerCase());
+    if (known) known.emails = [...new Set([...known.emails, ...emails])];
+    else accounts.push({ name, emails, mine: true });
+  }
+}
+
 /**
  * AI providers, grouped by provider (not by model): a commit by any Claude
  * model counts once as `Claude`. Automation that is not AI (dependabot, a CI
@@ -60,7 +69,9 @@ const lower = (value) => String(value ?? '').toLowerCase();
 export function classifyCommit({ name = '', email = '', trailers = '' } = {}, accounts = ACCOUNTS) {
   const address = lower(email);
   const author = String(name ?? '');
-  const owner = accounts[0].emails.some((a) => lower(a) === address);
+  const signs = (a) => a.emails.some((e) => lower(e) === address);
+  // The first account is this machine's; `mine` marks the owner's other accounts.
+  const owner = accounts.some((a, i) => (i === 0 || a.mine) && signs(a));
   const account = (accounts.find((a) => a.emails.some((e) => lower(e) === address)) ?? null)?.name ?? null;
   const coAuthors = String(trailers ?? '').split('\u001f').filter(Boolean);
   const ai = AI_PROVIDERS
