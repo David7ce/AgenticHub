@@ -2,12 +2,31 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 
-The place the current coding harness (today Claude Code) starts from: an offline
-dashboard of repositories, AI usage and roadmap, two skills that hand bounded tasks to
-DeepSeek, and a few session commands. It does not plan, route or orchestrate
+A dashboard for every Git repository you work on, and the place the current coding
+harness (today Claude Code) starts from. It does not plan, route or orchestrate
 ([direction](agent-hub/docs/direction.md)).
 
-- [`workspaces-dashboard/`](workspaces-dashboard/README.md): the dashboard.
+## Workspaces Dashboard
+
+[`workspaces-dashboard/`](workspaces-dashboard/README.md) scans every Git repository under
+your workspace root and generates pages that open from disk, with no server or port.
+
+Views: **Home**, **Repositories** (commit calendar and pending work per repo),
+**AI Usage** (quota windows and tokens by subscription, project and model),
+and **Roadmap** (rendered read-only from the private `ROADMAP.md`). Pages are Spanish by default with an English toggle.
+
+- `node workspaces-dashboard/tool/cli.mjs build` scans the repos and rewrites `dist/`.
+  Offline, and read-only with respect to your repos.
+- `node workspaces-dashboard/tool/cli.mjs status` lists what still needs commit, push or
+  pull, fetching only the clones pushed since their last fetch.
+- `node workspaces-dashboard/tool/cli.mjs refresh` is the one to run day to day: it
+  updates the local token ledger (`costs --write`), then runs `build`.
+
+An optional [hourly schedule](workspaces-dashboard/tool/schedule/README.md) runs `refresh` on
+Windows and Linux.
+
+## What else is in here
+
 - [`.claude/skills/`](.claude/skills/): delegation, [without a shell](.claude/skills/deepseek/SKILL.md)
   or [inside a microVM](.claude/skills/deepseek-sbx/SKILL.md),
   and [social media cards](.claude/skills/visual-cards/SKILL.md).
@@ -39,23 +58,6 @@ node agent-hub/hubctl/hubctl.mjs brief
 ```
 
 To use a skill in every project, copy its folder to `~/.claude/skills/`.
-
-## Workspaces Dashboard
-
-[`workspaces-dashboard/`](workspaces-dashboard/README.md) scans every Git repository under
-your workspace root and generates pages that open from disk, with no server or port.
-
-Views: **Home**, **Repositories** (commit calendar and pending work per repo),
-**AI Usage** (quota windows and tokens by subscription, project and model),
-and **Roadmap** (rendered read-only from the private `ROADMAP.md`). Pages are Spanish by default with an English toggle.
-
-- `node workspaces-dashboard/tool/cli.mjs build` scans the repos and rewrites `dist/`.
-  Offline, and read-only with respect to your repos.
-- `node workspaces-dashboard/tool/cli.mjs refresh` is the one to run day to day: it
-  updates the local token ledger (`costs --write`), then runs `build`.
-
-An optional [hourly schedule](workspaces-dashboard/tool/schedule/README.md) runs `refresh` on
-Windows and Linux.
 
 ## Security and privacy
 
