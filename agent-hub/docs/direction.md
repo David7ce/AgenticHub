@@ -46,6 +46,7 @@ grant, log it) from the tag in the [removal record](removal-plan.md).
 | Write a test for non-executable git hooks | Worked first time; one check added in review |
 | Inside `sbx`: add a shebang check to that test and run the suite | About 3 minutes; the patch was applied after review |
 | Read-only review: stale mentions of removed features in the docs | 39 findings; all but one needed a fix |
+| 2026-12-24, inside `sbx`: review the new `task.sh` | About 6 minutes; 4 of 4 findings held, one a hook from the VM running on the host; fixing them took a test each and a few lines |
 
 ## Permission test
 

@@ -22,9 +22,19 @@ if [ -n "$(ls -A "$box")" ]; then
 fi
 # From here on the folder holds only what this run puts there.
 out=$(mktemp -d)
-trap 'find "$box" -mindepth 1 -delete' EXIT
+trap 'chmod -R u+w "$box"; find "$box" -mindepth 1 -delete' EXIT
 
-git -C "$repo" archive HEAD | tar -x -C "$box"
+# The host's git on the exchange folder. Hooks stay off: with a relative
+# core.hooksPath, git would run the ones the VM wrote there.
+g() {
+  GIT_INDEX_FILE="$out/index" git -c core.hooksPath=/dev/null -c core.fsmonitor=false \
+    --git-dir="$gitdir" --work-tree="$box" "$@"
+}
+
+# Not `git archive`: its export-ignore and export-subst rules would show up
+# in the patch as changes nobody made.
+g read-tree HEAD
+g checkout-index -a --prefix="$box/"
 sbx exec "$vm" sh -c 'cd "$1" && git init -q && git add -A &&
   git -c user.name=sbx -c user.email=sbx@invalid commit -qm base' _ "$box"
 
@@ -34,8 +44,6 @@ sbx exec -e OPENCODE_CONFIG_CONTENT="$(cat "$skill/permissions.json")" "$vm" \
     -m opencode-go/deepseek-v4.1-flash "$2" </dev/null' _ "$box" "$task" || status=$?
 [ "$status" -eq 0 ] || echo "task.sh: the run failed ($status); the patch may be partial." >&2
 
-# The host's git reads the folder; nothing inside it is run.
-g() { GIT_INDEX_FILE="$out/index" git --git-dir="$gitdir" --work-tree="$box" "$@"; }
 g read-tree HEAD
 g add -A
 g diff --cached --binary --no-renames HEAD > "$out/task.patch"
@@ -54,5 +62,5 @@ if [ -n "$protected" ]; then
   printf '\nDO NOT APPLY unless the task asked for these files:\n%s\n' "$protected" >&2
   exit 3
 fi
-printf '\nRead all of it, then: git apply "%s"\n' "$out/task.patch"
+printf '\nRead all of it, then: git -C "%s" apply "%s"\n' "$repo" "$out/task.patch"
 exit "$status"

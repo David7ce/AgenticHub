@@ -34,9 +34,10 @@ sh "$SKILL_DIR/task.sh" "Goal: ... Files: ... Done when: ... Report back: ..."
 
 [`task.sh`](task.sh) sends a copy of the committed files (not uncommitted or ignored
 ones), runs DeepSeek in the VM, writes the changes to a patch and empties the folder.
-It does not apply the patch. It never runs anything from the folder on the host.
+It does not apply the patch. It never runs anything from the folder on the host: keep
+to the script, because plain `git` commands on that folder can run hooks the VM wrote.
 
-1. Read the whole patch, then apply it with `git apply` and run the tests. Ignored
+1. Read the whole patch, then apply it with the command the script prints and run the tests. Ignored
    files are not in the patch.
 2. Exit status 3 means the patch touches `.githooks/`, `.vscode/`, `.mcp.json`,
    `.claude/`, `.opencode/` or `opencode.json`, which run code or widen permissions on

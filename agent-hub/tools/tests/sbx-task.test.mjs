@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -23,7 +23,7 @@ function fixture(t) {
     chmodSync(join(bin, name), 0o755);
   };
   stub('sbx', 'shift; if [ "$1" = -e ]; then export "$2"; shift 2; fi; shift; exec "$@"');
-  stub('opencode', 'mkdir -p "$(dirname "$FAKE_FILE")"; echo changed > "$FAKE_FILE"');
+  stub('opencode', 'mkdir -p "$(dirname "$FAKE_FILE")"; echo changed > "$FAKE_FILE"; eval "${FAKE_EXTRA:-}"');
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
   Object.assign(env, { PATH: `${bin}${delimiter}${env.PATH}`, SBX_BOX: box, TMPDIR: base });
   const git = (...args) => {
@@ -34,7 +34,8 @@ function fixture(t) {
   writeFileSync(join(repo, 'a.txt'), 'a\n');
   git('add', '-A');
   git('commit', '-qm', 'base');
-  const run = (file) => spawnSync('sh', [script, 'do it'], { cwd: repo, env: { ...env, FAKE_FILE: file }, encoding: 'utf8' });
+  const run = (file, extra = '') => spawnSync('sh', [script, 'do it'],
+    { cwd: repo, env: { ...env, FAKE_FILE: file, FAKE_EXTRA: extra }, encoding: 'utf8' });
   return { repo, box, run, git };
 }
 
@@ -64,4 +65,35 @@ test('a folder that is not empty is left alone', { skip }, (t) => {
   writeFileSync(join(box, 'keep.txt'), 'mine\n');
   assert.equal(run('a.txt').status, 1);
   assert.deepEqual(readdirSync(box), ['keep.txt']);
+});
+
+test('a hook written inside the VM never runs on the host', { skip }, (t) => {
+  const { repo, run, git } = fixture(t);
+  git('config', 'core.hooksPath', '.githooks');
+  const marker = join(repo, '..', 'hook-ran');
+  const result = run('.githooks/post-index-change',
+    `printf '#!/bin/sh\\ntouch "${marker}"\\n' > .githooks/post-index-change; chmod +x .githooks/post-index-change`);
+  assert.equal(result.status, 3, result.stderr);
+  assert.equal(existsSync(marker), false);
+});
+
+test('export attributes do not put changes in the patch that nobody made', { skip }, (t) => {
+  const { repo, run, git } = fixture(t);
+  writeFileSync(join(repo, '.gitattributes'), 'hidden.txt export-ignore\nversion.txt export-subst\n');
+  writeFileSync(join(repo, 'hidden.txt'), 'hidden\n');
+  writeFileSync(join(repo, 'version.txt'), '$Format:%H$\n');
+  git('add', '-A');
+  git('commit', '-qm', 'attributes');
+  const result = run('a.txt');
+  assert.equal(result.status, 0, result.stderr);
+  const patch = readFileSync(/^Patch: (.+)$/m.exec(result.stdout)[1], 'utf8');
+  assert.deepEqual([...patch.matchAll(/^diff --git a\/(\S+)/gm)].map((m) => m[1]), ['a.txt']);
+});
+
+test('the folder is emptied even if the VM leaves it read-only, and apply works from anywhere', { skip }, (t) => {
+  const { repo, box, run } = fixture(t);
+  const result = run('a.txt', 'mkdir locked && touch locked/x && chmod 555 locked');
+  assert.deepEqual(readdirSync(box), [], result.stderr);
+  assert.ok(result.stdout.includes('git -C "'), result.stdout);
+  assert.ok(result.stdout.includes('" apply "'), result.stdout);
 });
