@@ -24,6 +24,11 @@ test('the private mapping wins, makes a fork count as own and names the folder a
   assert.deepEqual([notes.project, notes.displayName, notes.name], ['Hub', 'Notes Private', 'working']);
 });
 
+test('a clone knows it is a fork, from the GitHub list or its Git-Forks folder', () => {
+  const rows = run([row('me/a'), row('them/b', { project: 'Git Fork' }), row('me/c')], {}, [{ owner: 'Me', name: 'a', fork: true }]);
+  assert.deepEqual(rows.map((r) => Boolean(r.fork)), [true, true, false]);
+});
+
 test('a clone takes its stars from the GitHub list', () => {
   const [r] = run([row('my-org/vault')], {}, [{ owner: 'my-org', name: 'vault', stars: 575 }]);
   assert.equal(r.stars, 575);

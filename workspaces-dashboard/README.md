@@ -148,7 +148,7 @@ one file.
 
 - `dist/index.html` (Repos) lists every repository of your GitHub accounts, not only the
   clones. Those without a clone here say **remote only**; the **On this PC** pill hides them,
-  and forks stay hidden until **Forks** is pressed. An archived repository that is
+  and forks that are not cloned stay hidden; **Forks** lists only the forks. An archived repository that is
   not cloned is never listed. The list
   comes from `gh`, renewed by `refresh` once a day, and lives in `local/` (not in git).
   The calendar and **Commits** count your commits everywhere, public and private, of every

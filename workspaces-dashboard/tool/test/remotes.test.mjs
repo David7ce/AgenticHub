@@ -53,7 +53,7 @@ test('an archived repository that is only on GitHub is marked as never listed', 
   assert.deepEqual(rows.map((r) => [r.name, r.hidden]), [['live', false], ['old', true]]);
 });
 
-test('pills: on this PC hides remote-only rows; forks are hidden until asked', () => {
+test('pills: on this PC hides remote-only rows; forks not cloned are hidden, and Forks lists only forks', () => {
   const c = { shellLang: () => 'es' };
   vm.runInNewContext(readFileSync(new URL('../pages/repos/common.js', import.meta.url), 'utf8'), c);
   const here = { fork: true };
@@ -62,6 +62,7 @@ test('pills: on this PC hides remote-only rows; forks are hidden until asked', (
   const old = { remoteOnly: true, hidden: true };
   const shown = (options) => [here, away, fork, old].filter((r) => c.showsRepo(r, options));
   assert.deepEqual(shown({ localOnly: false, showForks: false }), [here, away]);
+  assert.deepEqual(shown({ localOnly: true, showForks: false }), [here]);
+  assert.deepEqual(shown({ localOnly: false, showForks: true }), [here, fork]);
   assert.deepEqual(shown({ localOnly: true, showForks: true }), [here]);
-  assert.deepEqual(shown({ localOnly: false, showForks: true }), [here, away, fork]);
 });

@@ -12,9 +12,9 @@ function plural(n, one, many) { return t(n === 1 ? one : many, { n }); }
 
 /** The two pills over the table. A clone on disk is always listed, fork or not. */
 function showsRepo(r, { localOnly, showForks }) {
-  if (!r.remoteOnly) return true;
-  if (r.hidden) return false;
-  return !localOnly && (showForks || !r.fork);
+  // Pressing Forks lists forks and nothing else; otherwise only the cloned ones show.
+  if (showForks ? !r.fork : r.remoteOnly && r.fork) return false;
+  return !r.remoteOnly || (!r.hidden && !localOnly);
 }
 
 function esc(value) {

@@ -25,14 +25,15 @@ export function parseProjects(text) {
 
 export const readProjects = (path = PROJECTS_PATH) => (existsSync(path) ? parseProjects(readFileSync(path, 'utf8')) : {});
 
-/** Sets `project` (and `stars`) on local and remote-only rows alike, in place. */
+/** Sets `project` (and `stars`, `fork`) on local and remote-only rows alike, in place. */
 export function applyProjects(rows, { accounts, mapping = {}, remotes = [] }) {
   const personal = new Map(accounts.map((name) => [name.toLowerCase(), name]));
-  const stars = new Map(remotes.map((r) => [`${r.owner}/${r.name}`.toLowerCase(), r.stars]));
+  const listed = new Map(remotes.map((r) => [`${r.owner}/${r.name}`.toLowerCase(), r]));
   for (const row of rows) {
     const full = repoKeyFromWebUrl(row.webUrl);
     const key = full?.toLowerCase();
-    if (key && row.stars == null) row.stars = stars.get(key) ?? null;
+    if (key && row.stars == null) row.stars = listed.get(key)?.stars ?? null;
+    if (listed.get(key)?.fork || row.project === 'Git Fork') row.fork = true;
     const mapped = key && mapping[key];
     if (mapped) {
       // Listed by name, so it is the owner's own work even when it began as a fork.

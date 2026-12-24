@@ -166,7 +166,9 @@ function initRepos(icons, selectedRange, filter) {
     visible.sort(compareBy('displayName', 1));
     if (state.key) visible.sort(compareBy(state.key === 'name' ? 'displayName' : state.key, state.dir));
     $('commitsLabel').textContent = t(range ? 'commitsPeriodLabel' : 'commits');
-    $('count').textContent = t('showing', { shown: visible.length, total: rows.filter((r) => !r.hidden).length });
+    const forksHidden = shown.showForks || shown.localOnly ? 0 : rows.filter((r) => r.remoteOnly && r.fork && !r.hidden).length;
+    $('count').textContent = t('showing', { shown: visible.length, total: rows.filter((r) => !r.hidden).length })
+      + (forksHidden ? ' ' + t('forksHidden', { n: forksHidden }) : '');
     paintSync();
     body.innerHTML = visible.length
       ? visible.map((r) => '<tr>' + cells(r) + '</tr>').join('')
