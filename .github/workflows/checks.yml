@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push replaces the run still waiting, so macOS does not queue one per commit.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     strategy:
