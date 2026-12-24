@@ -94,7 +94,7 @@ const I18N = {
     showForksTitle: 'Muestra también los forks que no están clonados aquí',
     remoteOnly: 'solo remoto',
     remoteOnlyTitle: 'Está en GitHub, sin clonar en esta máquina',
-    working: 'Working',
+    working: 'Pendientes',
     workingLabelTitle: 'Muestra solo los repos con trabajo pendiente: cambios sin commitear, commits sin push, por detrás del upstream, stashes o ramas sin publicar',
     gitClones: 'Git clones',
     clonesOnlyTitle: 'Muestra solo los clones de referencia en Git-clones: código de otros guardado en local, sin commits propios. Si no, quedan ocultos.',

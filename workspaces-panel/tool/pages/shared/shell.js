@@ -4,18 +4,18 @@
 
 const SHELL_COPY = {
   es: {
-    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', skip: 'Saltar al contenido',
+    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', skip: 'Saltar al contenido',
     tabRoadmapTitle: 'Abre la vista del roadmap generada desde ROADMAP.md',
     toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
-    pageHome: 'Workspaces Panel · Inicio', pageRepos: 'Workspaces Panel · Repositorios', pageIa: 'Workspaces Panel · Uso de IA',
-    pageRoadmap: 'Workspaces Panel · Roadmap',
+    pageHome: 'Workspaces Dashboard · Inicio', pageRepos: 'Workspaces Dashboard · Repositorios', pageIa: 'Workspaces Dashboard · Uso de IA',
+    pageRoadmap: 'Workspaces Dashboard · Roadmap',
   },
   en: {
-    title: 'Workspaces Panel', homeLabel: 'Workspaces Panel, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', skip: 'Skip to content',
+    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', skip: 'Skip to content',
     tabRoadmapTitle: 'Opens the roadmap view generated from ROADMAP.md',
     toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
-    pageHome: 'Workspaces Panel · Home', pageRepos: 'Workspaces Panel · Repositories', pageIa: 'Workspaces Panel · AI Usage',
-    pageRoadmap: 'Workspaces Panel · Roadmap',
+    pageHome: 'Workspaces Dashboard · Home', pageRepos: 'Workspaces Dashboard · Repositories', pageIa: 'Workspaces Dashboard · AI Usage',
+    pageRoadmap: 'Workspaces Dashboard · Roadmap',
   },
 };
 

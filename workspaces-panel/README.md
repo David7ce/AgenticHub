@@ -123,7 +123,7 @@ shown apart because they barely cost allowance.
 
 ## Output
 
-The pages are one panel, **Workspaces Panel**, with the same header: the brand (icon + name) links
+The pages are one panel, **Workspaces Dashboard**, with the same header: the brand (icon + name) links
 to Inicio (`workspaces-panel/index.html`); the tabs are **Repositories** (`dist/index.html`), **AI Usage**
 (`ai-usage.html`), **Roadmap** (`roadmap.html`, generated read-only from
 `working/ROADMAP.md`), ES/EN (Spanish by default) and light/dark. The notes are
@@ -283,4 +283,4 @@ All repository names and project labels use readable capitalized words, preservi
 acronyms and brands such as ArkSys OS, ArkSys Pkgbuilds and MediaHub Org.
 Repository metadata keeps the original `name` for CLI compatibility and adds
 `displayName` for the UI. Search accepts both forms; sync accepts either name.
-The canonical visible brand and directory are Workspaces Panel and `workspaces-panel/`.
+The visible brand is Workspaces Dashboard; the directory stays `workspaces-panel/`.
