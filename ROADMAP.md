@@ -19,11 +19,13 @@ not happen is stopped by the harness, the operating system or a container.
   container, with no shell. Running tests, installing packages or touching code from
   others: inside `sbx`.
 - **The main harness is the larger exposure.** It works on the whole machine. Turn on
-  Claude Code's `/sandbox` (on Fedora it needs `bubblewrap` and `socat`), do not skip
-  permission prompts, and deny reading SSH keys and secret files.
+  Claude Code's `/sandbox` (on Fedora it needs `bubblewrap` and `socat`) and do not
+  skip permission prompts. This repo's settings deny reading SSH keys and `.env*` files;
+  other projects need the same rules.
 - **Keep a way back.** Work committed and pushed, and a backup of what is not in git.
 - **Check the delegation pays off.** Note the time, how much had to be corrected and
-  what the main harness spent asking and reviewing.
+  what the main harness spent asking and reviewing, in the
+  [trial runs](agent-hub/docs/direction.md#trial-runs).
 
 ## Next
 
