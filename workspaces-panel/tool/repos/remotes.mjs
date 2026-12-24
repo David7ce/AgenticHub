@@ -75,7 +75,8 @@ export function updateRemotes({ path = REMOTES_PATH, now = new Date(), force = f
 export function remoteOnlyRows(rows, remotes, { defaultUser, owners = {} }) {
   const here = new Set(rows.map((row) => repoKeyFromWebUrl(row.webUrl)?.toLowerCase()).filter(Boolean));
   const stamp = (iso) => String(iso ?? '').replace('T', ' ').slice(0, 16);
-  return remotes.filter((r) => !here.has(`${r.owner}/${r.name}`.toLowerCase())).map((r) => {
+  // Archived and not cloned: kept on GitHub for the record, not something to work on.
+  return remotes.filter((r) => !r.archived && !here.has(`${r.owner}/${r.name}`.toLowerCase())).map((r) => {
     const user = owners[r.owner] || (r.owner in owners ? r.owner : defaultUser);
     // The same project names the folders give: an organisation is its own project.
     const project = r.owner.toLowerCase() === user.toLowerCase()
@@ -84,7 +85,7 @@ export function remoteOnlyRows(rows, remotes, { defaultUser, owners = {} }) {
       owner: user, project, name: r.name, displayName: displayLabel(r.name), local: '', remote: r.url, webUrl: r.url, remoteHost: 'GitHub',
       branch: '', created: stamp(r.createdAt), lastCommit: stamp(r.pushedAt), commits: null,
       dirty: 0, ahead: 0, behind: 0, hasUpstream: false, stashes: 0, otherBranches: [], working: false,
-      stars: r.stars ?? null, remoteOnly: true, fork: r.fork, archived: r.archived,
+      stars: r.stars ?? null, remoteOnly: true, fork: r.fork,
     };
   });
 }

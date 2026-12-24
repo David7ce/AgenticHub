@@ -143,7 +143,8 @@ one file.
 
 - `dist/index.html` (Repos) lists every repository of your GitHub accounts, not only the
   clones. Those without a clone here say **remote only**; the **On this PC** pill hides them,
-  and forks and archived ones stay hidden until **Forks and archived** is pressed. The list
+  and forks stay hidden until **Forks** is pressed. An archived repository that is
+  not cloned is never listed. The list
   comes from `gh`, renewed by `refresh` once a day, and lives in `local/` (not in git).
   Accounts that are not your organisations go in `working/owners.txt`
   (`Account` or `Account => User`). `repos.json` keeps only what is on disk. It has a

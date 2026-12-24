@@ -39,7 +39,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null, remo
   const catalog = buildCatalog([...rows.map(repoIdentity), ...usageRows]);
   // Only the table lists what is not cloned here: repos.json, Inicio and the usage stay local.
   const listed = [...rows, ...remoteRows];
-  const offered = buildCatalog([...rows, ...remoteRows.filter((r) => !r.fork && !r.archived)].map(repoIdentity)
+  const offered = buildCatalog([...rows, ...remoteRows.filter((r) => !r.fork)].map(repoIdentity)
     .concat(usageRows));
   const html = renderPage(listed, days, meta, activity, offered);
   const costsHtml = renderCostsPage(data, new Date(), { catalog, rows: usageRows });

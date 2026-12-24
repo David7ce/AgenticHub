@@ -47,15 +47,19 @@ test('the cache is renewed only when old, and survives a failed listing', () => 
   assert.equal(readRemotes(path).length, 2);
 });
 
-test('pills: on this PC hides remote-only rows; forks and archived are hidden until asked', () => {
+test('an archived repository that is only on GitHub is not listed', () => {
+  const rows = remoteOnlyRows([], [repo('Me', 'live'), repo('Me', 'old', { archived: true })], { defaultUser: 'Me' });
+  assert.deepEqual(rows.map((r) => r.name), ['live']);
+});
+
+test('pills: on this PC hides remote-only rows; forks are hidden until asked', () => {
   const c = { shellLang: () => 'es' };
   vm.runInNewContext(readFileSync(new URL('../pages/repos/common.js', import.meta.url), 'utf8'), c);
   const here = { fork: true };
   const away = { remoteOnly: true };
   const fork = { remoteOnly: true, fork: true };
-  const old = { remoteOnly: true, archived: true };
-  const shown = (options) => [here, away, fork, old].filter((r) => c.showsRepo(r, options));
-  assert.deepEqual(shown({ localOnly: false, allRemotes: false }), [here, away]);
-  assert.deepEqual(shown({ localOnly: true, allRemotes: true }), [here]);
-  assert.deepEqual(shown({ localOnly: false, allRemotes: true }), [here, away, fork, old]);
+  const shown = (options) => [here, away, fork].filter((r) => c.showsRepo(r, options));
+  assert.deepEqual(shown({ localOnly: false, showForks: false }), [here, away]);
+  assert.deepEqual(shown({ localOnly: true, showForks: true }), [here]);
+  assert.deepEqual(shown({ localOnly: false, showForks: true }), [here, away, fork]);
 });

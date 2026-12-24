@@ -54,9 +54,9 @@ function initRepos(icons, selectedRange, filter) {
   let alert = Object.hasOwn(ALERTS, asked ?? '') ? asked : null;
   const alertEl = $('alert');
   alertEl.addEventListener('click', () => { alert = null; render(); q.focus(); });
-  const shown = { localOnly: false, allRemotes: false };
+  const shown = { localOnly: false, showForks: false };
   const remoteTotal = rows.filter((r) => r.remoteOnly).length;
-  for (const [id, key] of [['localOnly', 'localOnly'], ['allRemotes', 'allRemotes']]) {
+  for (const [id, key] of [['localOnly', 'localOnly'], ['showForks', 'showForks']]) {
     const button = $(id);
     button.hidden = !remoteTotal;
     button.addEventListener('click', () => {
@@ -76,8 +76,7 @@ function initRepos(icons, selectedRange, filter) {
   /** Pending work as short tags; the tooltip spells it out. */
   function status(r) {
     if (r.remoteOnly) {
-      const kind = [r.fork && 'fork', r.archived && t('archived')].filter(Boolean).join(', ');
-      return '<span class="disabled">' + esc(kind || '—') + '</span>';
+      return '<span class="disabled">' + (r.fork ? 'fork' : '—') + '</span>';
     }
     const branches = r.otherBranches || [];
     const parts = [

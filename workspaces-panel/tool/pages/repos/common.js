@@ -11,9 +11,9 @@ function t(key, vars) {
 function plural(n, one, many) { return t(n === 1 ? one : many, { n }); }
 
 /** The two pills over the table. A clone on disk is always listed, fork or not. */
-function showsRepo(r, { localOnly, allRemotes }) {
+function showsRepo(r, { localOnly, showForks }) {
   if (!r.remoteOnly) return true;
-  return !localOnly && (allRemotes || !(r.fork || r.archived));
+  return !localOnly && (showForks || !r.fork);
 }
 
 function esc(value) {
