@@ -20,7 +20,7 @@ Each addition waits for a real task that needs it.
 
 | Need | How | State |
 |---|---|---|
-| Repositories, roadmap, handoff, journal | [Workspaces Panel](../../workspaces-panel/README.md) and the private notes | Kept: the centre |
+| Repositories, roadmap, handoff, journal | [Workspaces Dashboard](../../workspaces-dashboard/README.md) and the private notes | Kept: the centre |
 | Delegate to DeepSeek | [`deepseek` skill](../../.claude/skills/deepseek/SKILL.md) | In use |
 | Limit the delegated agent | [OpenCode permissions](../../.claude/skills/deepseek/permissions.json) | In use |
 | Spend | OpenCode Go plan (flat rate) | Already in place |

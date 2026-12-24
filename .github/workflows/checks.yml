@@ -31,4 +31,4 @@ jobs:
         run: node tools/check.mjs
 
       - name: Projects - inventory and panel tests
-        run: node --test workspaces-panel/tool/test/*.test.mjs
+        run: node --test workspaces-dashboard/tool/test/*.test.mjs

@@ -5,9 +5,9 @@
   "tasks": [
     {
       "label": "Panel: refresh",
-      "detail": "Rebuild every Workspaces Panel page (Repos, IA, Roadmap)",
+      "detail": "Rebuild every Workspaces Dashboard page (Repos, IA, Roadmap)",
       "type": "shell",
-      "command": "node workspaces-panel/tool/cli.mjs refresh",
+      "command": "node workspaces-dashboard/tool/cli.mjs refresh",
       "problemMatcher": [],
       "presentation": { "panel": "shared", "reveal": "silent" }
     }

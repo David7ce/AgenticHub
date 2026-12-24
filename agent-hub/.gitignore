@@ -1,6 +1,6 @@
 # Everything tracked here is generic: a fork gets a working, impersonal repo.
 # Personal notes and run logs live in the
-# sibling workspaces-panel/ directory (working/, logs/), never here.
+# sibling workspaces-dashboard/ directory (working/, logs/), never here.
 
 # Local run output
 /results/

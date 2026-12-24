@@ -9,11 +9,11 @@ AgenticHub is the **control room** for this machine's agent workspace. This fold
 is one **public** repository (`David7ce/AgenticHub`) with two parts, plus the
 launcher files agents and editors read from here (`AGENTS.md`, `CLAUDE.md`,
 `.claude/`, `.vscode/`). The only private part,
-`workspaces-panel/working/`, is a separate nested repository that the public one ignores.
+`workspaces-dashboard/working/`, is a separate nested repository that the public one ignores.
 
 - [`agent-hub/`](agent-hub/) — session commands (`hubctl brief`, `wrap`, `handoff`, `search`, `device`)
   and the `sbx` setup.
-- [`workspaces-panel/`](workspaces-panel/) — the inventory of repositories under the workspace root
+- [`workspaces-dashboard/`](workspaces-dashboard/) — the inventory of repositories under the workspace root
   (generated pages: commit calendar + repo table, AI usage and a glance) and the
   owner's working notes, which stay Markdown.
 
@@ -36,11 +36,11 @@ follow the style of the file you edit (owner, 2026-12-23).
 0. Run `node agent-hub/hubctl/hubctl.mjs brief` first: uncommitted work and the roadmap's open
    projects in ≤40 lines.
 1. Working on one project? `brief --project NAME` prints only its notes; do not read the three
-   files whole. They are the source: [`ROADMAP.md`](workspaces-panel/working/ROADMAP.md) and its siblings.
+   files whole. They are the source: [`ROADMAP.md`](workspaces-dashboard/working/ROADMAP.md) and its siblings.
 2. Touching `agent-hub/`: read [`agent-hub/AGENTS.md`](agent-hub/AGENTS.md). Touching
-   `workspaces-panel/`: read [`workspaces-panel/README.md`](workspaces-panel/README.md).
+   `workspaces-dashboard/`: read [`workspaces-dashboard/README.md`](workspaces-dashboard/README.md).
 3. Touching a project repo: read **its** `AGENTS.md` first. Open work goes to
-   [`workspaces-panel/working/ROADMAP.md`](workspaces-panel/working/ROADMAP.md) (AgenticHub itself: the public `ROADMAP.md`),
+   [`workspaces-dashboard/working/ROADMAP.md`](workspaces-dashboard/working/ROADMAP.md) (AgenticHub itself: the public `ROADMAP.md`),
    with its priority— and one line to `JOURNAL.md`; a repo's `docs/agent/` files
    were retired and live in its git history.
 4. Do not recreate `categories/` here. The shared engineering standard is
@@ -50,20 +50,20 @@ follow the style of the file you edit (owner, 2026-12-23).
 AgenticHub's own open work is in the public [`ROADMAP.md`](ROADMAP.md) (owner, 2026-12-22):
 keep it generic. The private files below hold everything personal and the other projects.
 
-## `workspaces-panel/working/` — personal, private
+## `workspaces-dashboard/working/` — personal, private
 
 Everything that is the owner's and not the hub itself lives in
-[`workspaces-panel/working/`](workspaces-panel/working/): `ROADMAP.md`, the notes (`HANDOFF.md`,
+[`workspaces-dashboard/working/`](workspaces-dashboard/working/): `ROADMAP.md`, the notes (`HANDOFF.md`,
 `JOURNAL.md`) and `git-backup.md`. It is **ignored by the public repo** and is its own
 nested git repository with a **private** remote (`David7ce/AgenticHub-private`), so the
 notes keep their history and nothing is published. Commit notes from inside
-`workspaces-panel/working/`, never from the root. The generated `workspaces-panel/dist/` is ignored too.
+`workspaces-dashboard/working/`, never from the root. The generated `workspaces-dashboard/dist/` is ignored too.
 Local **config** that code reads stays next to the code and is ignored, each with a
-tracked README to copy from: `workspaces-panel/local/` (accounts, roots, config). The root
+tracked README to copy from: `workspaces-dashboard/local/` (accounts, roots, config). The root
 `opencode.json` is ignored too. Keep personal or machine-specific data out of tracked files: it goes in
-`workspaces-panel/working/` or in one of those local files.
+`workspaces-dashboard/working/` or in one of those local files.
 
-Keep `workspaces-panel/working/ROADMAP.md` current: add what the user mentions and you cannot do now,
+Keep `workspaces-dashboard/working/ROADMAP.md` current: add what the user mentions and you cannot do now,
 keep a blocked item with its blocker spelled out, and delete finished items instead
 of leaving them checked off. Closed or parked-for-good work the owner wants to keep in sight goes
 under `## Archivado`, in two lines at most; the panel folds it and `hubctl` does not count it.
@@ -74,13 +74,13 @@ Chat history is **not** shared between harnesses; a session that dies mid-task
 leaves a transcript the next harness cannot read. So the state goes in three central
 files, and nowhere else:
 
-- `workspaces-panel/working/ROADMAP.md` — the personal roadmap: open work, its state and its
+- `workspaces-dashboard/working/ROADMAP.md` — the personal roadmap: open work, its state and its
   priority (P0 blocks revenue or has a date; P1 is the main product; P2 planned; P3
   parked). One P0 at a time. Finished items are deleted, and so are items with no
   next action: only live work stays.
-- `workspaces-panel/working/HANDOFF.md` — how to start: pending items, ports, environment and
+- `workspaces-dashboard/working/HANDOFF.md` — how to start: pending items, ports, environment and
   rules. Keep it short; it is not a log.
-- `workspaces-panel/working/JOURNAL.md` — newest first, one line per day, trimmed weekly. The
+- `workspaces-dashboard/working/JOURNAL.md` — newest first, one line per day, trimmed weekly. The
   detail lives in git history.
 
 A **project repo** keeps `AGENTS.md` (entry point) and its own `README`/`docs`; it has
@@ -95,21 +95,21 @@ a commit without naming it.
 - **`.pen` files (pen.dev) are written as plain JSON, without MCP** and without signing in: use
   `Toolbox/design-art/pen-cli/` (read its README). If the `.pen` extension is a problem (the editor
   overwrites the change or will not open the file), rename it to `.pen.json`; the CLI accepts both.
-- `workspaces-panel/dist/` is generated: edit `workspaces-panel/tool/`, rebuild with
-  `node workspaces-panel/tool/cli.mjs build`, never hand-edit `dist/`.
-- **"¿Qué queda por subir o bajar?":** run `node workspaces-panel/tool/cli.mjs status`.
+- `workspaces-dashboard/dist/` is generated: edit `workspaces-dashboard/tool/`, rebuild with
+  `node workspaces-dashboard/tool/cli.mjs build`, never hand-edit `dist/`.
+- **"¿Qué queda por subir o bajar?":** run `node workspaces-dashboard/tool/cli.mjs status`.
   It lists only the repositories that need something and fetches only those pushed
   since their last fetch; do not walk the tree with `git fetch`, `pull` or `push`.
 - **"Actualiza el panel" / refresh the Workspaces panel (Repos + IA + Roadmap):** run
-  `node workspaces-panel/tool/cli.mjs refresh` from here (costs --write + build), on demand.
-  An hourly schedule is optional (`workspaces-panel/tool/schedule/`). The panel
-  opens from [`workspaces-panel/index.html`](workspaces-panel/index.html) (Inicio: glance page, generated by `build`; tabs
+  `node workspaces-dashboard/tool/cli.mjs refresh` from here (costs --write + build), on demand.
+  An hourly schedule is optional (`workspaces-dashboard/tool/schedule/`). The panel
+  opens from [`workspaces-dashboard/index.html`](workspaces-dashboard/index.html) (Inicio: glance page, generated by `build`; tabs
   Projects, AI Usage, Roadmap); `dist/index.html`, `dist/ai-usage.html`,
   and `dist/roadmap.html` link the shared palette and scripts under `dist/shared/`.
   The Roadmap tab is generated from `working/ROADMAP.md`: the Markdown stays the
   only editable copy that agents read, and the page is rebuilt by `refresh`.
-- **"sync-all":** run `pwsh workspaces-panel/tool/sync-all.ps1` (`-DryRun` shows the plan): pulls every clone, refreshes stars, regenerates the panel (Repos, AI usage, Roadmap) and prints the brief. It ends by listing the age of the hand-written quota readings (`local/claude-usage.json`, `local/go-usage.json`); the owner supplies those figures (Claude `/usage`, OpenCode Go console) when they see fit or when the panel drifts, so do not ask for them on a timer: only mention a reading whose window has already reset. Nothing runs in the background: readings change when the owner gives a number or at sync time (Claude's also whenever an interactive terminal session renders the status line). Then the agent checks `ROADMAP.md`, `HANDOFF.md` and `JOURNAL.md` against it (hashes, dates, finished items, stale paths), fixes them and commits and pushes the private notes repo. Not the same as `update-all`, which updates system packages.
-- `workspaces-panel/logs/` is local and never versioned (except its README). `workspaces-panel/logs/runs.jsonl` is the
+- **"sync-all":** run `pwsh workspaces-dashboard/tool/sync-all.ps1` (`-DryRun` shows the plan): pulls every clone, refreshes stars, regenerates the panel (Repos, AI usage, Roadmap) and prints the brief. It ends by listing the age of the hand-written quota readings (`local/claude-usage.json`, `local/go-usage.json`); the owner supplies those figures (Claude `/usage`, OpenCode Go console) when they see fit or when the panel drifts, so do not ask for them on a timer: only mention a reading whose window has already reset. Nothing runs in the background: readings change when the owner gives a number or at sync time (Claude's also whenever an interactive terminal session renders the status line). Then the agent checks `ROADMAP.md`, `HANDOFF.md` and `JOURNAL.md` against it (hashes, dates, finished items, stale paths), fixes them and commits and pushes the private notes repo. Not the same as `update-all`, which updates system packages.
+- `workspaces-dashboard/logs/` is local and never versioned (except its README). `workspaces-dashboard/logs/runs.jsonl` is the
   old hub's run log, which only `hubctl search` still reads; run evidence goes in that
   folder named by task and date, and the
   final evidence goes to the project repo.

@@ -7,7 +7,7 @@ dashboard of repositories, AI usage and roadmap, two skills that hand bounded ta
 DeepSeek, and a few session commands. It does not plan, route or orchestrate
 ([direction](agent-hub/docs/direction.md)).
 
-- [`workspaces-panel/`](workspaces-panel/README.md): the dashboard.
+- [`workspaces-dashboard/`](workspaces-dashboard/README.md): the dashboard.
 - [`.claude/skills/`](.claude/skills/): delegation, [without a shell](.claude/skills/deepseek/SKILL.md)
   or [inside a microVM](.claude/skills/deepseek-sbx/SKILL.md),
   and [social media cards](.claude/skills/visual-cards/SKILL.md).
@@ -33,28 +33,28 @@ JSON, and a dashboard that opens from disk with no server.
 ## Quick start
 
 ```bash
-node workspaces-panel/tool/cli.mjs build        # then open workspaces-panel/index.html
+node workspaces-dashboard/tool/cli.mjs build        # then open workspaces-dashboard/index.html
 node agent-hub/hubctl/hubctl.mjs brief
 (cd agent-hub && npm run check)                 # offline tests and documentation links
 ```
 
 To use a skill in every project, copy its folder to `~/.claude/skills/`.
 
-## Workspaces Panel
+## Workspaces Dashboard
 
-[`workspaces-panel/`](workspaces-panel/README.md) scans every Git repository under
+[`workspaces-dashboard/`](workspaces-dashboard/README.md) scans every Git repository under
 your workspace root and generates pages that open from disk, with no server or port.
 
 Views: **Home**, **Repositories** (commit calendar and pending work per repo),
 **AI Usage** (quota windows and tokens by subscription, project and model),
 and **Roadmap** (rendered read-only from the private `ROADMAP.md`). Pages are Spanish by default with an English toggle.
 
-- `node workspaces-panel/tool/cli.mjs build` scans the repos and rewrites `dist/`.
+- `node workspaces-dashboard/tool/cli.mjs build` scans the repos and rewrites `dist/`.
   Offline, and read-only with respect to your repos.
-- `node workspaces-panel/tool/cli.mjs refresh` is the one to run day to day: it
+- `node workspaces-dashboard/tool/cli.mjs refresh` is the one to run day to day: it
   updates the local token ledger (`costs --write`), then runs `build`.
 
-An optional [hourly schedule](workspaces-panel/tool/schedule/README.md) runs `refresh` on
+An optional [hourly schedule](workspaces-dashboard/tool/schedule/README.md) runs `refresh` on
 Windows and Linux.
 
 ## Security and privacy

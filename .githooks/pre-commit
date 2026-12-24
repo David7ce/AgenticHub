@@ -14,4 +14,4 @@ node agent-hub/tools/secret-scan.mjs || exit 1
 (cd agent-hub && node tools/check.mjs) || exit 1
 
 # Panel tests. The dot reporter prints one mark per test and the detail of failures only.
-exec node --test --test-reporter=dot workspaces-panel/tool/test/*.test.mjs
+exec node --test --test-reporter=dot workspaces-dashboard/tool/test/*.test.mjs

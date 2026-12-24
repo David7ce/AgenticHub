@@ -2,7 +2,7 @@
 
 Open work on AgenticHub itself, under its [direction](agent-hub/docs/direction.md).
 It is public and generic. Personal plans, machines and accounts go in the private
-notes (`workspaces-panel/working/`).
+notes (`workspaces-dashboard/working/`).
 
 ## What is used
 

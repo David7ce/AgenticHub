@@ -29,7 +29,7 @@ Not tried before removing: the skills on Windows.
 
 `git show <tag>:<path>` reads a file; `git checkout <tag> -- <path>` restores it. Codex
 quota: return `codex: { source, summary }` from
-`workspaces-panel/tool/usage/allowance.mjs`; the panel still draws it.
+`workspaces-dashboard/tool/usage/allowance.mjs`; the panel still draws it.
 
 ## On a machine that used the old hub
 
