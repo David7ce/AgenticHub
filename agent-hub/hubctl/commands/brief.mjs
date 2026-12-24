@@ -23,6 +23,14 @@ export function parseWatchList(text, base) {
   return out;
 }
 
+/** `old => new` lines whose old folder is still there, relative to the workspace root. */
+export function pendingRenames(text, base) {
+  return String(text ?? "").split(/\r?\n/)
+    .map((line) => /^([^#=]+?)\s*=>\s*(.+?)\s*$/.exec(line.trim()))
+    .filter((match) => match && existsSync(resolve(base, match[1])))
+    .map(([, from, to]) => ({ from, to }));
+}
+
 export function gitDirty(dir) {
   if (!existsSync(dir)) return { dir, name: basename(dir), missing: true, changed: 0 };
   const result = spawnSync("git", ["-C", dir, "status", "--porcelain", "--branch"], { encoding: "utf8", windowsHide: true });
@@ -48,7 +56,9 @@ export function gatherBrief({ root = ROOT, stateDir = STATE_DIR, now = new Date(
   const roadmap = readNote(stateDir, "ROADMAP.md");
   const projects = roadmap == null ? null : parseRoadmap(roadmap).map(({ body, ...project }) => project);
 
-  return { now: now.toISOString(), repos, projects };
+  const renames = pendingRenames(readNote(stateDir, "renames.txt"), resolve(root, ".."));
+
+  return { now: now.toISOString(), repos, projects, renames };
 }
 
 const clip = (text, width = MAX_WIDTH) => (text.length > width ? `${text.slice(0, width - 1)}…` : text);
@@ -56,6 +66,7 @@ const clip = (text, width = MAX_WIDTH) => (text.length > width ? `${text.slice(0
 export function renderBrief(brief) {
   const lines = [`BRIEF ${brief.now.replace("T", " ").slice(0, 16)}`];
 
+  for (const r of brief.renames ?? []) lines.push(`carpeta por renombrar: ${r.from} => ${r.to} (ver working/clasificacion.md)`);
   const dirty = brief.repos.filter((repo) => repo.changed > 0);
   const missing = brief.repos.filter((repo) => repo.missing);
   lines.push(

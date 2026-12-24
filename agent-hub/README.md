@@ -13,6 +13,9 @@ node agent-hub/hubctl/hubctl.mjs search "text"             # notes, git and old 
 node agent-hub/hubctl/hubctl.mjs device install --repo DIR # Android build onto a phone
 ```
 
+`brief` also warns while a folder listed in the private `working/renames.txt`
+(`old => new`, relative to the workspace root) still has its old name.
+
 `npm link` (from `agent-hub/`) installs the short `hubctl` command. Delegation is done
 with the [`deepseek`](../.claude/skills/deepseek/SKILL.md) and
 [`deepseek-sbx`](../.claude/skills/deepseek-sbx/SKILL.md) skills.

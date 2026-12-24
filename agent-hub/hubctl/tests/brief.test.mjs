@@ -67,3 +67,15 @@ test("brief reports commits that were not pushed, apart from uncommitted files",
   assert.equal(brief.repos[0].ahead, 1);
   assert.match(renderBrief(brief), /repos sin push: work \(1\)/);
 });
+
+test("brief warns while a folder listed in working/renames.txt still has its old name", () => {
+  const base = mkdtempSync(join(tmpdir(), "brief-rename-"));
+  const root = join(base, "hub");
+  mkdirSync(join(root, "working"), { recursive: true });
+  writeFileSync(join(root, "working", "renames.txt"), "# old => new\nuser/Old => user/New\nuser/Gone => user/Else\n");
+  const text = () => renderBrief(gatherBrief({ root, stateDir: root }));
+  assert.doesNotMatch(text(), /renombrar/);
+  mkdirSync(join(base, "user", "Old"), { recursive: true });
+  assert.match(text(), /por renombrar: user\/Old => user\/New/);
+  assert.doesNotMatch(text(), /user\/Gone/);
+});
