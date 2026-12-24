@@ -13,11 +13,12 @@ import { writeCostLedger } from './usage/report.mjs';
 import { limitsForRun } from './usage/limits.mjs';
 import { nativeSnapshots, queryCodexActivity, readOpenCodeStats } from './usage/native.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
-import { readOwners, readRemotes, remoteOnlyRows, updateRemotes } from './repos/remotes.mjs';
+import { readOwners, readRemotes, remoteOnlyRows, remotesListedAt, updateRemotes } from './repos/remotes.mjs';
 import { applyProjects, readProjects } from './repos/projects.mjs';
 import { readHistory, updateHistory } from './repos/history.mjs';
 import { activityOf, addActivity, DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
+import { pendingRepos, pendingText, pushedAfter } from './repos/pending.mjs';
 import { syncRepos } from './repos/sync.mjs';
 import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
 import { COSTS_HTML, INDEX_HTML, REPOS_JSON, ROADMAP_HTML, writeSite } from './pages/build.mjs';
@@ -28,6 +29,11 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
       Scan every repo (state + your commits) and rewrite dist/repos.json,
       dist/index.html, dist/ai-usage.html, dist/roadmap.html.
       Offline and read-only.
+
+  node workspaces-panel/tool/cli.mjs status
+      What needs commit, push or pull, and nothing else. Asks GitHub only if the
+      list is over 3 hours old, and fetches only the clones pushed since their
+      last fetch.
 
   node workspaces-panel/tool/cli.mjs sync [NAME...] [--fetch] [--dry-run] [--jobs N]
       Fetch and fast-forward repos (no names = all). Uncommitted work, unpushed
@@ -51,12 +57,12 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
   node workspaces-panel/tool/cli.mjs refresh [build options]
       costs --write, the GitHub list if a day old, then build: updates every page
       (Repos + IA + Roadmap) in one go. This is what agents run when
-      asked to update the Workspaces panel. The hourly schedule runs it too
+      asked to update the Workspaces panel. An optional schedule can run it
       (tool/schedule/).
 
 Options go before or after names; --help prints this.`;
 
-const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh']);
+const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh', 'status']);
 
 export function parseArgs(argv) {
   const options = {
@@ -158,6 +164,13 @@ async function commandSync(options) {
   return summary.failed ? 1 : 0;
 }
 
+async function commandStatus(options) {
+  updateRemotes({ maxAge: 3 * 60 * 60 * 1000 });
+  const found = await pendingRepos({ root: options.root, depth: options.depth, jobs: options.jobs, pushedSince: pushedAfter(readRemotes()) });
+  console.log(pendingText(found, remotesListedAt()));
+  return 0;
+}
+
 async function commandCosts(options) {
   const previous = readCostLedger();
   const incoming = collectUsage({ workspaceRoot: options.root || resolveRoot() });
@@ -251,6 +264,7 @@ async function main() {
     switch (options.command) {
       case 'help': console.log(USAGE); return 0;
       case 'sync': return await commandSync(options);
+      case 'status': return await commandStatus(options);
       case 'stars': return await commandBuild(options, { withStars: true });
       case 'remotes': updateRemotes({ force: true }); await updateGitHubHistory(); return await commandBuild(options);
       case 'costs': return commandCosts(options);

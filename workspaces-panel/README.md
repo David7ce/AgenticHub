@@ -72,6 +72,11 @@ Node 22+, from any shell (PowerShell, Git Bash, WSL):
 To also pull every repo and list what is uncommitted or unpushed, run
 `pwsh workspaces-panel/tool/sync-all.ps1` (`-DryRun` shows the plan).
 
+`node workspaces-panel/tool/cli.mjs status` says what still needs commit, push or
+pull without touching the rest: it asks GitHub only if the list is over 3 hours
+old and fetches only the clones pushed since their last fetch. Nothing runs in the
+background.
+
 `refresh` is the one to run (or to ask an agent for) when you want the panel up to
 date. An optional hourly task runs `refresh` too: see [tool/schedule/](tool/schedule/README.md).
 Inicio, [index.html](index.html), opens the panel straight from disk

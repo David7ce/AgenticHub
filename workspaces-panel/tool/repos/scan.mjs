@@ -119,7 +119,7 @@ export async function readState(repo, { ignoreChanges = [] } = {}) {
  * Work that status cannot see: stashes, and local branches not in HEAD whose
  * commits are on no remote. A branch level with its own upstream does not count.
  */
-async function hiddenWork(repo) {
+export async function readHiddenWork(repo) {
   const [stashList, unmerged] = await Promise.all([
     git(repo, ['stash', 'list']),
     git(repo, ['branch', '--no-merged', 'HEAD', '--format=%(refname:short)']),
@@ -191,7 +191,7 @@ async function describe(repo, root) {
   const { ignoreChanges = [], ...override } = OVERRIDES[basename(repo)] ?? {};
   const [state, hidden, remoteRaw, roots, lastCommit, commits, activity] = await Promise.all([
     readState(repo, { ignoreChanges }),
-    hiddenWork(repo),
+    readHiddenWork(repo),
     git(repo, ['remote', 'get-url', 'origin']),
     git(repo, ['log', '--max-parents=0', '--format=%ad', DATE_FORMAT]),
     git(repo, ['log', '-1', '--format=%ad', DATE_FORMAT]),

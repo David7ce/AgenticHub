@@ -61,11 +61,12 @@ function readCache(path) {
 }
 
 export const readRemotes = (path = REMOTES_PATH) => readCache(path)?.repos ?? [];
+export const remotesListedAt = (path = REMOTES_PATH) => readCache(path)?.fetchedAt ?? null;
 
-/** Renew a cache older than a day, or any with `force`. A failure keeps the old one. */
-export function updateRemotes({ path = REMOTES_PATH, now = new Date(), force = false, run = gh, extra = Object.keys(readOwners()), log = console.log } = {}) {
+/** Renew a cache older than `maxAge` (a day), or any with `force`. A failure keeps the old one. */
+export function updateRemotes({ path = REMOTES_PATH, now = new Date(), force = false, maxAge = MAX_AGE_MS, run = gh, extra = Object.keys(readOwners()), log = console.log } = {}) {
   const cache = readCache(path);
-  if (!force && cache && now - Date.parse(cache.fetchedAt) < MAX_AGE_MS) return false;
+  if (!force && cache && now - Date.parse(cache.fetchedAt) < maxAge) return false;
   try {
     const repos = fetchRemotes({ extra, run });
     mkdirSync(dirname(path), { recursive: true });
