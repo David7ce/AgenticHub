@@ -32,11 +32,13 @@ async function syncOne(row, { pull, dryRun }) {
   if (busy) return result('skip', busyReason);
   if (!pull) return result('ok', 'fetched');
 
+  // HEAD before and after: git's "already up to date" is translated.
+  const head = async () => (await runGit(local, ['rev-parse', '--short', 'HEAD'])).out;
+  const before = await head();
   const merged = await runGit(local, ['merge', '--ff-only', '@{u}']);
   if (!merged.ok) return result('fail', `not a fast-forward: ${oneLine(merged.out, 80)}`);
-  if (/already up.to.date/i.test(merged.out)) return result('ok', 'up to date');
-  const head = await runGit(local, ['rev-parse', '--short', 'HEAD']);
-  return result('ok', `fast-forward to ${head.out}`);
+  const after = await head();
+  return result('ok', after === before ? 'up to date' : `fast-forward to ${after}`);
 }
 
 /**
