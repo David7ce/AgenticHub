@@ -30,6 +30,14 @@ function loadClient() {
   return context;
 }
 
+test('a generated stamp is shown in the time zone of whoever reads the page', () => {
+  const { localTime } = loadClient();
+  assert.match(localTime('2026-07-01 12:00 UTC', 'Atlantic/Canary'), /^2026-07-01 13:00 /);
+  assert.match(localTime('2026-12-24T23:30:00.000Z', 'Europe/Madrid'), /^2026-12-25 00:30 /);
+  assert.equal(localTime('now'), 'now');
+  assert.equal(localTime(null), '—');
+});
+
 test('paths: WSL and drive-letter spellings agree, and round-trip', () => {
   assert.equal(toWindowsPath('/mnt/d/Workspaces/x'), 'D:\\Workspaces\\x');
   assert.equal(toWindowsPath('D:/Workspaces/x'), 'D:\\Workspaces\\x');

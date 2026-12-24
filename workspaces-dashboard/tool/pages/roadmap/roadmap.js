@@ -151,7 +151,7 @@ function armFallback(fallback, { win = window, doc = document, delay = 1500 } = 
 
   initShell({
     tab: 'roadmap',
-    stamp: () => `${copy().generated}: ${ROADMAP_META.generatedAt || '—'}`,
+    stamp: () => `${copy().generated}: ${localTime(ROADMAP_META.generatedAt)}`,
     onLang: () => { paintCopy(); apply(); },
   });
   paintCopy();

@@ -141,3 +141,12 @@ function initShell({ tab, stamp, onLang }) {
   initTabFocus(['tabRepos', 'tabIa', 'tabRoadmap'].map(byId).filter(Boolean));
   return { paint };
 }
+
+/** A stored UTC stamp in the reader's own time zone, which the browser knows. */
+function localTime(stamp, timeZone) {
+  const at = new Date(String(stamp ?? '').replace(' UTC', 'Z').replace(' ', 'T'));
+  if (Number.isNaN(at.getTime())) return stamp || '—';
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+  }).format(at);
+}

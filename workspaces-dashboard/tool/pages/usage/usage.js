@@ -719,7 +719,7 @@
     metricSelect.replaceChildren(...METRICS.map((metric) => make('option', { value: metric }, copy[metric])));
     metricSelect.value = currentMetric;
     applyScope();
-    $('footer').textContent = `${copy.generated.replace('{date}', LEDGER.generatedAt || '—')} ${copy.source}`;
+    $('footer').textContent = `${copy.generated.replace('{date}', localTime(LEDGER.generatedAt))} ${copy.source}`;
   }
 
   /** Cards, chart and tables follow the calendar: a day shows its hours, a week or month its days. */

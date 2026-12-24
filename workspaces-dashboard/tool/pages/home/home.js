@@ -138,7 +138,7 @@ const HOME_COPY = {
 
   initShell({
     tab: 'home',
-    stamp: () => `${copy().built}: ${HOME.generatedAt || '—'}${isStale() ? ` · ${copy().stale}` : ''}`,
+    stamp: () => `${copy().built}: ${localTime(HOME.generatedAt)}${isStale() ? ` · ${copy().stale}` : ''}`,
     onLang: () => { filter.paint(); paint(); },
   });
   paint();

@@ -218,7 +218,7 @@ function startApp(views) {
   };
   initShell({
     tab: 'repos',
-    stamp: () => t('generated', { root: DATA.root, date: DATA.generatedAt }),
+    stamp: () => t('generated', { root: DATA.root, date: localTime(DATA.generatedAt) }),
     onLang: (next) => { lang = next; renderAll(); },
   });
   renderAll();
