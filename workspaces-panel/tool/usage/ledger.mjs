@@ -176,7 +176,9 @@ export function mergeCostLedger(previous, incoming, generatedAt = new Date().toI
   return {
     schemaVersion: COST_LEDGER_VERSION,
     generatedAt,
-    sources: { ...previous.sources, ...incoming.sources },
+    // `agentHub` was the removed hub's run log; older ledgers still carry it.
+    sources: Object.fromEntries(Object.entries({ ...previous.sources, ...incoming.sources })
+      .filter(([name]) => name !== 'agentHub')),
     openCodeAttribution: mergeOpenCodeAttribution(previous.openCodeAttribution, incoming.openCodeAttribution),
     rows: [...rows.values()].sort((a, b) => a.date.localeCompare(b.date)
       || ((a.hour ?? -1) - (b.hour ?? -1))

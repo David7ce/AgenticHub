@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { collectAgentHubCoverage, collectClaudeUsage, collectCodexUsage, collectOpenCodeUsage, collectUsage, projectLabel } from '../usage/collectors.mjs';
+import { collectClaudeUsage, collectCodexUsage, collectOpenCodeUsage, collectUsage, projectLabel } from '../usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, mergeOpenCodeAttribution, readCostLedger, splitExcluded, subscriptionHistory } from '../usage/ledger.mjs';
 import { renderCostsMarkdown, writeCostLedger } from '../usage/report.mjs';
 import { renderCostsPage } from '../pages/usage/usage.mjs';
@@ -337,55 +337,10 @@ test('only an unambiguous Go label can provisionally attribute retained aggregat
   ]);
 });
 
-test('Agent Hub audit coverage is reported without treating missing token fields as zero spend', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'projects-costs-hub-'));
-  const path = join(dir, 'runs.jsonl');
-  writeFileSync(path, [
-    JSON.stringify({ time: '2026-11-03T10:00:00Z', agent: 'claude', prompt: 'do not retain' }),
-    JSON.stringify({ time: '2026-11-03T11:00:00Z', agent: 'opencode', cost: { amount: 0.1 } }),
-  ].join('\n'));
-  try {
-    const result = collectAgentHubCoverage(path);
-    assert.equal(result.status.records, 2);
-    assert.match(result.status.note, /no tokens/i);
-    assert.equal(JSON.stringify(result).includes('do not retain'), false);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('Agent Hub per-turn usage is attributed, never added to the provider totals', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'projects-costs-hub-usage-'));
-  const path = join(dir, 'runs.jsonl');
-  writeFileSync(path, [
-    JSON.stringify({
-      time: '2026-11-25T10:00:00Z', agent: 'opencode', sessionId: 'ses_one', cost: { amount: 0.02 },
-      usage: {
-        input_tokens: 100, cache_write_tokens: 0, cache_read_tokens: 5_000,
-        output_tokens: 20, reasoning_tokens: 3, confidence: 'delta',
-      },
-    }),
-    JSON.stringify({
-      time: '2026-11-25T11:00:00Z', agent: 'claude',
-      usage: { input_tokens: 0, cache_read_tokens: 0, output_tokens: 0, confidence: 'unavailable' },
-    }),
-  ].join('\n'));
-  try {
-    const result = collectAgentHubCoverage(path);
-    assert.equal(result.status.tokens.turns, 1, 'an unavailable reading is not a turn with tokens');
-    assert.equal(result.status.tokens.input_tokens, 100);
-    assert.equal(result.status.tokens.cache_read_tokens, 5_000);
-    assert.match(result.status.note, /atribución/i);
-    const ledger = collectUsage({
-      projectsDir: join(dir, 'none'),
-      dbPath: join(dir, 'none.db'),
-      codexDir: join(dir, 'none'),
-      agentHubLogPath: path,
-    });
-    assert.equal(ledger.rows.length, 0, 'the audit line never becomes a provider row');
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test('the removed hub leaves no source behind in an older ledger', () => {
+  const previous = { schemaVersion: 2, generatedAt: null, sources: { agentHub: { available: true }, codex: { available: true } }, rows: [] };
+  const merged = mergeCostLedger(previous, { rows: [], sources: {} }, new Date('2026-12-24T00:00:00Z'));
+  assert.deepEqual(Object.keys(merged.sources), ['codex']);
 });
 
 test('project labels hide temporary paths and find the nearest repository root', () => {

@@ -44,10 +44,8 @@ const USAGE = `workspaces-panel — inventory of the git repos under the workspa
   node workspaces-panel/tool/cli.mjs refresh [build options]
       costs --write, then build: updates every page
       (Repos + IA + Roadmap) in one go. This is what agents run when
-      asked to update the Workspaces panel. The hourly task runs it too, so the
-      panel cleans and refreshes itself: with no open tasks, closed rows older
-      than a day go; with work open, older than a week (evidence files, the
-      audit log and tasks with a worktree stay); clean agent worktrees go too.
+      asked to update the Workspaces panel. The hourly schedule runs it too
+      (tool/schedule/).
 
 Options go before or after names; --help prints this.`;
 

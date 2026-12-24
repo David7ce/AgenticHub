@@ -107,7 +107,8 @@ a commit without naming it.
   only editable copy that agents read, and the page is rebuilt by `refresh`.
 - **"sync-all":** run `pwsh workspaces-panel/tool/sync-all.ps1` (`-DryRun` shows the plan): pulls every clone, refreshes stars, regenerates the panel (Repos, AI usage, Roadmap) and prints the brief. It ends by listing the age of the hand-written quota readings (`local/claude-usage.json`, `local/go-usage.json`); the owner supplies those figures (Claude `/usage`, OpenCode Go console) when they see fit or when the panel drifts, so do not ask for them on a timer: only mention a reading whose window has already reset. Nothing runs in the background: readings change when the owner gives a number or at sync time (Claude's also whenever an interactive terminal session renders the status line). Then the agent checks `ROADMAP.md`, `HANDOFF.md` and `JOURNAL.md` against it (hashes, dates, finished items, stale paths), fixes them and commits and pushes the private notes repo. Not the same as `update-all`, which updates system packages.
 - `workspaces-panel/logs/` is local and never versioned (except its README). `workspaces-panel/logs/runs.jsonl` is the
-  old hub's run log; run evidence goes there named by task and date, and the
+  old hub's run log, which only `hubctl search` still reads; run evidence goes in that
+  folder named by task and date, and the
   final evidence goes to the project repo.
 - Every subdirectory gets a README saying what it is and which platform or tool it
   assumes, when that matters.

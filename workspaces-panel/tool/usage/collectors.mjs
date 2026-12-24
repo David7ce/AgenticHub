@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { PROJECTS_DIR, resolveRoot } from '../core/paths.mjs';
+import { resolveRoot } from '../core/paths.mjs';
 import { addObservation, collectFiles, EMPTY_TOKENS, finishGroups, numeric, readJsonLines, TOKEN_FIELDS } from './records.mjs';
 import { workTokens } from './rules.mjs';
 
@@ -518,44 +518,10 @@ export function collectCodexUsage({
   };
 }
 
-/**
- * Hub audit log: per-turn attribution. Since 2026-11-25 each line carries
- * `usage` (the turn's tokens, read from the agent's own store). These numbers
- * are NOT added to the provider totals: both describe the same tokens, and the
- * provider scan is the volume of record. They join by `sessionId`; the audit
- * line is what says which task, label and tree a turn belonged to.
- */
-export function collectAgentHubCoverage(logPath = join(PROJECTS_DIR, 'logs', 'runs.jsonl')) {
-  if (!existsSync(logPath)) {
-    return { status: sourceStatus({ note: 'No existe el registro local de ejecuciones.' }) };
-  }
-  const records = readJsonLines(logPath);
-  const dates = records.map((record) => utcDate(record.time)).filter(Boolean);
-  const withUsage = records.filter((record) => record.usage && record.usage.confidence
-    && record.usage.confidence !== 'unavailable');
-  const tokens = { ...EMPTY_TOKENS(), turns: withUsage.length };
-  for (const record of withUsage) {
-    for (const field of TOKEN_FIELDS) tokens[field] += numeric(record.usage[field]);
-  }
-  return {
-    status: sourceStatus({
-      available: true,
-      records: records.length,
-      files: 1,
-      ...dateRange(dates),
-      tokens,
-      note: withUsage.length
-        ? `${withUsage.length} ejecuciones traen tokens por turno; es atribución, no volumen: no se suma al escaneo del proveedor (se unen por sessionId).`
-        : 'El log contiene ejecuciones/costes, pero no tokens; no se incluye en los totales.',
-    }),
-  };
-}
-
 export function collectUsage(options = {}) {
   const claude = collectClaudeUsage(options);
   const opencode = collectOpenCodeUsage(options);
   const codex = collectCodexUsage(options);
-  const hub = collectAgentHubCoverage(options.agentHubLogPath);
   return {
     rows: [...claude.rows, ...opencode.rows, ...codex.rows]
       .sort((a, b) => a.date.localeCompare(b.date)
@@ -568,7 +534,6 @@ export function collectUsage(options = {}) {
       claudeCode: claude.status,
       openCode: opencode.status,
       codex: codex.status,
-      agentHub: hub.status,
     },
     openCodeAttribution: opencode.attribution ?? null,
   };
