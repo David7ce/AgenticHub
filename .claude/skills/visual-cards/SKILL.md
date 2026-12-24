@@ -16,6 +16,9 @@ The user brings an idea; you do the copy and the design.
 
 Write the cards in the language the user writes in.
 
+Save the files outside any repository: in `Media/cards/<topic>/` if the workspace has a
+`Media/` folder, unless the user names another place.
+
 ## Choose the style
 
 ![The five styles: a sample cover, colours and typeface of each](styles.png)
