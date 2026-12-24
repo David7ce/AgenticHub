@@ -12,7 +12,7 @@ facts that only make sense on one machine:
 | `projects.json`   | Folder path → project for repos and usage labels; the longest prefix wins.   |
 | `exclusions.json` | Exact paths relative to the scanned root to omit from the inventory.         |
 | `usage-exclusions.json` | Project paths whose tokens are left out of the spend (array, see below).  |
-| `users.json`      | Whose each top-level folder is: `{ "Folder": "User", "*": "User" }`. `Name-user` folders need no entry. |
+| `users.json`      | Whose each top-level folder is: `{ "Folder": "User", "*": "User" }`. `Name-user` folders need no entry; any other defaults to `githubUser`. |
 | `remotes.json`    | Every repository of your GitHub accounts, cached by `refresh` and `remotes`. |
 | `stars.json`      | GitHub star cache written by the `stars` command.                            |
 | `limits.json`     | Optional default subscription labels and Claude's local estimate settings.  |

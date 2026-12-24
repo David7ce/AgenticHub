@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { usersWithDefault } from './labels.mjs';
 import { LOCAL_DIR } from './paths.mjs';
 
 /**
@@ -52,8 +53,8 @@ export const HIDDEN_AGENTS = new Set((Array.isArray(config.hiddenAgents) ? confi
   .map((agent) => String(agent ?? '').trim()).filter(Boolean));
 /** Per-repo `owner` / `project` / `name` / `working` / `ignoreChanges` exceptions, keyed by folder name. */
 export const OVERRIDES = readLocalJson('overrides.json', {});
-/** Top-level folder -> user, `*` for any other; see local/README.md. */
-export const USERS = readLocalJson('users.json', {});
+/** Top-level folder -> user, `*` for any other (default: `githubUser`); see local/README.md. */
+export const USERS = usersWithDefault(readLocalJson('users.json', {}), process.env.AGENTHUB_GITHUB_USER || config.githubUser);
 /**
  * Folder path -> project (`local/projects.json`), applied to repo and usage
  * labels. Keys are root-relative folder paths, lowercased here; the longest

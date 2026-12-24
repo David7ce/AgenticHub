@@ -32,6 +32,9 @@ export function userOf(folder, users = {}) {
   return (Object.hasOwn(users, folder) ? users[folder] : users['*']) ?? '';
 }
 
+/** `users.json` over the default that every other folder is the configured account's. */
+export const usersWithDefault = (users, account) => (account ? { '*': account, ...users } : users);
+
 /** Owners keep their account spelling; projects use human-readable labels. */
 export function folderLabels(parts, users = {}, projects = {}) {
   const first = parts[0] ?? '';

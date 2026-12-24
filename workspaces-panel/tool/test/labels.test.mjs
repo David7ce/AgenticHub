@@ -47,3 +47,15 @@ test('sync selection accepts both original identifiers and readable display name
     assert.equal(result.results[0].name, 'Sample Repo');
   }
 });
+
+test('a folder that is not `*-user` belongs to the configured account, never to itself', async () => {
+  const { folderLabels, usersWithDefault } = await import('../core/labels.mjs');
+  const users = usersWithDefault({}, 'Me');
+  assert.equal(folderLabels(['AgenticHub'], users).owner, 'Me');
+  assert.equal(folderLabels(['Git-Forks', 'x'], users).owner, 'Me');
+  assert.equal(folderLabels(['Other-user', 'x'], users).owner, 'Other');
+  // users.json still decides, and without an account nothing is invented.
+  assert.equal(folderLabels(['Work'], usersWithDefault({ Work: 'Them' }, 'Me')).owner, 'Them');
+  assert.equal(folderLabels(['Work'], usersWithDefault({ '*': 'All' }, 'Me')).owner, 'All');
+  assert.equal(folderLabels(['Work'], usersWithDefault({}, undefined)).owner, 'Work');
+});
