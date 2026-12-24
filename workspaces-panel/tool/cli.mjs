@@ -14,6 +14,7 @@ import { limitsForRun } from './usage/limits.mjs';
 import { nativeSnapshots, queryCodexActivity, readOpenCodeStats } from './usage/native.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
 import { readOwners, readRemotes, remoteOnlyRows, updateRemotes } from './repos/remotes.mjs';
+import { applyProjects, readProjects } from './repos/projects.mjs';
 import { readHistory, updateHistory } from './repos/history.mjs';
 import { activityOf, addActivity, DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
@@ -120,6 +121,9 @@ async function commandBuild(options, { withStars = false } = {}) {
   }
   applyStars(rows, stars);
   const remoteRows = remoteOnlyRows(rows, readRemotes(), { defaultUser: GITHUB_USER, owners: readOwners() });
+  applyProjects([...rows, ...remoteRows], {
+    accounts: [GITHUB_USER, ...Object.keys(history.accounts)], mapping: readProjects(), remotes: readRemotes(),
+  });
   // What is not cloned here counts too, from the GitHub history.
   const away = remoteRows.map((row) => {
     const entry = history.repos[row.key];

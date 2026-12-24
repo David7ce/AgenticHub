@@ -17,6 +17,8 @@ export const OWNERS_PATH = join(PROJECTS_DIR, 'working', 'owners.txt');
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const FIELDS = 'name,url,isFork,isArchived,pushedAt,createdAt,stargazerCount';
 
+const SHARED = '.[] | {owner: .owner.login, name, url: .html_url, fork, archived, pushedAt: .pushed_at, createdAt: .created_at, stars: .stargazers_count}';
+
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', windowsHide: true, timeout: 60_000, maxBuffer: 32 * 1024 * 1024 });
 
 export function parseOwners(text) {
@@ -37,11 +39,16 @@ export function fetchRemotes({ extra = [], run = gh } = {}) {
   for (const account of extra) {
     if (!accounts.some((a) => a.toLowerCase() === account.toLowerCase())) accounts.push(account);
   }
-  return accounts.flatMap((owner) => JSON.parse(run(['repo', 'list', owner, '--limit', '1000', '--json', FIELDS]))
+  const listed = accounts.flatMap((owner) => JSON.parse(run(['repo', 'list', owner, '--limit', '1000', '--json', FIELDS]))
     .map((r) => ({
       owner, name: r.name, url: r.url, fork: r.isFork, archived: r.isArchived,
       pushedAt: r.pushedAt, createdAt: r.createdAt, stars: r.stargazerCount,
     })));
+  // Other people's repositories the account collaborates on.
+  const shared = lines(run(['api', '--paginate', 'user/repos?per_page=100&affiliation=collaborator', '-q', SHARED]))
+    .map((line) => JSON.parse(line));
+  const seen = new Set(listed.map((r) => `${r.owner}/${r.name}`.toLowerCase()));
+  return [...listed, ...shared.filter((r) => !seen.has(`${r.owner}/${r.name}`.toLowerCase()))];
 }
 
 function readCache(path) {

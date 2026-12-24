@@ -11,6 +11,7 @@ const repo = (owner, name, extra = {}) => ({ owner, name, url: `https://github.c
 const gh = (args) => {
   if (args[1] === 'user') return 'Me\n';
   if (args[1] === 'user/orgs') return 'my-org\n';
+  if (args[1] === '--paginate') return '';
   return JSON.stringify([{ name: `${args[2]}-repo`, url: `https://github.com/${args[2]}/r`, isFork: true, isArchived: false, pushedAt: 'x', createdAt: 'y', stargazerCount: 2 }]);
 };
 

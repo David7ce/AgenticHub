@@ -1,6 +1,6 @@
 // Display names only: repository identifiers and disk paths remain stable.
 const WORDS = {
-  ai: 'AI', api: 'API', cli: 'CLI', css: 'CSS', cv: 'CV', daw: 'DAW', html: 'HTML',
+  ai: 'AI', api: 'API', cli: 'CLI', css: 'CSS', cv: 'CV', daw: 'DAW', gpt: 'GPT', html: 'HTML',
   http: 'HTTP', iptv: 'IPTV', it: 'IT', js: 'JS', json: 'JSON', mcp: 'MCP',
   ocr: 'OCR', os: 'OS', pkg: 'PKG', pkm: 'PKM', pwa: 'PWA', rss: 'RSS',
   saas: 'SaaS', sql: 'SQL', ssh: 'SSH', tui: 'TUI', tv: 'TV', ui: 'UI', xyz: 'XYZ',

@@ -38,7 +38,7 @@ function initRepos(icons, selectedRange, filter) {
   const workingTotal = rows.filter((r) => r.working).length;
   const cloneTotal = rows.filter((r) => r.project === CLONE).length;
   // Counts and dates read best biggest/newest first.
-  const state = { key: null, dir: 1, defaultDir: { pending: -1, shownCommits: -1, stars: -1, created: -1, lastCommit: -1 } };
+  const state = { key: 'project', dir: 1, defaultDir: { pending: -1, shownCommits: -1, stars: -1, created: -1, lastCommit: -1 } };
   let visible = [];
 
   const q = $('q');
@@ -162,6 +162,8 @@ function initRepos(icons, selectedRange, filter) {
         : t('commitsMine', { total: r.commits, mine: commitsIn(r.days, null).count });
       return { ...r, displayName: r.displayName || r.name, mine: mine.count, shownCommits, commitsTitle, pending: (r.working ? 1e6 : 0) + amount };
     }).filter((r) => !range || r.mine > 0); // a selected period shows only the repos you touched in it
+    // By name first: the sort is stable, so rows of one project stay in name order.
+    visible.sort(compareBy('displayName', 1));
     if (state.key) visible.sort(compareBy(state.key === 'name' ? 'displayName' : state.key, state.dir));
     $('commitsLabel').textContent = t(range ? 'commitsPeriodLabel' : 'commits');
     $('count').textContent = t('showing', { shown: visible.length, total: rows.filter((r) => !r.hidden).length });

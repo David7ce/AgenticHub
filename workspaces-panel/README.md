@@ -148,6 +148,9 @@ one file.
   comes from `gh`, renewed by `refresh` once a day, and lives in `local/` (not in git).
   The calendar and **Commits** count your commits everywhere, public and private, of every
   account of yours: clones with git, the rest from GitHub (default branch only, asked
+  The table is ordered by project: an organisation is one, a personal account's
+  repositories are `<account> Code`, and `working/projects.txt` (`owner/repo => Project`)
+  groups any others. Repositories you collaborate on are listed too.
   again after a push). Accounts that are not your organisations go in `working/owners.txt`
   (`Account` or `Account => User`). `repos.json` keeps only what is on disk. It has a
   collapsible calendar of your commits (day/week/month) above one filterable,
