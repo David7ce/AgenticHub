@@ -9,21 +9,15 @@ The virtual machine is the limit: inside it DeepSeek has a shell. It sees one ex
 folder, never your checkout, and only a patch comes back.
 
 Run these commands outside Claude Code's `/sandbox` (they need the `sbx` daemon); do
-not widen the sandbox for it.
-
-```bash
-repo=$(git rev-parse --show-toplevel)
-box=$HOME/Workspaces/sbx-trial     # the exchange folder; same path inside the VM
-vm=deepseek-trial
-SKILL_DIR=$repo/.claude/skills/deepseek-sbx   # or wherever this skill is installed
-```
+not widen the sandbox for it. The exchange folder is `$HOME/Workspaces/sbx-trial` and
+the VM `deepseek-trial`; `SBX_BOX` and `SBX_VM` change them.
 
 ## Set up once
 
 ```bash
-mkdir -p "$box"
-sbx create --name "$vm" --cpus 2 --memory 4g opencode "$box"
-sbx exec -it "$vm" opencode        # the owner types /connect and the key, never the agent
+mkdir -p "$HOME/Workspaces/sbx-trial"
+sbx create --name deepseek-trial --cpus 2 --memory 4g opencode "$HOME/Workspaces/sbx-trial"
+sbx exec -it deepseek-trial opencode        # the owner types /connect and the key, never the agent
 ```
 
 The image has no Node. If the project needs it, install the official build inside the
@@ -31,40 +25,23 @@ VM and check it against `SHASUMS256.txt` (use the `.tar.gz`; there is no `xz`).
 
 ## Each task
 
-1. Send a copy of the committed files. The folder must be empty; uncommitted changes
-   and ignored files are not sent.
+From the project, with a 10-minute timeout. The task must carry the goal, paths, what
+done means and what to report. `SKILL_DIR` is the folder holding this file.
 
-   ```bash
-   [ -z "$(ls -A "$box")" ] && git -C "$repo" archive HEAD | tar -x -C "$box"
-   sbx exec "$vm" sh -c "cd '$box' && git init -q && git add -A &&
-     git -c user.name=sbx -c user.email=sbx@invalid commit -qm base"
-   ```
+```bash
+sh "$SKILL_DIR/task.sh" "Goal: ... Files: ... Done when: ... Report back: ..."
+```
 
-2. Run. Give it a 10-minute timeout. The task must carry the goal, paths, what done
-   means and what to report.
+[`task.sh`](task.sh) sends a copy of the committed files (not uncommitted or ignored
+ones), runs DeepSeek in the VM, writes the changes to a patch and empties the folder.
+It does not apply the patch. It never runs anything from the folder on the host.
 
-   ```bash
-   sbx exec -e OPENCODE_CONFIG_CONTENT="$(cat "$SKILL_DIR/permissions.json")" "$vm" \
-     sh -c 'cd "$1" && opencode run --standalone --agent delegado-sbx \
-       -m opencode-go/deepseek-v4.1-flash "$2" </dev/null' _ "$box" "$task"
-   ```
-
-3. Take the changes out as a patch, using **your** repository's git. Never run git, or
-   anything else, from inside the exchange folder on the host: the VM wrote it.
-
-   ```bash
-   idx=$(mktemp -u)
-   g() { GIT_INDEX_FILE=$idx git --git-dir="$repo/.git" --work-tree="$box" "$@"; }
-   g read-tree HEAD && g add -A && g diff --cached --binary HEAD > "$idx.patch"
-   ```
-
-4. Read the whole patch, then `git -C "$repo" apply "$idx.patch"` and run the tests.
-   Ignored files are not in the patch. The VM does not limit what the patch touches:
-   list its files with `git apply --numstat "$idx.patch"` and do not apply changes to
-   `.githooks/`, `.vscode/`, `.mcp.json`, `.claude/`, `.opencode/` or `opencode.json`
-   unless the task asked for them, because they run code or widen permissions on the host.
-
-5. Empty the folder: `find "$box" -mindepth 1 -delete`. When done, `sbx stop "$vm"`.
+1. Read the whole patch, then apply it with `git apply` and run the tests. Ignored
+   files are not in the patch.
+2. Exit status 3 means the patch touches `.githooks/`, `.vscode/`, `.mcp.json`,
+   `.claude/`, `.opencode/` or `opencode.json`, which run code or widen permissions on
+   the host. Do not apply those changes unless the task asked for them.
+3. When done for the day, `sbx stop deepseek-trial`.
 
 ## What it does not protect
 
