@@ -34,6 +34,11 @@ test('a clone takes its stars from the GitHub list', () => {
   assert.equal(r.stars, 575);
 });
 
+test('a repository mapped to "-" is left off the panel', () => {
+  const [r] = run([row('them/clip', { remoteOnly: true })], { 'them/clip': '-' });
+  assert.equal(r.hidden, true);
+});
+
 test('repositories shared with the account are listed too', () => {
   const gh = (args) => {
     if (args[1] === 'user') return 'Me\n';

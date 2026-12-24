@@ -35,6 +35,10 @@ export function applyProjects(rows, { accounts, mapping = {}, remotes = [] }) {
     if (key && row.stars == null) row.stars = listed.get(key)?.stars ?? null;
     if (listed.get(key)?.fork || row.project === 'Git Fork') row.fork = true;
     const mapped = key && mapping[key];
+    if (mapped === '-') {
+      row.hidden = true;
+      continue;
+    }
     if (mapped) {
       // Listed by name, so it is the owner's own work even when it began as a fork.
       Object.assign(row, { project: mapped, ...(row.fork && { fork: false }) });

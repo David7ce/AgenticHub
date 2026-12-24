@@ -155,7 +155,7 @@ one file.
   account of yours: clones with git, the rest from GitHub (default branch only, asked
   The table is ordered by project: an organisation is one, a personal account's
   repositories are `<account> Code`, and `working/projects.txt` (`owner/repo => Project`)
-  groups any others. Repositories you collaborate on are listed too.
+  groups any others (`=> -` leaves one off the table). Repositories you collaborate on are listed too.
   again after a push). Accounts that are not your organisations go in `working/owners.txt`
   (`Account` or `Account => User`). `repos.json` keeps only what is on disk. It has a
   collapsible calendar of your commits (day/week/month) above one filterable,
