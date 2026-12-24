@@ -17,13 +17,14 @@ export function resolveRoot(explicit) {
   return resolve(PROJECTS_DIR, '../..');
 }
 
-/** `D:\Workspaces\...` for stored data, whichever shell this runs under. */
+/** Stored spelling: `D:\Workspaces\...` for drives, whichever shell this runs under. */
 export function toWindowsPath(absolute) {
   const normalized = String(absolute).replace(/\\/g, '/');
   const drive = normalized.match(/^\/(?:mnt\/)?([A-Za-z])\//);
   if (drive) {
     return `${drive[1].toUpperCase()}:\\${normalized.slice(drive[0].length).replace(/\//g, '\\')}`;
   }
+  if (/^\/(?!\/)/.test(normalized)) return normalized;
   // Node can report `d:\...`; stored paths always use an upper-case drive.
   return normalized.replace(/^([a-z]):/, (m, letter) => `${letter.toUpperCase()}:`).replace(/\//g, '\\');
 }

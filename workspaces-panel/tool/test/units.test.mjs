@@ -39,6 +39,8 @@ test('paths: WSL and drive-letter spellings agree, and round-trip', () => {
   const local = toLocalPath(stored);
   assert.equal(local, process.platform === 'win32' ? stored : '/mnt/d/Workspaces/someone/Owner-Org/rss-reader');
   assert.equal(toWindowsPath(local), stored);
+  // A Linux or macOS path is stored as it is, or `sync` and the VS Code link cannot find it.
+  assert.equal(toWindowsPath('/home/me/Workspaces/x'), '/home/me/Workspaces/x');
 });
 
 test('resolveRoot expands ~ instead of treating it as a folder name', () => {
