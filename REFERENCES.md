@@ -49,6 +49,7 @@ curl -s https://code.claude.com/docs/llms.txt | grep -i hooks
 | Curated lists | `awesome-*` repositories | `gh search repos "awesome <topic>"` |
 | Knowledge vaults (Markdown) | [awesome-obsidian-vault](https://github.com/obsidian-pkm-vault/awesome-obsidian-vault) | Clone the vault, then `rg` |
 | Models and datasets | [Hugging Face](https://huggingface.co) | `https://huggingface.co/api/models?search=…` |
+| Which local model fits a GPU, and when it beats paying | [Every Local AI](https://everylocalai.com) | Fetch. A third-party ranking: confirm on the model's own page before buying or downloading |
 | What practitioners report | [Hacker News](https://news.ycombinator.com) | `https://hn.algolia.com/api/v1/search?query=…` |
 | General background | Wikipedia and project wikis | `https://en.wikipedia.org/api/rest_v1/page/summary/…` |
 | Talks and tutorials | YouTube, the last resort: slow and hard to check | Subtitles with `yt-dlp`, if installed |
@@ -61,6 +62,19 @@ Blender, GIMP, LibreOffice, draw.io and more, listed at <https://clianything.cc>
 each one as code from others: read what it installs (some entries run `curl | bash`) and
 try it in a container. Its `cli-hub` installer sends usage analytics unless
 `CLI_HUB_NO_ANALYTICS=1`. Generating a new CLI with it needs a frontier model.
+
+## Looked at, not in use
+
+So nobody evaluates them again from zero. None is a dependency or an endorsement; the rule for
+adding anything is in [direction](agent-hub/docs/direction.md#rule-for-adding-anything).
+Checked on 2026-12-26 against each project's own site and README; nothing was installed.
+
+| Tool | What it is | Why not | Look again when |
+|---|---|---|---|
+| [Pi Roam](https://pi.dev/roam) ([code](https://github.com/earendil-works/pi/tree/main/apps/roam), MIT) | A coding agent and shared apps, served from your own machine to any browser, phone included | Alpha, and it needs a server that stays on. The panel and the harness cover it today | It leaves alpha, or working from the phone needs more than reading and editing the notes |
+| [boat](https://boat.dev) | Cloud Linux virtual machines for agents, with SSH and Docker | Paid, from $20 a month, which the owner finds expensive. `sbx` already isolates untrusted work on this machine | An agent has to run for hours with every machine off |
+| [BoxCraft](https://github.com/storytold/boxcraft) (MIT or Apache-2.0) | A virtual machine manager in Rust, like VirtualBox, with a CLI and an MCP server | No stable release, and it says it is **not a hardened sandbox**: never use it to contain an agent | It has a stable release, for ordinary virtual machines |
+| [Blood](https://blood-lang.org) ([code](https://github.com/anomalyco/blood), MIT) | A systems programming language from the makers of OpenCode | Early pre-alpha: no compatibility before 1.0, its own README says not for production, and Windows is experimental. Nothing here needs a compiled language | It reaches 1.0, or OpenCode asks for it |
 
 ## Trust
 
