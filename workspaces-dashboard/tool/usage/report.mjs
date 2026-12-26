@@ -1,6 +1,6 @@
 // report.mjs — totals and the Markdown report written next to the ledger.
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { PROJECTS_DIR } from '../core/paths.mjs';
 import { COST_LEDGER_PATH } from './ledger.mjs';
@@ -138,6 +138,8 @@ export function writeCostLedger(ledger, {
   ledgerPath = COST_LEDGER_PATH,
   reportPath = COST_REPORT_PATH,
 } = {}) {
+  // A fresh clone has no logs/: it is not in git.
+  for (const path of [ledgerPath, reportPath]) mkdirSync(dirname(path), { recursive: true });
   writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8');
   writeFileSync(reportPath, renderCostsMarkdown(ledger), 'utf8');
 }

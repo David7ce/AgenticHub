@@ -519,3 +519,15 @@ test('records only go up', () => {
   assert.deepEqual(limits.claude, { record5h: { tokens: 8, start: 'x' }, recordWeek: { tokens: 90 } });
   assert.equal(keepRecords(null, null), null);
 });
+
+test('the ledger is written on a fresh clone, where logs/ does not exist', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ledger-'));
+  try {
+    const ledgerPath = join(dir, 'logs', 'costs.json');
+    const ledger = mergeCostLedger(readCostLedger(ledgerPath), { rows: [], sources: {} });
+    writeCostLedger(ledger, { ledgerPath, reportPath: join(dir, 'logs', 'COSTS.md') });
+    assert.deepEqual(readCostLedger(ledgerPath), ledger);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
