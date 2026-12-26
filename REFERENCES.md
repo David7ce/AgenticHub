@@ -75,6 +75,7 @@ Checked on 2026-12-26 against each project's own site and README; nothing was in
 | [boat](https://boat.dev) | Cloud Linux virtual machines for agents, with SSH and Docker | Paid, from $20 a month, which the owner finds expensive. `sbx` already isolates untrusted work on this machine | An agent has to run for hours with every machine off |
 | [BoxCraft](https://github.com/storytold/boxcraft) (MIT or Apache-2.0) | A virtual machine manager in Rust, like VirtualBox, with a CLI and an MCP server | No stable release, and it says it is **not a hardened sandbox**: never use it to contain an agent | It has a stable release, for ordinary virtual machines |
 | [Blood](https://blood-lang.org) ([code](https://github.com/anomalyco/blood), MIT) | A systems programming language from the makers of OpenCode | Early pre-alpha: no compatibility before 1.0, its own README says not for production, and Windows is experimental. Nothing here needs a compiled language | It reaches 1.0, or OpenCode asks for it |
+| [CVE MCP Server](https://github.com/mukul975/cve-mcp-server) (Apache-2.0 in its `LICENSE`, MIT on its page) | 28 tools for CVE, exploit, IP, domain and file-hash lookups | No task needs it: a project's dependencies are checked from the command line (`osv-scanner`, `npm audit`, Dependabot) without loading 28 tools. Its page and README disagree on tool names, and some tools want keys from other services | A task is real security triage: ranking many CVEs, or looking up suspicious IPs and files |
 
 ## Trust
 
