@@ -12,7 +12,7 @@ import { collectUsage } from './usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, readCostLedger, splitExcluded } from './usage/ledger.mjs';
 import { writeCostLedger } from './usage/report.mjs';
 import { limitsForRun } from './usage/limits.mjs';
-import { usageSummary, writeUsageSummary } from './usage/share.mjs';
+import { writeShared } from './usage/share.mjs';
 import { nativeSnapshots, queryCodexActivity, readOpenCodeStats } from './usage/native.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
 import { readOwners, readRemotes, remoteOnlyRows, remotesListedAt, updateRemotes } from './repos/remotes.mjs';
@@ -56,9 +56,10 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
       --write also reads the Go limits (usage/allowance.mjs).
 
   node workspaces-dashboard/tool/cli.mjs share
-      Write working/usage.json: quota and tokens per subscription, from the last
-      refresh, to read them outside this machine. Totals only, no projects. You
-      commit and push it with the notes.
+      Write into the private notes, to read them outside this machine:
+      working/usage.json (quota and tokens per subscription, from the last refresh)
+      and working/machines/<this machine>.json (what "status" says). You commit
+      and push them with the notes.
 
   node workspaces-dashboard/tool/cli.mjs remotes
       List every repository of your GitHub accounts now (needs gh), then build.
@@ -174,18 +175,22 @@ async function commandSync(options) {
 }
 
 async function commandStatus(options) {
-  updateRemotes({ maxAge: 3 * 60 * 60 * 1000 });
-  const found = await pendingRepos({ root: options.root, depth: options.depth, jobs: options.jobs, pushedSince: pushedAfter(readRemotes()) });
+  const found = await readPending(options);
   console.log(pendingText(found, remotesListedAt()));
   return 0;
 }
 
-function commandShare() {
-  const ledger = readCostLedger();
-  if (!ledger?.limits) throw new Error('no usage readings yet — run: node workspaces-dashboard/tool/cli.mjs refresh');
-  const now = new Date();
-  const summary = usageSummary(summarizeHome({ usageRows: ledger.rows, limits: ledger.limits, now }).usage, now);
-  console.log(`wrote ${writeUsageSummary(summary, WORKING_DIR)}`);
+/** The same reading for `status` and `share`. */
+function readPending(options) {
+  updateRemotes({ maxAge: 3 * 60 * 60 * 1000 });
+  return pendingRepos({ root: options.root, depth: options.depth, jobs: options.jobs, pushedSince: pushedAfter(readRemotes()) });
+}
+
+async function commandShare(options) {
+  const { limits, rows } = readCostLedger();
+  if (!limits) console.log('no usage readings yet (run refresh first): usage.json is left as it is');
+  const usage = limits ? summarizeHome({ usageRows: rows, limits }).usage : null;
+  for (const path of writeShared({ usage, found: await readPending(options), dir: WORKING_DIR })) console.log(`wrote ${path}`);
   return 0;
 }
 
@@ -286,7 +291,7 @@ async function main() {
       case 'stars': return await commandBuild(options, { withStars: true });
       case 'remotes': updateRemotes({ force: true }); await updateGitHubHistory(); return await commandBuild(options);
       case 'costs': return commandCosts(options);
-      case 'share': return commandShare();
+      case 'share': return await commandShare(options);
       case 'refresh': return await commandRefresh(options);
       default: return await commandBuild(options);
     }
