@@ -67,7 +67,7 @@ Node 22+, from any shell (PowerShell, Git Bash, WSL):
     node workspaces-dashboard/tool/cli.mjs remotes           # list all your GitHub repos now (needs gh) -> local/remotes.json
     node workspaces-dashboard/tool/cli.mjs costs             # scan local token histories (dry-run)
     node workspaces-dashboard/tool/cli.mjs costs --write     # reconcile logs/costs.json + COSTS.md, and read limits
-    node workspaces-dashboard/tool/cli.mjs share             # quota and tokens per subscription -> working/usage.json
+    node workspaces-dashboard/tool/cli.mjs share             # usage and pending work of this machine -> working/
     node --test "workspaces-dashboard/tool/test/*.test.mjs"
 
 To also pull every repo and list what is uncommitted or unpushed, run
@@ -85,10 +85,16 @@ Inicio, [index.html](index.html), opens the panel straight from disk
 opens the generated `dist/roadmap.html`, rebuilt from `working/ROADMAP.md`. The
 raw Markdown and its VS Code folder stay one click away.
 
-`share` writes `working/usage.json` from the last `refresh`, to read the usage outside this
-machine; you commit it with the private notes. It is not part of `refresh`, which would leave
-those notes with a change every time it runs. It holds totals only: no projects, users or
-models. The quota is the account's; the tokens are this machine's.
+`share` writes two files into the private notes, to read them outside this machine; you
+commit them with the notes. It is not part of `refresh`, which would leave those notes with a
+change every time it runs.
+
+- `working/usage.json`, from the last `refresh`: totals per subscription, with no projects,
+  users or models. The quota is the account's; the tokens are this machine's. A reading
+  already there that has not reset is kept when this machine has none or only an estimate.
+- `working/machines/<name>.json`: what `status` says, one file per machine, so two machines
+  never edit the same one. A repository is named only if `working/repos.md` lists its account;
+  any other (a client's, or one with no GitHub remote) is just counted.
 
 `build` is offline and read-only. `sync` never merges, resets or forces: a repo
 with uncommitted work, unpushed commits, no remote or no upstream is reported

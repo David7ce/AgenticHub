@@ -58,7 +58,7 @@ async function inspect(path, repo, { pushedSince, onFetch }) {
     otherBranches.length && `ramas sin subir: ${otherBranches.join(', ')}`,
     stashes && `stash ${stashes}`,
   ].filter(Boolean);
-  return { path, name: basename(repo), todo };
+  return { path, name: basename(repo), key, todo };
 }
 
 export async function pendingRepos({ root, depth = DEFAULT_DEPTH, jobs = 8, pushedSince = () => false, onFetch = () => {} } = {}) {
