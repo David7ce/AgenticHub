@@ -67,6 +67,7 @@ Node 22+, from any shell (PowerShell, Git Bash, WSL):
     node workspaces-dashboard/tool/cli.mjs remotes           # list all your GitHub repos now (needs gh) -> local/remotes.json
     node workspaces-dashboard/tool/cli.mjs costs             # scan local token histories (dry-run)
     node workspaces-dashboard/tool/cli.mjs costs --write     # reconcile logs/costs.json + COSTS.md, and read limits
+    node workspaces-dashboard/tool/cli.mjs share             # quota and tokens per subscription -> working/usage.json
     node --test "workspaces-dashboard/tool/test/*.test.mjs"
 
 To also pull every repo and list what is uncommitted or unpushed, run
@@ -83,6 +84,11 @@ Inicio, [index.html](index.html), opens the panel straight from disk
 (`file:///<your path>/AgenticHub/workspaces-dashboard/index.html`); its Roadmap tab
 opens the generated `dist/roadmap.html`, rebuilt from `working/ROADMAP.md`. The
 raw Markdown and its VS Code folder stay one click away.
+
+`share` writes `working/usage.json` from the last `refresh`, to read the usage outside this
+machine; you commit it with the private notes. It is not part of `refresh`, which would leave
+those notes with a change every time it runs. It holds totals only: no projects, users or
+models. The quota is the account's; the tokens are this machine's.
 
 `build` is offline and read-only. `sync` never merges, resets or forces: a repo
 with uncommitted work, unpushed commits, no remote or no upstream is reported

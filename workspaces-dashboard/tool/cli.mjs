@@ -12,6 +12,7 @@ import { collectUsage } from './usage/collectors.mjs';
 import { joinExcluded, keepRecords, mergeCostLedger, readCostLedger, splitExcluded } from './usage/ledger.mjs';
 import { writeCostLedger } from './usage/report.mjs';
 import { limitsForRun } from './usage/limits.mjs';
+import { usageSummary, writeUsageSummary } from './usage/share.mjs';
 import { nativeSnapshots, queryCodexActivity, readOpenCodeStats } from './usage/native.mjs';
 import { PROJECTS_DIR, TOOL_DIR, resolveRoot, toDisplayPath, toWindowsPath } from './core/paths.mjs';
 import { readOwners, readRemotes, remoteOnlyRows, remotesListedAt, updateRemotes } from './repos/remotes.mjs';
@@ -23,6 +24,8 @@ import { pendingRepos, pendingText, pushedAfter } from './repos/pending.mjs';
 import { syncRepos } from './repos/sync.mjs';
 import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
 import { COSTS_HTML, INDEX_HTML, REPOS_JSON, ROADMAP_HTML, writeSite } from './pages/build.mjs';
+import { summarizeHome } from './pages/home/home.mjs';
+import { WORKING_DIR } from './pages/shared/notes.mjs';
 
 const USAGE = `workspaces-dashboard — inventory of the git repos under the workspace root
 
@@ -52,6 +55,11 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
       (only Claude Code's own short limit-reached records are matched, by time).
       --write also reads the Go limits (usage/allowance.mjs).
 
+  node workspaces-dashboard/tool/cli.mjs share
+      Write working/usage.json: quota and tokens per subscription, from the last
+      refresh, to read them outside this machine. Totals only, no projects. You
+      commit and push it with the notes.
+
   node workspaces-dashboard/tool/cli.mjs remotes
       List every repository of your GitHub accounts now (needs gh), then build.
 
@@ -63,7 +71,7 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
 
 Options go before or after names; --help prints this.`;
 
-const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh', 'status']);
+const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh', 'status', 'share']);
 
 export function parseArgs(argv) {
   const options = {
@@ -172,6 +180,15 @@ async function commandStatus(options) {
   return 0;
 }
 
+function commandShare() {
+  const ledger = readCostLedger();
+  if (!ledger?.limits) throw new Error('no usage readings yet — run: node workspaces-dashboard/tool/cli.mjs refresh');
+  const now = new Date();
+  const summary = usageSummary(summarizeHome({ usageRows: ledger.rows, limits: ledger.limits, now }).usage, now);
+  console.log(`wrote ${writeUsageSummary(summary, WORKING_DIR)}`);
+  return 0;
+}
+
 async function commandCosts(options) {
   const previous = readCostLedger();
   const incoming = collectUsage({ workspaceRoot: options.root || resolveRoot() });
@@ -269,6 +286,7 @@ async function main() {
       case 'stars': return await commandBuild(options, { withStars: true });
       case 'remotes': updateRemotes({ force: true }); await updateGitHubHistory(); return await commandBuild(options);
       case 'costs': return commandCosts(options);
+      case 'share': return commandShare();
       case 'refresh': return await commandRefresh(options);
       default: return await commandBuild(options);
     }
