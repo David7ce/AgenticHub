@@ -33,6 +33,9 @@ follow the style of the file you edit (owner, 2026-12-23).
 
 ## Before you start
 
+First, on any machine, get the latest state: `git pull --ff-only` here and in
+`workspaces-dashboard/working/`. If it cannot fast-forward, say so; do not force it.
+
 0. Run `node agent-hub/hubctl/hubctl.mjs brief` first: uncommitted work and the roadmap's open
    projects in ≤40 lines.
 1. Working on one project? `brief --project NAME` prints only its notes; do not read the three
