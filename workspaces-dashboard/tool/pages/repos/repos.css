@@ -78,6 +78,7 @@ button.pin { padding: 0 2px; border: 0; background: none; cursor: pointer; opaci
 button.pin:hover { opacity: .8; }
 button.pin[aria-pressed="true"] { opacity: 1; filter: none; }
 button.pin:disabled { cursor: default; opacity: .1; }
+button.pin[aria-pressed="true"]:disabled { opacity: 1; }
 tbody tr.pinned { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
 tbody tr.pinned:hover { background: var(--hover); }
 

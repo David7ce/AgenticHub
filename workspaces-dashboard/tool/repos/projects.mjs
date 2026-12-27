@@ -25,6 +25,14 @@ export function parseProjects(text) {
 
 export const readProjects = (path = PROJECTS_PATH) => (existsSync(path) ? parseProjects(readFileSync(path, 'utf8')) : {});
 
+/** Private note: one `owner/repo` per line, pinned to the top of the table on every machine. */
+export const PINS_PATH = join(PROJECTS_DIR, 'working', 'pins.txt');
+
+export const parsePinList = (text) => String(text ?? '').split(/\r?\n/)
+  .map((line) => line.trim().toLowerCase()).filter((line) => line && !line.startsWith('#'));
+
+export const readPinList = (path = PINS_PATH) => (existsSync(path) ? parsePinList(readFileSync(path, 'utf8')) : []);
+
 /** Sets `project` (and `stars`, `fork`) on local and remote-only rows alike, in place. */
 export function applyProjects(rows, { accounts, mapping = {}, remotes = [] }) {
   const personal = new Map(accounts.map((name) => [name.toLowerCase(), name]));

@@ -178,7 +178,10 @@ function makeIcons(rows, ownerIcons, projectIcons) {
 /** More than this and the top of the table stops being a shortlist. */
 const MAX_PINS = 10;
 
-const pinId = (r) => r.owner + '/' + r.name;
+/** `owner/repo` of the remote, so a pin means the same repo on every machine. */
+function pinId(r) {
+  return (r.webUrl ? r.webUrl.replace(/^https?:\/\/[^/]+\//, '') : r.owner + '/' + r.name).toLowerCase();
+}
 
 /** The pins after clicking `id`; pinning past MAX_PINS changes nothing. */
 function togglePin(pins, id) {

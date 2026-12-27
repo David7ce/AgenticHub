@@ -17,6 +17,7 @@ import { visibleRows } from '../usage/rules.mjs';
 import { INDEX_ROOT_HTML, renderHomePage, summarizeHome } from './home/home.mjs';
 import { renderPage } from './repos/repos.mjs';
 import { renderRoadmapPage } from './roadmap/roadmap.mjs';
+import { readPinList } from '../repos/projects.mjs';
 import { readNotes } from './shared/notes.mjs';
 import { writeSharedAssets } from './shared/document.mjs';
 import { renderCostsPage } from './usage/usage.mjs';
@@ -41,7 +42,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null, remo
   const listed = [...rows, ...remoteRows];
   const offered = buildCatalog([...rows, ...remoteRows.filter((r) => !r.fork && !r.hidden)].map(repoIdentity)
     .concat(usageRows));
-  const html = renderPage(listed, [...days, ...remoteRows.map((r) => r.days ?? {})], meta, activity, offered);
+  const html = renderPage(listed, [...days, ...remoteRows.map((r) => r.days ?? {})], { ...meta, pinList: readPinList() }, activity, offered);
   const costsHtml = renderCostsPage(data, new Date(), { catalog, rows: usageRows });
   const notes = readNotes();
   const homeHtml = renderHomePage(summarizeHome({

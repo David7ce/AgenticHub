@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 
+import { parsePinList } from '../repos/projects.mjs';
+
 import { fetchRemotes, parseOwners, readRemotes, remoteOnlyRows, updateRemotes } from '../repos/remotes.mjs';
 
 const repo = (owner, name, extra = {}) => ({ owner, name, url: `https://github.com/${owner}/${name}`, fork: false, archived: false, pushedAt: '2026-12-01T10:00:00Z', createdAt: '2026-01-01T10:00:00Z', stars: 0, ...extra });
@@ -77,4 +79,6 @@ test('pins: capped at ten, kept on top in the order they came, broken storage me
   assert.deepEqual([...c.pinnedFirst(rows, ['me/d', 'me/b'])].map((r) => r.name), ['b', 'd', 'a', 'c']);
   assert.equal(c.parsePins('not json').length, 0);
   assert.equal(c.parsePins(null).length, 0);
+  assert.equal(c.pinId({ owner: 'me', name: 'x', webUrl: 'https://github.com/Org/Repo' }), 'org/repo');
+  assert.deepEqual(parsePinList('# note\nOrg/Repo\n\n  me/x  \n'), ['org/repo', 'me/x']);
 });
