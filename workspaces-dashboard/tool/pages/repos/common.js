@@ -176,7 +176,7 @@ function makeIcons(rows, ownerIcons, projectIcons) {
 // --- Pinned repos --------------------------------------------------------
 
 /** More than this and the top of the table stops being a shortlist. */
-const MAX_PINS = 10;
+const MAX_PINS = 15;
 
 /** `owner/repo` of the remote, so a pin means the same repo on every machine. */
 function pinId(r) {

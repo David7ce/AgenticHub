@@ -158,7 +158,7 @@ pages that have `<!--CALENDAR-->`. Page-specific CSS and JS use the same hashed 
 The page still opens straight from disk: `dist/` is self-contained as a folder, not
 one file.
 
-- The 📌 column pins up to 10 repositories to the top of that table. To have the same pins on every
+- The 📌 column pins up to 15 repositories to the top of that table. To have the same pins on every
   machine, list them in `working/pins.txt`, one `owner/repo` per line. Clicking a pin changes
   the list in that browser only, until the file changes; without the file the browser keeps them.
 - `dist/index.html` (Repos) lists every repository of your GitHub accounts, not only the

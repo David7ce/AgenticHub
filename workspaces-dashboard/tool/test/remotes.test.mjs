@@ -76,11 +76,11 @@ function pageHelpers() {
   return c;
 }
 
-test('pins: capped at ten, kept on top in the order they came, broken storage means none', () => {
+test('pins: capped at fifteen, kept on top in the order they came, broken storage means none', () => {
   const c = pageHelpers();
-  const ten = Array.from({ length: 10 }, (_, i) => `me/r${i}`);
-  assert.equal(c.togglePin(ten, 'me/extra').length, 10);
-  assert.equal(c.togglePin(ten, 'me/r0').includes('me/r0'), false);
+  const full = Array.from({ length: 15 }, (_, i) => `me/r${i}`);
+  assert.equal(c.togglePin(full, 'me/extra').length, 15);
+  assert.equal(c.togglePin(full, 'me/r0').includes('me/r0'), false);
   const rows = ['a', 'b', 'c', 'd'].map((name) => ({ owner: 'me', name }));
   assert.deepEqual([...c.pinnedFirst(rows, ['me/d', 'me/b'])].map((r) => r.name), ['b', 'd', 'a', 'c']);
   assert.equal(c.parsePins('not json').length, 0);
