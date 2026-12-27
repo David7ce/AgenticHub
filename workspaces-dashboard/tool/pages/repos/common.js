@@ -204,6 +204,21 @@ function parsePins(text) {
   }
 }
 
+/** Saved clicks, tied to the list file they were made over: editing the file resets them. */
+function savePins(file, pins) {
+  return JSON.stringify(file.length ? { file, pins } : pins);
+}
+
+/** The pins to show: the list file, unless this browser changed that same list. */
+function loadPins(file, saved) {
+  if (!file.length) return parsePins(saved);
+  try {
+    const value = JSON.parse(saved);
+    if (value && JSON.stringify(value.file) === JSON.stringify(file)) return parsePins(JSON.stringify(value.pins));
+  } catch { /* unreadable: the file decides */ }
+  return file.slice(0, MAX_PINS);
+}
+
 // --- Page chrome ---------------------------------------------------------
 
 // Opened from disk: a private window may throw on every storage access.

@@ -40,9 +40,10 @@ function initRepos(icons, selectedRange, filter) {
   // Counts and dates read best biggest/newest first.
   const state = { key: 'project', dir: 1, defaultDir: { pending: -1, shownCommits: -1, stars: -1, created: -1, lastCommit: -1 } };
   let visible = [];
-  // A pin list in the private notes decides for every machine; without one, the browser does.
-  const fromFile = DATA.pinList?.length > 0;
-  let pins = fromFile ? DATA.pinList : parsePins(stored('repos.pins'));
+  // The list in the private notes is the same on every machine; clicks change it in this browser.
+  const pinFile = DATA.pinList ?? [];
+  let pins = loadPins(pinFile, stored('repos.pins'));
+  const PIN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4z"/><path d="M12 15v6"/></svg>';
 
   const q = $('q');
   const workEl = $('workingOnly');
@@ -121,10 +122,10 @@ function initRepos(icons, selectedRange, filter) {
         : starMark;
 
     const pinned = pins.includes(pinId(r));
-    const full = !fromFile && !pinned && pins.length >= MAX_PINS;
-    const pinTitle = fromFile ? t('pinFile') : full ? t('pinFull', { n: MAX_PINS }) : t(pinned ? 'unpin' : 'pin');
+    const full = !pinned && pins.length >= MAX_PINS;
+    const pinTitle = full ? t('pinFull', { n: MAX_PINS }) : t(pinned ? 'unpin' : 'pin');
     const pin = '<button type="button" class="pin" data-pin="' + esc(pinId(r)) + '" aria-pressed="' + pinned + '"'
-      + (full || fromFile ? ' disabled' : '') + ' title="' + esc(pinTitle) + '" aria-label="' + esc(pinTitle) + '">📌</button>';
+      + (full ? ' disabled' : '') + ' title="' + esc(pinTitle) + '" aria-label="' + esc(pinTitle) + '">' + PIN_ICON + '</button>';
 
     return [
       ['class="pin-cell"', pin],
@@ -196,7 +197,7 @@ function initRepos(icons, selectedRange, filter) {
     const pin = event.target.closest('button.pin');
     if (pin) {
       pins = togglePin(pins, pin.dataset.pin);
-      writeStored('repos.pins', JSON.stringify(pins));
+      writeStored('repos.pins', savePins(pinFile, pins));
       render();
       return;
     }

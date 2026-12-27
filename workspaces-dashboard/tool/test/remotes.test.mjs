@@ -69,9 +69,15 @@ test('pills: on this PC hides remote-only rows; forks not cloned are hidden, and
   assert.deepEqual(shown({ localOnly: true, showForks: true }), [here]);
 });
 
-test('pins: capped at ten, kept on top in the order they came, broken storage means none', () => {
+/** The page's common script, run outside the browser. */
+function pageHelpers() {
   const c = { shellLang: () => 'es' };
   vm.runInNewContext(readFileSync(new URL('../pages/repos/common.js', import.meta.url), 'utf8'), c);
+  return c;
+}
+
+test('pins: capped at ten, kept on top in the order they came, broken storage means none', () => {
+  const c = pageHelpers();
   const ten = Array.from({ length: 10 }, (_, i) => `me/r${i}`);
   assert.equal(c.togglePin(ten, 'me/extra').length, 10);
   assert.equal(c.togglePin(ten, 'me/r0').includes('me/r0'), false);
@@ -81,4 +87,16 @@ test('pins: capped at ten, kept on top in the order they came, broken storage me
   assert.equal(c.parsePins(null).length, 0);
   assert.equal(c.pinId({ owner: 'me', name: 'x', webUrl: 'https://github.com/Org/Repo' }), 'org/repo');
   assert.deepEqual(parsePinList('# note\nOrg/Repo\n\n  me/x  \n'), ['org/repo', 'me/x']);
+});
+
+test('pins: clicks override the list file until the file changes', () => {
+  const c = pageHelpers();
+  const file = ['me/a', 'me/b'];
+  assert.deepEqual([...c.loadPins(file, null)], file);
+  const saved = c.savePins(file, ['me/b', 'me/c']);
+  assert.deepEqual([...c.loadPins(file, saved)], ['me/b', 'me/c']);
+  assert.deepEqual([...c.loadPins(['me/a'], saved)], ['me/a']);
+  assert.deepEqual([...c.loadPins(file, 'not json')], file);
+  // Without a file the browser list is all there is.
+  assert.deepEqual([...c.loadPins([], c.savePins([], ['me/c']))], ['me/c']);
 });
