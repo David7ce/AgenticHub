@@ -22,6 +22,14 @@ say why. It is public: nothing personal goes here.
 - **Reversible.** Small commits, pushed. A backup of what is not in git.
 - **Free to work, limited where it cannot be undone.**
 
+## Tasks and roadmaps
+
+- Do a task only if you want it and will be glad of the result. If not, do not start it,
+  or stop and drop it.
+- Aim for the result, not for perfection.
+- Plan and add tasks at a good time of day, not late at night. Rest comes first: a good
+  state of mind and body does better work.
+
 ## Every project has
 
 - `README.md`: what it is and how to run it.

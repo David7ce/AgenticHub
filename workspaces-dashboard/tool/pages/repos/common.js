@@ -173,6 +173,34 @@ function makeIcons(rows, ownerIcons, projectIcons) {
   };
 }
 
+// --- Pinned repos --------------------------------------------------------
+
+/** More than this and the top of the table stops being a shortlist. */
+const MAX_PINS = 10;
+
+const pinId = (r) => r.owner + '/' + r.name;
+
+/** The pins after clicking `id`; pinning past MAX_PINS changes nothing. */
+function togglePin(pins, id) {
+  if (pins.includes(id)) return pins.filter((pin) => pin !== id);
+  return pins.length < MAX_PINS ? [...pins, id] : pins;
+}
+
+/** Pinned rows on top; each group keeps the order it came in. */
+function pinnedFirst(rows, pins) {
+  return [...rows].sort((a, b) => pins.includes(pinId(b)) - pins.includes(pinId(a)));
+}
+
+/** Pins saved in this browser; anything unreadable means none. */
+function parsePins(text) {
+  try {
+    const value = JSON.parse(text);
+    return Array.isArray(value) ? value.filter((pin) => typeof pin === 'string').slice(0, MAX_PINS) : [];
+  } catch {
+    return [];
+  }
+}
+
 // --- Page chrome ---------------------------------------------------------
 
 // Opened from disk: a private window may throw on every storage access.

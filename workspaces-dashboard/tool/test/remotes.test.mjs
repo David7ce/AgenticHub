@@ -66,3 +66,15 @@ test('pills: on this PC hides remote-only rows; forks not cloned are hidden, and
   assert.deepEqual(shown({ localOnly: false, showForks: true }), [here, fork]);
   assert.deepEqual(shown({ localOnly: true, showForks: true }), [here]);
 });
+
+test('pins: capped at ten, kept on top in the order they came, broken storage means none', () => {
+  const c = { shellLang: () => 'es' };
+  vm.runInNewContext(readFileSync(new URL('../pages/repos/common.js', import.meta.url), 'utf8'), c);
+  const ten = Array.from({ length: 10 }, (_, i) => `me/r${i}`);
+  assert.equal(c.togglePin(ten, 'me/extra').length, 10);
+  assert.equal(c.togglePin(ten, 'me/r0').includes('me/r0'), false);
+  const rows = ['a', 'b', 'c', 'd'].map((name) => ({ owner: 'me', name }));
+  assert.deepEqual([...c.pinnedFirst(rows, ['me/d', 'me/b'])].map((r) => r.name), ['b', 'd', 'a', 'c']);
+  assert.equal(c.parsePins('not json').length, 0);
+  assert.equal(c.parsePins(null).length, 0);
+});

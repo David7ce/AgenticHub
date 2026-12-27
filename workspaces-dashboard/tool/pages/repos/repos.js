@@ -40,6 +40,7 @@ function initRepos(icons, selectedRange, filter) {
   // Counts and dates read best biggest/newest first.
   const state = { key: 'project', dir: 1, defaultDir: { pending: -1, shownCommits: -1, stars: -1, created: -1, lastCommit: -1 } };
   let visible = [];
+  let pins = parsePins(stored('repos.pins'));
 
   const q = $('q');
   const workEl = $('workingOnly');
@@ -117,7 +118,14 @@ function initRepos(icons, selectedRange, filter) {
         ? '<a href="' + esc(r.webUrl) + '" target="_blank" rel="noopener" title="' + esc(t('starsOnGithub', { n: r.stars })) + '">' + starMark + '</a>'
         : starMark;
 
+    const pinned = pins.includes(pinId(r));
+    const full = !pinned && pins.length >= MAX_PINS;
+    const pinTitle = full ? t('pinFull', { n: MAX_PINS }) : t(pinned ? 'unpin' : 'pin');
+    const pin = '<button type="button" class="pin" data-pin="' + esc(pinId(r)) + '" aria-pressed="' + pinned + '"'
+      + (full ? ' disabled' : '') + ' title="' + esc(pinTitle) + '" aria-label="' + esc(pinTitle) + '">📌</button>';
+
     return [
+      ['class="pin-cell"', pin],
       ['class="nowrap"', icons.owner(r.owner) + esc(r.owner)],
       ['class="nowrap"', icons.project(r.owner, r.project) + esc(r.project)],
       // The branch only shows when it is not the usual main/master.
@@ -165,14 +173,15 @@ function initRepos(icons, selectedRange, filter) {
     // By name first: the sort is stable, so rows of one project stay in name order.
     visible.sort(compareBy('displayName', 1));
     if (state.key) visible.sort(compareBy(state.key === 'name' ? 'displayName' : state.key, state.dir));
+    visible = pinnedFirst(visible, pins);
     $('commitsLabel').textContent = t(range ? 'commitsPeriodLabel' : 'commits');
     const forksHidden = shown.showForks || shown.localOnly ? 0 : rows.filter((r) => r.remoteOnly && r.fork && !r.hidden).length;
     $('count').textContent = t('showing', { shown: visible.length, total: rows.filter((r) => !r.hidden).length })
       + (forksHidden ? ' ' + t('forksHidden', { n: forksHidden }) : '');
     paintSync();
     body.innerHTML = visible.length
-      ? visible.map((r) => '<tr>' + cells(r) + '</tr>').join('')
-      : '<tr><td colspan="10" class="empty">'
+      ? visible.map((r) => (pins.includes(pinId(r)) ? '<tr class="pinned">' : '<tr>') + cells(r) + '</tr>').join('')
+      : '<tr><td colspan="11" class="empty">'
         + esc(view === 'working' && !workingTotal ? t('emptyWorking', { n: rows.length }) : t('emptyFilter')) + '</td></tr>';
   }
 
@@ -182,6 +191,13 @@ function initRepos(icons, selectedRange, filter) {
   wireSort($('reposTable'), state, render);
 
   body.addEventListener('click', (event) => {
+    const pin = event.target.closest('button.pin');
+    if (pin) {
+      pins = togglePin(pins, pin.dataset.pin);
+      writeStored('repos.pins', JSON.stringify(pins));
+      render();
+      return;
+    }
     const button = event.target.closest('button.copy-code');
     if (button) copyWithFeedback(button, codeNewWindowCommand(button.dataset.path), '✓', '×');
   });

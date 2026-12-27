@@ -72,5 +72,14 @@ button.copy-code { margin-left: 4px; padding: 2px 6px; font-size: 11px; line-hei
   border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 6px; cursor: pointer; }
 button.copy-code:hover { color: var(--accent); border-color: var(--accent); }
 
+/* Pinned repos: a narrow first column, and a faint tint on the rows kept on top. */
+th:first-child, td.pin-cell { width: 34px; padding-left: 8px; padding-right: 4px; }
+button.pin { padding: 0 2px; border: 0; background: none; cursor: pointer; opacity: .25; filter: grayscale(1); }
+button.pin:hover { opacity: .8; }
+button.pin[aria-pressed="true"] { opacity: 1; filter: none; }
+button.pin:disabled { cursor: default; opacity: .1; }
+tbody tr.pinned { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+tbody tr.pinned:hover { background: var(--hover); }
+
 @media (max-width: 680px) {
 }

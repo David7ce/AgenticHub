@@ -1,6 +1,7 @@
 # Roadmap
 
 Open work on AgenticHub itself, under its [direction](agent-hub/docs/direction.md).
+Items follow [Tasks and roadmaps](STANDARDS.md#tasks-and-roadmaps).
 It is public and generic. Personal plans, machines and accounts go in the private
 notes (`workspaces-dashboard/working/`).
 
