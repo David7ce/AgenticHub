@@ -245,7 +245,7 @@ test('every_page_carries_the_same_icon', () => {
 test('header follows the stored language', () => {
   const nodes = {};
   const element = () => ({ textContent: '', title: '', value: '', addEventListener() {}, setAttribute() {}, getAttribute: () => null });
-  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabRepos', 'tabIa', 'tabRoadmap', 'themeBtn', 'shellStamp', 'lang']) nodes[id] = element();
+  for (const id of ['shellTitle', 'brandText', 'brandHome', 'skipLink', 'tabCalendar', 'tabRepos', 'tabIa', 'tabRoadmap', 'themeBtn', 'shellStamp', 'lang']) nodes[id] = element();
   const root = { lang: '', getAttribute: () => null, setAttribute() {} };
   const context = {
     localStorage: { getItem: (k) => (k === 'lang' ? 'en' : null), setItem() {} },

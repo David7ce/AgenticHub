@@ -4,18 +4,18 @@
 
 const SHELL_COPY = {
   es: {
-    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', skip: 'Saltar al contenido',
+    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', tabCalendar: 'Calendario', skip: 'Saltar al contenido',
     tabRoadmapTitle: 'Abre la vista del roadmap generada desde ROADMAP.md',
     toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Dashboard · Inicio', pageRepos: 'Workspaces Dashboard · Repositorios', pageIa: 'Workspaces Dashboard · Uso de IA',
-    pageRoadmap: 'Workspaces Dashboard · Roadmap',
+    pageRoadmap: 'Workspaces Dashboard · Roadmap', pageCalendar: 'Workspaces Dashboard · Calendario',
   },
   en: {
-    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', skip: 'Skip to content',
+    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', tabCalendar: 'Calendar', skip: 'Skip to content',
     tabRoadmapTitle: 'Opens the roadmap view generated from ROADMAP.md',
     toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Dashboard · Home', pageRepos: 'Workspaces Dashboard · Repositories', pageIa: 'Workspaces Dashboard · AI Usage',
-    pageRoadmap: 'Workspaces Dashboard · Roadmap',
+    pageRoadmap: 'Workspaces Dashboard · Roadmap', pageCalendar: 'Workspaces Dashboard · Calendar',
   },
 };
 
@@ -103,10 +103,11 @@ function initShell({ tab, stamp, onLang }) {
     const copy = SHELL_COPY[lang];
     // A page without the selector has Spanish content: the document stays Spanish.
     root.lang = langEl ? lang : 'es';
-    document.title = tab === 'ia' ? copy.pageIa : tab === 'home' ? copy.pageHome : tab === 'roadmap' ? copy.pageRoadmap : copy.pageRepos;
+    document.title = tab === 'ia' ? copy.pageIa : tab === 'home' ? copy.pageHome : tab === 'roadmap' ? copy.pageRoadmap : tab === 'calendar' ? copy.pageCalendar : copy.pageRepos;
     byId('brandText').textContent = copy.title;
     byId('brandHome').setAttribute('aria-label', copy.homeLabel);
     byId('skipLink').textContent = copy.skip;
+    byId('tabCalendar').textContent = copy.tabCalendar;
     byId('tabRepos').textContent = copy.tabRepos;
     byId('tabIa').textContent = copy.tabIa;
     byId('tabRoadmap').textContent = copy.tabRoadmap;
@@ -138,7 +139,7 @@ function initShell({ tab, stamp, onLang }) {
   // Pages without filters (Inicio) still pass them on.
   const filter = (globalThis.location?.hash ?? '').slice(1).split('&').find((part) => part.startsWith('f='));
   if (filter) setFilterLinks(filter);
-  initTabFocus(['tabRepos', 'tabIa', 'tabRoadmap'].map(byId).filter(Boolean));
+  initTabFocus(['tabCalendar', 'tabRepos', 'tabRoadmap', 'tabIa'].map(byId).filter(Boolean));
   return { paint };
 }
 

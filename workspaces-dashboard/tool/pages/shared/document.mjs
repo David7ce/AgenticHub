@@ -32,6 +32,7 @@ export const ASSETS_DIRNAME = 'shared';
  * hashed files instead of being inlined. They live next to the page sources.
  */
 export const PAGE_ASSETS = [
+  'agenda/agenda.css', 'agenda/expand.js', 'agenda/agenda.js',
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
   'roadmap/roadmap.css', 'roadmap/roadmap.js',
@@ -51,6 +52,7 @@ const GENERATED_NOTE = (from) => `// Generated from ${from} by the build; do not
 
 /** Modules served to the browser: the build and the pages run the same source. */
 const GENERATED = {
+  'agenda/expand.js': () => GENERATED_NOTE('agenda/expand.mjs') + toClassicScript(readPageAsset('agenda/expand.mjs')),
   'filter-state.js': () => GENERATED_NOTE('shared/filter-state.mjs') + toClassicScript(readPageAsset('shared/filter-state.mjs')),
   'usage/rules.js': () => GENERATED_NOTE('usage/rules.mjs') + toClassicScript(readPageAsset('../usage/rules.mjs')),
 };
@@ -114,7 +116,7 @@ export function sharedTags({ calendar = true, assets = sharedAssets(), base = ''
  * Fill the shell placeholders of a page template: `<!--SHARED_CSS-->`,
  * `<!--SHARED_JS-->`, `<!--SHELL-->` and `<!--CALENDAR-->`.
  *
- * `tab` marks the current tab ('home' | 'repos' | 'ia' | 'roadmap'). Options:
+ * `tab` marks the current tab ('home' | 'repos' | 'ia' | 'roadmap' | 'calendar'). Options:
  *   page     this page's own assets (PAGE_ASSETS names), linked after the shared ones;
  *   base     path from the page to dist/ ('' inside dist/, 'dist/' from the root);
  *   stamp    text under the title, when the page ships it rendered (Inicio).
@@ -128,6 +130,7 @@ export function applyShell(html, tab, { stamp = '', base = '', page = [] } = {})
     .replace('{{HOME_HREF}}', base ? 'index.html' : '../index.html')
     .replace('{{ROADMAP_HREF}}', `${base}roadmap.html`)
     .replace('{{HOME_CURRENT}}', tab === 'home' ? ' aria-current="page"' : '')
+    .replace('{{CALENDAR_CURRENT}}', tab === 'calendar' ? ' aria-current="page"' : '')
     .replace('{{REPOS_CURRENT}}', tab === 'repos' ? ' aria-current="page"' : '')
     .replace('{{IA_CURRENT}}', tab === 'ia' ? ' aria-current="page"' : '')
     .replace('{{ROADMAP_CURRENT}}', tab === 'roadmap' ? ' aria-current="page"' : '')
@@ -143,7 +146,7 @@ export function applyShell(html, tab, { stamp = '', base = '', page = [] } = {})
 
 /** One assembly path for all offline pages: shell, data, assets and content slots. */
 export function renderDocument(template, tab, { data = {}, slots = {}, ...options } = {}) {
-  const titles = { home: 'Inicio', repos: 'Repositorios', ia: 'Uso de IA', roadmap: 'Roadmap' };
+  const titles = { home: 'Inicio', repos: 'Repositorios', ia: 'Uso de IA', roadmap: 'Roadmap', calendar: 'Calendario' };
   const script = Object.entries(data).map(([name, value]) => {
     if (!/^[A-Z][A-Z0-9_]*$/.test(name)) throw new Error(`Invalid page data name: ${name}`);
     return `const ${name} = ${JSON.stringify(value).replace(/</g, '\\u003c')};`;

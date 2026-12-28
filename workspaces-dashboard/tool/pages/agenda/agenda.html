@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{PAGE_TITLE}}</title>
+<!--SHARED_CSS-->
+</head>
+<body>
+<main class="wrap">
+  <!--SHELL-->
+
+  <p id="agNone" class="empty" data-k="none" hidden></p>
+  <div class="ag-layout">
+    <section class="card" aria-labelledby="agMonth">
+      <div class="ag-head">
+        <h2 id="agMonth"></h2>
+        <div>
+          <button type="button" id="agPrev" class="shell-tool">‹</button>
+          <button type="button" id="agToday" class="shell-tool" data-k="today"></button>
+          <button type="button" id="agNext" class="shell-tool">›</button>
+        </div>
+      </div>
+      <div class="ag-grid" id="agGrid"></div>
+      <p class="ag-legend" id="agLegend"></p>
+    </section>
+    <div>
+      <section class="card" aria-live="polite">
+        <h2 id="agDayTitle"></h2>
+        <ul class="ag-list" id="agDay"></ul>
+      </section>
+      <section class="card">
+        <h2 data-k="upcoming"></h2>
+        <ul class="ag-list" id="agNext8"></ul>
+      </section>
+    </div>
+  </div>
+  <p class="note" data-k="sourceNote"></p>
+</main>
+<!--PAGE_DATA-->
+<!--SHARED_JS-->
+</body>
+</html>

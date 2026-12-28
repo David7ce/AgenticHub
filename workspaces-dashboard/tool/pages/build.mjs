@@ -7,6 +7,7 @@
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { readCalendar, renderCalendarPage } from './agenda/agenda.mjs';
 import { buildCostsView } from './usage/view.mjs';
 import { subscriptionHistory } from '../usage/ledger.mjs';
 import { buildCatalog, makeIdentify, repoIdentity } from '../core/identity.mjs';
@@ -22,13 +23,14 @@ import { readNotes } from './shared/notes.mjs';
 import { writeSharedAssets } from './shared/document.mjs';
 import { renderCostsPage } from './usage/usage.mjs';
 
+export const CALENDAR_HTML = join(DIST_DIR, 'calendar.html');
 export const REPOS_JSON = join(DIST_DIR, 'repos.json');
 export const INDEX_HTML = join(DIST_DIR, 'index.html');
 export const COSTS_HTML = join(DIST_DIR, 'ai-usage.html');
 export const ROADMAP_HTML = join(DIST_DIR, 'roadmap.html');
 
 /** The only pages `dist/` may hold; anything else `.html` there is retired. */
-const PAGE_HTML = new Set(['index.html', 'ai-usage.html', 'roadmap.html']);
+const PAGE_HTML = new Set(['index.html', 'ai-usage.html', 'roadmap.html', 'calendar.html']);
 
 /** Write the offline inventory, token report, roadmap and the Inicio page after rendering all outputs. */
 export function writeSite(rows, days, meta, ledger = null, activity = null, remoteRows = []) {
@@ -57,6 +59,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null, remo
     generatedAtIso: String(meta.generatedAt ?? '').replace(' UTC', ':00Z').replace(' ', 'T'),
   }));
   const roadmapHtml = renderRoadmapPage({ notes, rows, root: meta.root, generatedAt: meta.generatedAt });
+  const calendarHtml = renderCalendarPage({ ics: readCalendar(), generatedAt: meta.generatedAt });
   mkdirSync(DIST_DIR, { recursive: true });
   writeSharedAssets(DIST_DIR);
   // Don't overwrite a newer reading produced by an active Claude status line.
@@ -79,6 +82,7 @@ export function writeSite(rows, days, meta, ledger = null, activity = null, remo
   writeFileSync(INDEX_HTML, html);
   writeFileSync(COSTS_HTML, costsHtml);
   writeFileSync(ROADMAP_HTML, roadmapHtml);
+  writeFileSync(CALENDAR_HTML, calendarHtml);
   writeFileSync(INDEX_ROOT_HTML, homeHtml);
   // A page retired from the build must not survive in an older dist/ clone.
   for (const entry of readdirSync(DIST_DIR, { withFileTypes: true })) {

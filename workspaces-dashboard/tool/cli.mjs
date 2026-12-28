@@ -31,7 +31,8 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
 
   node workspaces-dashboard/tool/cli.mjs [build] [--root DIR] [--depth N] [--jobs N]
       Scan every repo (state + your commits) and rewrite dist/repos.json,
-      dist/index.html, dist/ai-usage.html, dist/roadmap.html.
+      dist/index.html, dist/ai-usage.html, dist/roadmap.html,
+      dist/calendar.html.
       Offline and read-only.
 
   node workspaces-dashboard/tool/cli.mjs status
