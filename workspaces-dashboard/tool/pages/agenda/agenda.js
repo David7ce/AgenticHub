@@ -44,9 +44,12 @@
   const timeRange = (e) => (e.start ? `${e.start}–${e.end}` : copy().allDay);
   const isOff = (events) => events.some((e) => e.category === 'festivo' || e.category === 'vacaciones');
 
+  // An event is done when its title in the .ics starts with "Hecho:".
+  const name = (tag, event, className = "") => el(tag, `${className}${/^Hecho:/.test(event.title) ? " ag-done" : ""}`.trim(), event.title);
+
   function row(event, when) {
     const item = el('li');
-    item.append(el('span', `ag-dot cat-${event.category}`), el('span', 'ag-time', when), el('span', '', event.title));
+    item.append(el('span', `ag-dot cat-${event.category}`), el('span', 'ag-time', when), name('span', event));
     item.firstChild.title = copy()[event.category] ?? '';
     return item;
   }
@@ -75,7 +78,7 @@
       // Phones hide the names, so the cell says them to a screen reader.
       cell.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...events.filter((e) => !e.start).map((e) => e.title)].join(', '));
       cell.append(el('b', '', String(Number(date.slice(8)))));
-      for (const e of events.filter((x) => !x.start)) cell.append(el('span', 'ag-name', e.title));
+      for (const e of events.filter((x) => !x.start)) cell.append(name('span', e, 'ag-name'));
       const dots = el('span', 'ag-dots');
       for (const c of CATEGORIES) if (events.some((e) => e.category === c)) dots.append(el('span', `ag-dot cat-${c}`));
       cell.append(dots);
@@ -98,7 +101,7 @@
       column.append(head);
       for (const e of events) {
         const block = el('div', `ag-block cat-${e.category}`);
-        block.append(el('span', 'ag-time', timeRange(e)), el('span', '', e.title));
+        block.append(el('span', 'ag-time', timeRange(e)), name('span', e));
         column.append(block);
       }
       return column;

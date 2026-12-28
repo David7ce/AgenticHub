@@ -21,6 +21,7 @@
 .ag-cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .ag-cell.holiday, .ag-column.holiday { background: var(--danger-soft); }
 .ag-name { display: none; font-size: 11px; line-height: 1.25; }
+.ag-done { text-decoration: line-through; color: var(--muted); }
 .ag-dots { margin-top: auto; display: flex; flex-wrap: wrap; gap: 3px; }
 .ag-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: inline-block; flex: none; }
 
