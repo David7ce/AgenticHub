@@ -74,3 +74,22 @@ and where to get icons and images.
 - One place for each fact; link to it instead of copying.
 - Short, in plain language, updated in the same change as the code.
 - Decisions that are hard to guess from the code are written down with their reason.
+
+## Web
+
+For every web interface. The target is WCAG 2.2 level AA.
+
+- **Structure.** Semantic HTML, one `h1` per page, a skip link, `lang` set. A table of
+  contents only when a page is long enough to need one.
+- **Responsive.** Works from 320 px wide with no horizontal scroll.
+- **Keyboard.** Everything works without a mouse, with a visible focus.
+- **Text size.** Sizes in `rem`, so the browser setting applies. Reading apps also offer
+  a size control: normal, 115 %, 130 %, 150 %.
+- **Theme.** System, light and dark. The system is the default.
+- **Contrast.** AA in both themes. Reading apps also offer system, normal and high.
+- **Preferences.** Saved in the browser and applied before the first paint. No account,
+  no cookies.
+- **Motion.** Respect `prefers-reduced-motion`.
+- **Progressive.** The content reads without JavaScript.
+- **Images.** Right size, lazy below the first screen, `alt` empty when the name is next to it.
+- **Check.** Run axe on the main page types, in each theme, before calling it done.
