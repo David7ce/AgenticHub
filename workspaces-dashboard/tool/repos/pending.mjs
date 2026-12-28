@@ -14,8 +14,12 @@ import { resolveRemote } from './remote.mjs';
 import { DEFAULT_DEPTH, filterExcludedRepos, findRepos, readHiddenWork, readState } from './scan.mjs';
 import { repoKeyFromWebUrl } from './stars.mjs';
 
+// A failed fetch leaves an empty FETCH_HEAD behind: that is no contact.
 const mtime = (path) => {
-  try { return statSync(path).mtimeMs; } catch { return 0; }
+  try {
+    const stat = statSync(path);
+    return stat.size ? stat.mtimeMs : 0;
+  } catch { return 0; }
 };
 
 /** When this clone last heard from its remote: fetch, push or the clone itself. */
@@ -30,6 +34,12 @@ async function lastContact(repo, upstream) {
 export function pushedAfter(remotes) {
   const pushed = new Map(remotes.map((r) => [`${r.owner}/${r.name}`.toLowerCase(), Date.parse(r.pushedAt)]));
   return ({ key, contact }) => Boolean(key && pushed.get(key) > contact);
+}
+
+/** For `sync`: true only when GitHub lists the repo and nothing was pushed since this clone's last contact. */
+export function unchangedSince(remotes) {
+  const pushed = new Map(remotes.map((r) => [`${r.owner}/${r.name}`.toLowerCase(), Date.parse(r.pushedAt)]));
+  return async (repo, key, upstream) => pushed.has(key) && pushed.get(key) < await lastContact(repo, upstream);
 }
 
 async function inspect(path, repo, { pushedSince, onFetch }) {

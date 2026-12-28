@@ -20,7 +20,7 @@ import { applyProjects, readProjects } from './repos/projects.mjs';
 import { readHistory, updateHistory } from './repos/history.mjs';
 import { activityOf, addActivity, DEFAULT_DEPTH, scanRepos } from './repos/scan.mjs';
 import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos/stars.mjs';
-import { pendingRepos, pendingText, pushedAfter } from './repos/pending.mjs';
+import { pendingRepos, unchangedSince, pendingText, pushedAfter } from './repos/pending.mjs';
 import { syncRepos } from './repos/sync.mjs';
 import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
 import { COSTS_HTML, INDEX_HTML, REPOS_JSON, ROADMAP_HTML, writeSite } from './pages/build.mjs';
@@ -40,11 +40,12 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
       list is over 3 hours old, and fetches only the clones pushed since their
       last fetch.
 
-  node workspaces-dashboard/tool/cli.mjs sync [NAME...] [--fetch] [--dry-run] [--jobs N]
+  node workspaces-dashboard/tool/cli.mjs sync [NAME...] [--fetch] [--dry-run] [--all] [--jobs N]
       Fetch and fast-forward repos (no names = all). Uncommitted work, unpushed
       commits, no remote or no upstream -> reported and left alone. --fetch
-      skips the fast-forward. Without an ssh-agent it goes one repo at a time;
-      --jobs N forces N in parallel.
+      skips the fast-forward. A repo GitHub lists with no push since its last fetch
+      is not fetched; --all fetches every one. Outside Windows, without an
+      ssh-agent it goes one repo at a time; --jobs N forces N in parallel.
 
   node workspaces-dashboard/tool/cli.mjs stars [--refresh] [--max-age DAYS] [build options]
       Refresh GitHub star counts in local/stars.json (network; GITHUB_TOKEN
@@ -91,6 +92,7 @@ export function parseArgs(argv) {
       case '--root': options.root = value(); break;
       case '--depth': options.depth = Number(value()); break;
       case '--jobs': options.jobs = Number(value()); options.jobsSet = true; break;
+      case '--all': options.all = true; break;
       case '--fetch': options.fetch = true; break;
       case '--dry-run': options.dryRun = true; break;
       case '--refresh': options.refresh = true; break;
@@ -169,7 +171,10 @@ async function commandBuild(options, { withStars = false } = {}) {
 async function commandSync(options) {
   if (!existsSync(REPOS_JSON)) throw new Error('dist/repos.json is missing — run: node workspaces-dashboard/tool/cli.mjs build');
   const rows = JSON.parse(readFileSync(REPOS_JSON, 'utf8'));
+  // A fresh list from GitHub tells which clones need no fetch; without it, fetch them all.
+  const listed = !options.all && !options.dryRun && updateRemotes({ force: true });
   const { summary } = await syncRepos(rows, {
+    unchanged: listed ? unchangedSince(readRemotes()) : undefined,
     names: options.names, pull: !options.fetch, dryRun: options.dryRun, parallel: options.jobsSet, jobs: options.jobs,
   });
   return summary.failed ? 1 : 0;

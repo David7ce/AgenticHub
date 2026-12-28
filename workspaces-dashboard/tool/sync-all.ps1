@@ -8,10 +8,9 @@ param([switch]$DryRun)
 $ErrorActionPreference = 'Stop'
 $cli = Join-Path $PSScriptRoot 'cli.mjs'
 if ($DryRun) { node $cli sync --dry-run; exit $LASTEXITCODE }
-node $cli build   # so that new or removed repos are in the list sync reads
-node $cli sync
 if (-not $env:GITHUB_TOKEN -and (Get-Command gh -ErrorAction SilentlyContinue)) { $env:GITHUB_TOKEN = (gh auth token) }
-node $cli stars --refresh
+node $cli stars   # builds the list sync reads; asks only for stars older than their TTL
+node $cli sync
 node $cli refresh
 node (Join-Path $PSScriptRoot '../../agent-hub/hubctl/hubctl.mjs') brief
 

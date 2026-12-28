@@ -63,6 +63,7 @@ Node 22+, from any shell (PowerShell, Git Bash, WSL):
     node workspaces-dashboard/tool/cli.mjs sync [NAME...]    # fetch + fast-forward clean repos
     node workspaces-dashboard/tool/cli.mjs sync --dry-run    # what would happen
     node workspaces-dashboard/tool/cli.mjs sync --fetch      # fetch only
+    node workspaces-dashboard/tool/cli.mjs sync --all        # fetch even repos GitHub lists as unchanged
     node workspaces-dashboard/tool/cli.mjs stars [--refresh] # GitHub stars -> local/stars.json, then build
     node workspaces-dashboard/tool/cli.mjs remotes           # list all your GitHub repos now (needs gh) -> local/remotes.json
     node workspaces-dashboard/tool/cli.mjs costs             # scan local token histories (dry-run)

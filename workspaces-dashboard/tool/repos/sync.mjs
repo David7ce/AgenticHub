@@ -9,10 +9,11 @@ import { runGit } from '../core/git.mjs';
 import { toLocalPath } from '../core/paths.mjs';
 import { mapPool } from '../core/pool.mjs';
 import { readState } from './scan.mjs';
+import { repoKeyFromWebUrl } from './stars.mjs';
 
 const oneLine = (text, max = 120) => String(text).replace(/\s+/g, ' ').trim().slice(0, max);
 
-async function syncOne(row, { pull, dryRun }) {
+async function syncOne(row, { pull, dryRun, unchanged }) {
   const local = toLocalPath(row.local);
   const result = (state, reason) => ({ name: row.displayName || row.name, local, state, reason });
 
@@ -27,8 +28,11 @@ async function syncOne(row, { pull, dryRun }) {
 
   // Fetch before deciding: it only moves remote-tracking refs, and it keeps the
   // Pull count truthful even for a repo skipped below.
-  const fetched = await runGit(local, ['fetch', '--quiet'], { timeout: 180_000 });
-  if (!fetched.ok) return result('fail', `fetch failed: ${oneLine(fetched.out)}`);
+  // A repo GitHub says is unchanged needs no network; the merge below is local.
+  if (!await unchanged(local, repoKeyFromWebUrl(row.webUrl)?.toLowerCase(), state.upstream)) {
+    const fetched = await runGit(local, ['fetch', '--quiet'], { timeout: 180_000 });
+    if (!fetched.ok) return result('fail', `fetch failed: ${oneLine(fetched.out)}`);
+  }
   if (busy) return result('skip', busyReason);
   if (!pull) return result('ok', 'fetched');
 
@@ -47,8 +51,9 @@ async function syncOne(row, { pull, dryRun }) {
  * @param pull      fast-forward after fetching
  * @param dryRun    report what would happen, touch nothing
  * @param parallel  fetch in parallel even without an ssh-agent
+ * @param unchanged (path, key, upstream) -> true to skip that repo's fetch
  */
-export async function syncRepos(rows, { names = [], pull = true, dryRun = false, parallel = false, jobs = 6, log = console.log } = {}) {
+export async function syncRepos(rows, { names = [], pull = true, dryRun = false, parallel = false, jobs = 6, unchanged = async () => false, log = console.log } = {}) {
   const wanted = new Set(names);
   const selected = wanted.size ? rows.filter((row) => wanted.has(row.name) || wanted.has(row.displayName)) : rows;
   if (!selected.length) {
@@ -56,11 +61,12 @@ export async function syncRepos(rows, { names = [], pull = true, dryRun = false,
   }
 
   // Without an agent, one at a time so a passphrase prompt is not buried.
-  const serial = !process.env.SSH_AUTH_SOCK && !parallel;
+  // The Windows agent is a named pipe and never sets SSH_AUTH_SOCK.
+  const serial = process.platform !== 'win32' && !process.env.SSH_AUTH_SOCK && !parallel;
   if (serial && selected.length > 1) {
     log(`no ssh-agent: fetching one repo at a time (${selected.length}); pass --jobs N to go parallel anyway`);
   }
-  const results = await mapPool(selected, serial ? 1 : jobs, (row) => syncOne(row, { pull, dryRun }));
+  const results = await mapPool(selected, serial ? 1 : jobs, (row) => syncOne(row, { pull, dryRun, unchanged }));
 
   const tags = { ok: 'ok  ', skip: 'skip', fail: 'FAIL', would: 'plan' };
   for (const result of results) log(`[${tags[result.state]}] ${result.name.padEnd(28)} ${result.reason}`);
