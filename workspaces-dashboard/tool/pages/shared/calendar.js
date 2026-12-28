@@ -1,5 +1,6 @@
 // Year heatmap shared by Projects and AI Usage. Data and selection bounds are
-// ISO dates in UTC; Gregorian years, weeks start on Monday.
+// ISO dates in UTC. Years, months and the first day of the week follow the calendar system
+// of the header menu (systems.js); Gregorian, Monday first, unless another one is chosen.
 const CAL_COPY = {
   es: {
     locale: 'es-ES', groupBy: 'Agrupar por', day: 'Día', week: 'Semana', month: 'Mes', year: 'Año',
@@ -12,6 +13,18 @@ const CAL_COPY = {
     prevYear: 'Previous year', nextYear: 'Next year', less: 'Less', more: 'More', clear: 'Clear',
     tipDay: '{value} on {label}', tipWeek: '{value} in the week of {label}', tipMonth: '{value} in {label}',
     weekOf: 'Week of {label}', all: 'All',
+  },
+  pt: {
+    locale: 'pt-PT', groupBy: 'Agrupar por', day: 'Dia', week: 'Semana', month: 'Mês', year: 'Ano',
+    prevYear: 'Ano anterior', nextYear: 'Ano seguinte', less: 'Menos', more: 'Mais', clear: 'Remover',
+    tipDay: '{value} em {label}', tipWeek: '{value} na semana de {label}', tipMonth: '{value} em {label}',
+    weekOf: 'Semana de {label}', all: 'Tudo',
+  },
+  fr: {
+    locale: 'fr-FR', groupBy: 'Grouper par', day: 'Jour', week: 'Semaine', month: 'Mois', year: 'Année',
+    prevYear: 'Année précédente', nextYear: 'Année suivante', less: 'Moins', more: 'Plus', clear: 'Retirer',
+    tipDay: '{value} le {label}', tipWeek: '{value} la semaine du {label}', tipMonth: '{value} en {label}',
+    weekOf: 'Semaine du {label}', all: 'Tout',
   },
 };
 
@@ -32,14 +45,20 @@ function addDays(iso, n) {
   return calIso(d);
 }
 
-/** Days since the Monday that starts the week. */
-function weekOffset(iso) { return (calDate(iso).getUTCDay() + 6) % 7; }
-function weekStart(iso) { return addDays(iso, -weekOffset(iso)); }
+const calSystem = () => (typeof shellSystem === 'function' ? shellSystem() : 'gregorian');
 
-function aggregateActivity(days) {
+/** Days since the day that starts the week. */
+function weekOffset(iso, system = 'gregorian') {
+  return (calDate(iso).getUTCDay() - (system === 'gregorian' ? 1 : SYSTEMS[system].weekStart) + 7) % 7;
+}
+function weekStart(iso, system) { return addDays(iso, -weekOffset(iso, system)); }
+/** A month block's key: `YYYY-MM` in the Gregorian calendar, its first day in the others. */
+function monthKey(iso, system = 'gregorian') { return system === 'gregorian' ? iso.slice(0, 7) : monthStart(iso, system); }
+
+function aggregateActivity(days, system = 'gregorian') {
   const sums = { day: new Map(), week: new Map(), month: new Map() };
   for (const [date, count] of days) {
-    for (const [granularity, key] of [['day', date], ['week', weekStart(date)], ['month', date.slice(0, 7)]]) {
+    for (const [granularity, key] of [['day', date], ['week', weekStart(date, system)], ['month', monthKey(date, system)]]) {
       sums[granularity].set(key, (sums[granularity].get(key) || 0) + count);
     }
   }
@@ -47,9 +66,10 @@ function aggregateActivity(days) {
 }
 
 /** Inclusive ISO dates of one heatmap block. */
-function periodRange(granularity, key) {
+function periodRange(granularity, key, system = 'gregorian') {
   if (granularity === 'day') return [key, key];
   if (granularity === 'week') return [key, addDays(key, 6)];
+  if (key.length > 7) return [key, addDays(shiftMonth(key, system, 1), -1)];
   const d = calDate(`${key}-01`);
   d.setUTCMonth(d.getUTCMonth() + 1, 0);
   return [`${key}-01`, calIso(d)];
@@ -66,12 +86,15 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   const copy = () => CAL_COPY[shellLang()];
   const localized = new Map();
   const fmt = (options) => {
-    const key = JSON.stringify([copy().locale, options]);
-    if (!localized.has(key)) localized.set(key, new Intl.DateTimeFormat(copy().locale, { timeZone: 'UTC', ...options }));
+    const locale = system === 'gregorian' ? copy().locale : `${copy().locale}-u-ca-${SYSTEMS[system].ca}`;
+    const key = JSON.stringify([locale, options]);
+    if (!localized.has(key)) localized.set(key, new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }));
     return localized.get(key);
   };
   const say = (key, vars = {}) => copy()[key].replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
   let levels;
+  let system = calSystem();
+  let shownDays = days;
   let years;
   let selection = null;
   // Modo Todo: toda la rejilla del año como una sola forma, con su contorno, en vez de recuadros sueltos.
@@ -91,13 +114,23 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   }
   if (['day', 'week', 'month'].includes(params.get('granularity'))) granularityEl.value = params.get('granularity');
 
-  const yearLabel = (iso) => iso.slice(0, 4);
+  const yearLabel = (iso) => (system === 'gregorian' ? iso.slice(0, 4) : String(systemYear(iso, system)));
   function replaceDays(nextDays, anchor) {
-    levels = aggregateActivity(nextDays);
+    shownDays = nextDays;
+    levels = aggregateActivity(nextDays, system);
     const dates = [today(), ...nextDays.keys()].sort();
     years = [];
-    for (let y = Number(dates[0].slice(0, 4)); y <= Number(dates.at(-1).slice(0, 4)); y++) {
-      years.unshift({ start: `${y}-01-01`, end: `${y}-12-31` });
+    if (system === 'gregorian') {
+      for (let y = Number(dates[0].slice(0, 4)); y <= Number(dates.at(-1).slice(0, 4)); y++) {
+        years.unshift({ start: `${y}-01-01`, end: `${y}-12-31` });
+      }
+    } else {
+      for (let iso = dates[0]; ;) {
+        const [start, end] = yearRange(iso, system);
+        years.unshift({ start, end });
+        if (end >= dates.at(-1)) break;
+        iso = addDays(end, 1);
+      }
     }
     yearEl.replaceChildren(...years.map(({ start }) => {
       const option = document.createElement('option');
@@ -119,8 +152,8 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   }
 
   function period(iso, granularity) {
-    const key = granularity === 'week' ? weekStart(iso)
-      : granularity === 'month' ? iso.slice(0, 7) : iso;
+    const key = granularity === 'week' ? weekStart(iso, system)
+      : granularity === 'month' ? monthKey(iso, system) : iso;
     const entry = levels[granularity].get(key);
     const count = entry?.count ?? 0;
     const label = granularity === 'week' ? weekLabel(key) : fmt(granularity === 'month'
@@ -130,7 +163,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   }
 
   function range() {
-    return selection && selection.granularity !== 'all' ? periodRange(selection.granularity, selection.key) : null;
+    return selection && selection.granularity !== 'all' ? periodRange(selection.granularity, selection.key, system) : null;
   }
 
   /** Todo: desde el primer día con datos hasta hoy. */
@@ -226,6 +259,13 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
 
   function render() {
     hideTip();
+    if (system !== calSystem()) {
+      // Another calendar: its years and blocks are others, so nothing stays selected.
+      system = calSystem();
+      selection = null;
+      allMode = false;
+      replaceDays(shownDays);
+    }
     const focusedDate = weeksEl.contains(document.activeElement) ? document.activeElement.dataset.date : null;
     const c = copy();
     part('title').textContent = titleText();
@@ -240,7 +280,8 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     const index = years.findIndex((y) => y.start === yearEl.value);
     const { start, end } = years[index];
     const granularity = allMode ? 'day' : granularityEl.value;
-    const offset = weekOffset(start);
+    const offset = weekOffset(start, system);
+    const firstDay = system === 'gregorian' ? 1 : SYSTEMS[system].weekStart;
     const cells = Array(offset).fill(null);
     for (let iso = start; iso <= end; iso = addDays(iso, 1)) cells.push(iso);
     while (cells.length % 7) cells.push(null);
@@ -261,13 +302,13 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     labels.replaceChildren(document.createElement('span'), ...Array.from({ length: 7 }, (_, i) => {
       const label = document.createElement('span');
       // Label Monday, Wednesday and Friday.
-      const dow = (1 + i) % 7;
+      const dow = (firstDay + i) % 7;
       if ([1, 3, 5].includes(dow)) label.textContent = weekday.format(calDate(addDays('2026-11-01', dow)));
       return label;
     }));
 
     const dayOffset = (iso) => offset + Math.round((calDate(iso) - calDate(start)) / 86400000);
-    const monthKeys = cells.map((iso) => iso && iso.slice(0, 7));
+    const monthKeys = cells.map((iso) => iso && monthKey(iso, system));
     const span = allMode ? allSpan() : null;
     const inAll = (iso) => Boolean(span && iso && iso >= span.from && iso <= span.to);
     const allSel = allMode ? allSelection(start) : null;
@@ -351,7 +392,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     });
     const monthFmt = fmt({ month: 'short' });
     for (let iso = start; iso <= end; ) {
-      const [, last] = periodRange('month', iso.slice(0, 7));
+      const [, last] = periodRange('month', monthKey(iso, system), system);
       const label = document.createElement('span');
       label.style.gridColumn = `${Math.floor(dayOffset(iso) / 7) + 1} / ${Math.floor(dayOffset(last < end ? last : end) / 7) + 2}`;
       label.textContent = monthFmt.format(calDate(iso));
@@ -360,7 +401,7 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     }
     let total = 0;
     for (const [date, entry] of levels.day) if (date >= start && date <= end) total += entry.count;
-    part('yearStat').innerHTML = yearText(total, Number(start.slice(0, 4)));
+    part('yearStat').innerHTML = yearText(total, Number(yearLabel(start)), [start, end]);
     part('yearPrev').disabled = index >= years.length - 1;
     part('yearNext').disabled = index <= 0;
     const keep = selection && selection.iso >= start && selection.iso <= end ? selection.iso : null;

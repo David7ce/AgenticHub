@@ -151,7 +151,7 @@ test('home_script_parses_and_has_matching_copy_keys', async () => {
   assert.doesNotThrow(() => new Function(source));
   const html = readFileSync(new URL('../pages/home/home.html', import.meta.url), 'utf8');
   const keys = [...html.matchAll(/data-k="(\w+)"/g)].map((m) => m[1]);
-  for (const lang of ['es', 'en']) {
+  for (const lang of ['es', 'en', 'pt', 'fr']) {
     const block = source.slice(source.indexOf(`  ${lang}: {`), source.indexOf('  },', source.indexOf(`  ${lang}: {`)));
     for (const key of keys) assert.ok(new RegExp(`\\b${key}:`).test(block), `${lang} copy has ${key}`);
   }

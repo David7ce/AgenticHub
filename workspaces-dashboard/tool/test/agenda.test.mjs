@@ -3,6 +3,7 @@
 //   node --test workspaces-dashboard/tool/test/
 
 import assert from 'node:assert/strict';
+import { SYSTEMS, monthStart, shiftMonth, startOfWeek, systemDay, yearRange } from '../pages/shared/systems.mjs';
 import test from 'node:test';
 
 import { parseCalendar, renderCalendarPage } from '../pages/agenda/agenda.mjs';
@@ -35,4 +36,19 @@ test('calendar_page_carries_the_events_and_marks_its_tab', () => {
   assert.match(html, /<a id="tabCalendar" href="calendar\.html" aria-current="page">/);
   assert.ok(html.includes('"title":"Job"') && !html.includes('<!--SHELL-->'));
   assert.doesNotThrow(() => renderCalendarPage(), 'a machine without the file still builds');
+});
+
+test('month_grid_follows_the_chosen_calendar', () => {
+  // 1 January 2027 is 23 Rajab 1448, 22 Tevet 5787 and 11 Dey 1405.
+  assert.deepEqual(['islamic', 'hebrew', 'persian'].map((s) => systemDay('2027-01-01', s)), [23, 22, 11]);
+  assert.equal(monthStart('2027-01-01', 'islamic'), '2026-12-10');
+  assert.equal(shiftMonth('2027-01-31', 'gregorian', 1), '2027-02-01', 'no month is skipped');
+  for (const system of Object.keys(SYSTEMS)) {
+    const next = shiftMonth('2027-01-01', system, 1);
+    assert.equal(systemDay(next, system), 1, system);
+    assert.equal(shiftMonth(next, system, -1), monthStart('2027-01-01', system), system);
+  }
+  assert.deepEqual(['gregorian', 'hebrew', 'persian'].map((s) => startOfWeek('2027-01-01', s)), ['2026-12-28', '2026-12-27', '2026-12-26']);
+  assert.deepEqual(yearRange('2027-01-01', 'gregorian'), ['2027-01-01', '2027-12-31']);
+  assert.deepEqual(yearRange('2027-01-01', 'persian'), ['2026-03-21', '2027-03-20']);
 });

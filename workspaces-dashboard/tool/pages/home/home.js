@@ -28,6 +28,32 @@ const HOME_COPY = {
     free: 'No quota', stale: 'over 6 h old: update it', built: 'Built',
     agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode Zen' },
   },
+  pt: {
+    repos: 'Repositórios', dirty: 'com alterações sem commit', ahead: 'com commits por enviar', noRemote: 'sem remoto',
+    clean: 'Nada pendente', ia: 'Uso de IA', roadmap: 'Roadmap', handoff: 'Handoff', journal: 'Journal', markdown: 'Markdown', owner: 'à espera do dono', blocked: 'bloqueado(s)', noRoadmap: 'Sem projetos abertos',
+    refresh: 'Atualizar:', copy: 'Copiar', copied: 'Copiado', copyFailed: 'Não foi possível copiar',
+    refreshNote: 'a partir de AgenticHub; a tarefa Workspaces-Refresh fá-lo a cada hora.',
+    iaNote: 'Barra: quota de toda a conta, sem filtrar. Marca vertical: parte do período já passada. Riscado: estimativa. Os tokens seguem os filtros.',
+    noData: 'Sem dados de IA', week: 'Semanal', month: 'Mensal', tokens: '{week} em 7 dias · {total} no total',
+    resets: 'reinicia {date}', expired: 'já reiniciou', old: 'leitura antiga', missing: 'sem leitura',
+    estimate_old: 'estimado: a leitura da conta é antiga',
+    record: 'estimado com o teu recorde', reference: 'estimado com a tua referência', go: 'estimado, últimos 30 dias a preço base',
+    free: 'Sem quota', stale: 'com mais de 6 h: atualiza', built: 'Gerado',
+    agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode Zen' },
+  },
+  fr: {
+    repos: 'Dépôts', dirty: 'avec des changements non commités', ahead: 'avec des commits à pousser', noRemote: 'sans dépôt distant',
+    clean: 'Rien en attente', ia: 'Usage de l’IA', roadmap: 'Roadmap', handoff: 'Handoff', journal: 'Journal', markdown: 'Markdown', owner: 'en attente du propriétaire', blocked: 'bloqué(s)', noRoadmap: 'Aucun projet ouvert',
+    refresh: 'Actualiser :', copy: 'Copier', copied: 'Copié', copyFailed: 'Copie impossible',
+    refreshNote: 'depuis AgenticHub ; la tâche Workspaces-Refresh le fait toutes les heures.',
+    iaNote: 'Barre : quota de tout le compte, sans filtre. Repère vertical : part de la période déjà écoulée. Rayé : estimation. Les tokens suivent les filtres.',
+    noData: 'Aucune donnée d’IA', week: 'Hebdomadaire', month: 'Mensuel', tokens: '{week} sur 7 jours · {total} au total',
+    resets: 'réinitialisation {date}', expired: 'déjà réinitialisé', old: 'relevé ancien', missing: 'aucun relevé',
+    estimate_old: 'estimé : le relevé du compte est ancien',
+    record: 'estimé d’après votre record', reference: 'estimé d’après votre référence', go: 'estimé, 30 derniers jours au prix de base',
+    free: 'Sans quota', stale: 'plus de 6 h : actualisez', built: 'Généré',
+    agents: { claude: 'Claude', opencode: 'OpenCode', codex: 'ChatGPT / Codex', zen: 'OpenCode Zen' },
+  },
 };
 
 (() => {
@@ -52,7 +78,7 @@ const HOME_COPY = {
   }
 
   function meter(item, t) {
-    const locale = shellLang() === 'en' ? 'en-US' : 'es-ES';
+    const locale = { es: 'es-ES', en: 'en-US', pt: 'pt-PT', fr: 'fr-FR' }[shellLang()];
     const by = item.by.filter((item) => filter.matches(item));
     const sum = (name) => shortTokens(by.reduce((total, group) => total + group[name], 0));
     const tokens = make('span', '', t.tokens.replace('{week}', sum('week')).replace('{total}', sum('total')));

@@ -300,7 +300,7 @@ test('renderPage: links ordered scripts and embeds data safely', () => {
     { root: 'D:\\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\\t' },
   );
   // Shared scripts, page scripts and the inline data block.
-  assert.equal((html.match(/<\/script>/g) || []).length, 10, 'three shared scripts, two filter scripts, four page scripts and the data block');
+  assert.equal((html.match(/<\/script>/g) || []).length, 11, 'four shared scripts, two filter scripts, four page scripts and the data block');
   assert.ok(html.includes('\\u003c/script>'), 'the data escapes <');
   assert.ok(!html.includes('/*STYLES*/') && !html.includes('/*SCRIPT*/'));
   for (const name of CLIENT_SCRIPTS) assert.ok(html.includes(`shared/repos/${name}?v=`), `${name} linked`);

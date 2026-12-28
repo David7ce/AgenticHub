@@ -139,7 +139,7 @@ shown apart because they barely cost allowance.
 The pages are one panel, **Workspaces Dashboard**, with the same header: the brand (icon + name) links
 to Inicio (`workspaces-dashboard/index.html`); the tabs are **Calendar** (`calendar.html`, read-only from `working/horario.ics`), **Repositories** (`dist/index.html`), **AI Usage**
 (`ai-usage.html`), **Roadmap** (`roadmap.html`, generated read-only from
-`working/ROADMAP.md`), ES/EN (Spanish by default) and light/dark. The notes are
+`working/ROADMAP.md`), ES/EN/PT/FR (Spanish by default) and light/dark. The notes are
 Markdown only: the roadmap page renders the note for reading and links the raw
 Markdown and VS Code; Handoff and Journal stay Markdown links. The choice is stored under `lang` / `theme`
 and carries across tabs. Projects and AI Usage share the annual activity
@@ -147,6 +147,10 @@ heatmap (`tool/pages/shared/calendar.js`), with day/week/month blocks: Gregorian
 years, weeks starting on Monday, UTC dates.
 Use arrow keys to move through the grid, Enter or Space to select, and Escape
 to clear. Preferences are remembered when browser storage is available.
+
+The Calendar grids and the activity heatmap of Projects and AI Usage can follow the Gregorian, Islamic (Umm al-Qura), Hebrew or Persian
+calendar (`tool/pages/shared/systems.mjs`; chosen in the header settings menu with language and theme, converted by the browser's `Intl`); events stay on their real day.
+The Calendar tab can also show public holidays of other countries and regions, asked to [date.nager.at](https://date.nager.at) only when you pick a place; the choice stays in the browser.
 
 The palette, the page frame, the header, the number format, the calendar and their
 scripts are written **once** to `dist/shared/` (`tokens.css`, `base.css`,

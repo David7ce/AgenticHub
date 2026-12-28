@@ -25,6 +25,28 @@ const ROADMAP_COPY = {
     noResults: 'No project matches the filter.', noProjects: 'There are no open projects in ROADMAP.md.',
     showing: 'Showing {shown} of {total}', generated: 'Generated',
   },
+  pt: {
+    kicker: 'Markdown como fonte única', updatedLabel: 'Atualizado', builtLabel: 'Vista gerada',
+    sourceNote: 'Edita working/ROADMAP.md: os agentes e o dono leem e escrevem esse Markdown. Esta página é regenerada com refresh e não se edita.',
+    refreshHint: 'regenera esta vista; o Markdown não muda.',
+    edit: 'Editar no VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
+    statProjects: 'Projetos abertos', statOwner: 'À espera do dono', statBlocked: 'Bloqueados', statNext: 'Com próximo passo',
+    badgeOwner: 'Dono', badgeBlocked: 'Bloqueado', searchLabel: 'Procurar no roadmap', searchPlaceholder: 'Procurar projeto, estado ou texto…',
+    onlyOwner: 'Só dono', clear: 'Limpar', all: 'Todas', noPriority: 'Sem prioridade', legend: 'Legenda e raízes',
+    noResults: 'Nenhum projeto corresponde ao filtro.', noProjects: 'Não há projetos abertos em ROADMAP.md.',
+    showing: 'A mostrar {shown} de {total}', generated: 'Gerado',
+  },
+  fr: {
+    kicker: 'Le Markdown comme source unique', updatedLabel: 'Mis à jour', builtLabel: 'Vue générée',
+    sourceNote: 'Modifiez working/ROADMAP.md : les agents et le propriétaire lisent et écrivent ce Markdown. Cette page est régénérée par refresh et ne se modifie pas.',
+    refreshHint: 'régénère cette vue ; le Markdown ne change pas.',
+    edit: 'Modifier dans VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
+    statProjects: 'Projets ouverts', statOwner: 'En attente du propriétaire', statBlocked: 'Bloqués', statNext: 'Avec une prochaine étape',
+    badgeOwner: 'Propriétaire', badgeBlocked: 'Bloqué', searchLabel: 'Rechercher dans la roadmap', searchPlaceholder: 'Rechercher un projet, un état ou un texte…',
+    onlyOwner: 'Propriétaire seul', clear: 'Effacer', all: 'Toutes', noPriority: 'Sans priorité', legend: 'Légende et racines',
+    noResults: 'Aucun projet ne correspond au filtre.', noProjects: 'Aucun projet ouvert dans ROADMAP.md.',
+    showing: '{shown} sur {total}', generated: 'Généré',
+  },
 };
 
 /**

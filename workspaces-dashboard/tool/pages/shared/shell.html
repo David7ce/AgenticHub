@@ -9,12 +9,16 @@
     <a id="tabRoadmap" href="{{ROADMAP_HREF}}"{{ROADMAP_CURRENT}}>Roadmap</a>
     <a id="tabIa" href="{{BASE}}ai-usage.html"{{IA_CURRENT}}>Uso de IA</a>
   </nav>
-  <div class="shell-controls">
-    <!--LANG--><select id="lang" class="shell-tool" aria-label="Idioma / Language">
-      <option value="es">ES</option><option value="en">EN</option>
-    </select><!--/LANG-->
-    <button id="themeBtn" class="shell-tool" type="button"></button>
-  </div>
+  <details class="shell-menu" id="settings">
+    <summary class="shell-tool" id="settingsBtn" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></summary>
+    <div class="shell-panel">
+      <!--LANG--><label class="shell-row"><span id="langLabel">Idioma</span><select id="lang" class="shell-tool">
+        <option value="es">ES</option><option value="en">EN</option><option value="pt">PT</option><option value="fr">FR</option>
+      </select></label><!--/LANG-->
+      <!--CALSYS-->
+      <div class="shell-row"><span id="themeLabel">Tema</span><button id="themeBtn" class="shell-tool" type="button"></button></div>
+    </div>
+  </details>
   <p class="shell-stamp" id="shellStamp">{{STAMP}}</p>
 </header>
 <span id="content" tabindex="-1"></span>

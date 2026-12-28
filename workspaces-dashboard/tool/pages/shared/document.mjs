@@ -17,13 +17,14 @@ export const readShared = (name) => readFileSync(new URL(name, SHARED_DIR), 'utf
 
 /** Written to `dist/shared/` and linked from every page. */
 export const SHARED_STYLES = ['tokens.css', 'base.css', 'shell.css'];
-export const SHARED_SCRIPTS = ['shell.js', 'format.js'];
+export const SHARED_SCRIPTS = ['systems.js', 'shell.js', 'format.js'];
 /** Only for pages that render the year calendar. */
 export const CALENDAR_STYLES = ['calendar.css'];
 export const CALENDAR_SCRIPTS = ['calendar.js'];
 /** The Users and Projects filters; filter-state.js is generated from its module. */
 export const FILTER_ASSETS = ['filter.css', 'filter-state.js', 'filter.js'];
-export const SHARED_ASSETS = [...SHARED_STYLES, ...SHARED_SCRIPTS, ...CALENDAR_STYLES, ...CALENDAR_SCRIPTS,
+// systems.js is generated from its module, like filter-state.js, so it is listed with PAGE_ASSETS.
+export const SHARED_ASSETS = [...SHARED_STYLES, ...SHARED_SCRIPTS.filter((name) => name !== 'systems.js'), ...CALENDAR_STYLES, ...CALENDAR_SCRIPTS,
   'filter.css', 'filter.js'];
 export const ASSETS_DIRNAME = 'shared';
 
@@ -32,12 +33,12 @@ export const ASSETS_DIRNAME = 'shared';
  * hashed files instead of being inlined. They live next to the page sources.
  */
 export const PAGE_ASSETS = [
-  'agenda/agenda.css', 'agenda/expand.js', 'agenda/agenda.js',
+  'agenda/agenda.css', 'agenda/expand.js', 'agenda/places.js', 'agenda/agenda.js',
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
   'roadmap/roadmap.css', 'roadmap/roadmap.js',
   'usage/usage.css', 'usage/rules.js', 'usage/copy.js', 'usage/chart.js', 'usage/usage.js',
-  'filter-state.js',
+  'filter-state.js', 'systems.js',
 ];
 const PAGE_URL = new URL('../', import.meta.url);
 export const readPageAsset = (name) => readFileSync(new URL(name, PAGE_URL), 'utf8');
@@ -53,6 +54,7 @@ const GENERATED_NOTE = (from) => `// Generated from ${from} by the build; do not
 /** Modules served to the browser: the build and the pages run the same source. */
 const GENERATED = {
   'agenda/expand.js': () => GENERATED_NOTE('agenda/expand.mjs') + toClassicScript(readPageAsset('agenda/expand.mjs')),
+  'systems.js': () => GENERATED_NOTE('shared/systems.mjs') + toClassicScript(readPageAsset('shared/systems.mjs')),
   'filter-state.js': () => GENERATED_NOTE('shared/filter-state.mjs') + toClassicScript(readPageAsset('shared/filter-state.mjs')),
   'usage/rules.js': () => GENERATED_NOTE('usage/rules.mjs') + toClassicScript(readPageAsset('../usage/rules.mjs')),
 };
@@ -127,6 +129,9 @@ export function sharedTags({ calendar = true, assets = sharedAssets(), base = ''
 export function applyShell(html, tab, { stamp = '', base = '', page = [] } = {}) {
   const header = readShared('shell.html')
     .replaceAll('{{BASE}}', base)
+    // The calendar system, on the tabs that draw a calendar.
+    .replace('<!--CALSYS-->', ['calendar', 'repos', 'ia'].includes(tab)
+      ? '<label class="shell-row"><span id="calLabel">Calendario</span><select id="calSystem" class="shell-tool"></select></label>' : '')
     .replace('{{HOME_HREF}}', base ? 'index.html' : '../index.html')
     .replace('{{ROADMAP_HREF}}', `${base}roadmap.html`)
     .replace('{{HOME_CURRENT}}', tab === 'home' ? ' aria-current="page"' : '')

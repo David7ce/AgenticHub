@@ -46,12 +46,12 @@
     if (period === 'all') return null;
     const now = today();
     if (period === 'day') return [now, now];
+    const system = shellSystem();
     if (period === 'week') {
-      const start = weekStartIso(now);
-      return [start, addDaysIso(start, 6)];
+      const start = startOfWeek(now, system);
+      return [start, shiftDays(start, 6)];
     }
-    const [year, month] = now.split('-').map(Number);
-    return [`${now.slice(0, 7)}-01`, new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)];
+    return [monthStart(now, system), shiftDays(shiftMonth(now, system, 1), -1)];
   }
   /** The preset a range matches exactly; null for a hand-picked calendar block. */
   function presetOf(range) {
@@ -96,14 +96,14 @@
   const pctText = (p) => !Number.isFinite(p) ? '—' : new Intl.NumberFormat(state.lang, {
     style: 'percent', maximumFractionDigits: 1,
   }).format(p < 1 ? Math.min(.999, p) : p);
-  const stamp = (iso) => (iso ? new Intl.DateTimeFormat(state.lang === 'es' ? 'es-ES' : 'en-US', {
+  const stamp = (iso) => (iso ? new Intl.DateTimeFormat({ es: 'es-ES', en: 'en-US', pt: 'pt-PT', fr: 'fr-FR' }[state.lang], {
     weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
   }).format(new Date(iso)) : '—');
   const num = (n) => make('span', { title: format(n) }, short(n));
   const dateLabel = (value) => {
     if (!value) return '—';
     const [year, month, day] = value.split('-').map(Number);
-    return new Intl.DateTimeFormat(state.lang === 'es' ? 'es-ES' : 'en-US', {
+    return new Intl.DateTimeFormat(`${{ es: 'es-ES', en: 'en-US', pt: 'pt-PT', fr: 'fr-FR' }[state.lang]}-u-ca-${SYSTEMS[shellSystem()].ca}`, {
       day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
     }).format(new Date(Date.UTC(year, month - 1, day, 12)));
   };
@@ -659,10 +659,17 @@
     return days;
   }
 
+  /** The short day under each bar, in the chosen calendar. */
+  function dayLabel(iso) {
+    if (shellSystem() === 'gregorian') return iso.slice(5);
+    return new Intl.DateTimeFormat(`${state.lang}-u-ca-${SYSTEMS[shellSystem()].ca}`, { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+      .format(Date.parse(iso)).replace(/\s?\p{L}+$/u, '');
+  }
+
   function paintDaily() {
     const byDay = group(inRange(visibleRows(), state.range), (row) => row.date);
     paintLegend($('dailyLegend'), drawColumns($('dailyChart'), rangeDays(byDay), byDay, {
-      title: t('daily_title'), keyLabel: (key) => key.slice(5), when: dateLabel,
+      title: t('daily_title'), keyLabel: dayLabel, when: dateLabel,
     }));
   }
 
@@ -785,7 +792,16 @@
     button.focus();
   });
   translate();
-  initShell({ tab: 'ia', stamp: stampText, onLang: (next) => { state.lang = next; translate(); } });
+  let shownSystem = shellSystem();
+  initShell({ tab: 'ia', stamp: stampText, onLang: (next) => {
+    state.lang = next;
+    const changed = shownSystem !== shellSystem();
+    shownSystem = shellSystem();
+    // Another calendar has other weeks: go back to the current one.
+    if (changed) state.range = presetRange('week');
+    translate();
+    if (changed) choosePeriod('week');
+  } });
   document.addEventListener('visibilitychange', refreshVisibleLimits);
   window.setInterval(refreshVisibleLimits, 60_000);
   refreshVisibleLimits();

@@ -66,9 +66,9 @@ function codeNewWindowCommand(path) {
  * readable. Older activity data without per-account `ai` still shows the global
  * provider list after the accounts. Returns HTML.
  */
-function formatYearActivity(activity, year, fallback = { total: 0, author: '' }) {
+function formatYearActivity(activity, year, fallback = { total: 0, author: '' }, span = [`${year}-01-01`, `${year}-12-31`]) {
   const inYear = (days) => Object.entries(days || {})
-    .reduce((sum, [date, count]) => (date.startsWith(year + '-') ? sum + (Number(count) || 0) : sum), 0);
+    .reduce((sum, [date, count]) => (date >= span[0] && date <= span[1] ? sum + (Number(count) || 0) : sum), 0);
   const accounts = (activity?.accounts ?? [])
     .map((a) => ({
       name: a.name,

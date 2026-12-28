@@ -4,6 +4,8 @@
 const FILTER_COPY = {
   es: { users: 'Usuario:', projects: 'Proyectos:', all: 'Todos', clear: 'Limpiar', label: 'Filtros' },
   en: { users: 'User:', projects: 'Projects:', all: 'All', clear: 'Clear', label: 'Filters' },
+  pt: { users: 'Utilizador:', projects: 'Projetos:', all: 'Todos', clear: 'Limpar', label: 'Filtros' },
+  fr: { users: 'Utilisateur :', projects: 'Projets :', all: 'Tous', clear: 'Effacer', label: 'Filtres' },
 };
 
 function createFilter({ root, catalog, onChange }) {

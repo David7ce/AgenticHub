@@ -31,7 +31,7 @@ test('shell_copy_parity', () => {
 test('shell_defaults_to_spanish_and_reads_stored_language', () => {
   assert.equal(loadShell({ getItem: () => null, setItem: () => {} }).shellLang(), 'es');
   assert.equal(loadShell({ getItem: (k) => (k === 'lang' ? 'en' : null), setItem: () => {} }).shellLang(), 'en');
-  assert.equal(loadShell({ getItem: () => 'fr', setItem: () => {} }).shellLang(), 'es');
+  assert.equal(loadShell({ getItem: () => 'de', setItem: () => {} }).shellLang(), 'es');
 });
 
 test('shell_follows_the_browser_language_when_nothing_is_stored', () => {
@@ -125,7 +125,7 @@ test('the shared assets are written once, with a hash that follows their content
 
 test('compact header: no language label, icon-only theme button', () => {
   const c = loadShell({ getItem: () => null, setItem: () => {} });
-  for (const lang of ['es', 'en']) {
+  for (const lang of ['es', 'en', 'pt', 'fr']) {
     assert.ok(!('language' in c.SHELL_COPY[lang]), 'no "Idioma/Language" label');
     assert.equal(c.SHELL_COPY[lang].iconLight, '☀');
     assert.equal(c.SHELL_COPY[lang].iconDark, '☽');

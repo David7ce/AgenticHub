@@ -14,9 +14,9 @@ function shortTokens(n) {
   return String(Math.round(value));
 }
 
-/** Grouped digits in the page's language ('es' | 'en'). */
+/** Grouped digits in the page's language ('es' | 'en' | 'pt' | 'fr'). */
 function formatNumber(value, lang) {
-  return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'es-ES').format(Number(value) || 0);
+  return new Intl.NumberFormat({ en: 'en-US', pt: 'pt-PT', fr: 'fr-FR' }[lang] ?? 'es-ES').format(Number(value) || 0);
 }
 
 /** Copies text; resolves to whether it worked. navigator.clipboard may be missing on file://. */

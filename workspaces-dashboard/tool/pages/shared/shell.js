@@ -4,6 +4,7 @@
 
 const SHELL_COPY = {
   es: {
+    settings: 'Ajustes', langLabel: 'Idioma', calLabel: 'Calendario', themeLabel: 'Tema', gregorian: 'Gregoriano', islamic: 'Islámico', hebrew: 'Hebreo', persian: 'Persa',
     title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', tabCalendar: 'Calendario', skip: 'Saltar al contenido',
     tabRoadmapTitle: 'Abre la vista del roadmap generada desde ROADMAP.md',
     toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
@@ -11,11 +12,28 @@ const SHELL_COPY = {
     pageRoadmap: 'Workspaces Dashboard · Roadmap', pageCalendar: 'Workspaces Dashboard · Calendario',
   },
   en: {
+    settings: 'Settings', langLabel: 'Language', calLabel: 'Calendar', themeLabel: 'Theme', gregorian: 'Gregorian', islamic: 'Islamic', hebrew: 'Hebrew', persian: 'Persian',
     title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', tabCalendar: 'Calendar', skip: 'Skip to content',
     tabRoadmapTitle: 'Opens the roadmap view generated from ROADMAP.md',
     toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
     pageHome: 'Workspaces Dashboard · Home', pageRepos: 'Workspaces Dashboard · Repositories', pageIa: 'Workspaces Dashboard · AI Usage',
     pageRoadmap: 'Workspaces Dashboard · Roadmap', pageCalendar: 'Workspaces Dashboard · Calendar',
+  },
+  pt: {
+    settings: 'Definições', langLabel: 'Idioma', calLabel: 'Calendário', themeLabel: 'Tema', gregorian: 'Gregoriano', islamic: 'Islâmico', hebrew: 'Hebraico', persian: 'Persa',
+    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, início', tabRepos: 'Repositórios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', tabCalendar: 'Calendário', skip: 'Saltar para o conteúdo',
+    tabRoadmapTitle: 'Abre a vista do roadmap gerada a partir de ROADMAP.md',
+    toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro', iconLight: '☀', iconDark: '☽',
+    pageHome: 'Workspaces Dashboard · Início', pageRepos: 'Workspaces Dashboard · Repositórios', pageIa: 'Workspaces Dashboard · Uso de IA',
+    pageRoadmap: 'Workspaces Dashboard · Roadmap', pageCalendar: 'Workspaces Dashboard · Calendário',
+  },
+  fr: {
+    settings: 'Réglages', langLabel: 'Langue', calLabel: 'Calendrier', themeLabel: 'Thème', gregorian: 'Grégorien', islamic: 'Islamique', hebrew: 'Hébraïque', persian: 'Persan',
+    title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, accueil', tabRepos: 'Dépôts', tabIa: 'Usage de l’IA', tabRoadmap: 'Roadmap', tabCalendar: 'Calendrier', skip: 'Aller au contenu',
+    tabRoadmapTitle: 'Ouvre la vue de la roadmap générée à partir de ROADMAP.md',
+    toLight: 'Passer au thème clair', toDark: 'Passer au thème sombre', iconLight: '☀', iconDark: '☽',
+    pageHome: 'Workspaces Dashboard · Accueil', pageRepos: 'Workspaces Dashboard · Dépôts', pageIa: 'Workspaces Dashboard · Usage de l’IA',
+    pageRoadmap: 'Workspaces Dashboard · Roadmap', pageCalendar: 'Workspaces Dashboard · Calendrier',
   },
 };
 
@@ -26,18 +44,29 @@ function writeStored(key, value) { try { localStorage.setItem(key, value); } cat
 // can be blocked, and every part of the page (calendar included) asks shellLang().
 let chosenLang = null;
 
-/** The current language: this page's choice, else the stored one, else the browser's (Spanish or English; Spanish if unknown). */
+const LANGS = ['es', 'en', 'pt', 'fr'];
+
+/** The current language: this page's choice, else the stored one, else the browser's (English for one not offered; Spanish if unknown). */
 function browserLang() {
   try {
-    const tag = String(navigator.language || '').toLowerCase();
-    return tag && !tag.startsWith('es') ? 'en' : 'es';
+    const tag = String(navigator.language || '').toLowerCase().split('-')[0];
+    if (!tag) return 'es';
+    return LANGS.includes(tag) ? tag : 'en';
   } catch { return 'es'; }
 }
 
 function shellLang() {
   if (chosenLang) return chosenLang;
   const saved = readStored('lang');
-  return saved === 'en' || saved === 'es' ? saved : browserLang();
+  return LANGS.includes(saved) ? saved : browserLang();
+}
+
+let chosenSystem = null;
+
+/** The calendar system chosen in the menu (systems.js): Gregorian unless another one is. */
+function shellSystem() {
+  const saved = chosenSystem ?? readStored('calendarSystem');
+  return typeof SYSTEMS !== 'undefined' && SYSTEMS[saved] ? saved : 'gregorian';
 }
 
 function rememberLang(lang) {
@@ -92,6 +121,8 @@ function initShell({ tab, stamp, onLang }) {
   const byId = (id) => document.getElementById(id);
   const themeBtn = byId('themeBtn');
   const langEl = byId('lang');
+  const calEl = byId('calSystem');
+  const menu = byId('settings');
   let lang = shellLang();
 
   const savedTheme = readStored('theme');
@@ -118,6 +149,17 @@ function initShell({ tab, stamp, onLang }) {
     themeBtn.title = dark ? copy.toLight : copy.toDark;
     themeBtn.setAttribute('aria-label', themeBtn.title);
     if (langEl) langEl.value = lang;
+    for (const [id, key] of [['langLabel', 'langLabel'], ['calLabel', 'calLabel'], ['themeLabel', 'themeLabel']]) {
+      if (byId(id)) byId(id).textContent = copy[key];
+    }
+    if (byId('settingsBtn')) {
+      byId('settingsBtn').title = copy.settings;
+      byId('settingsBtn').setAttribute('aria-label', copy.settings);
+    }
+    if (calEl) {
+      calEl.replaceChildren(...Object.keys(SYSTEMS).map((key) => Object.assign(document.createElement('option'), { value: key, textContent: copy[key] })));
+      calEl.value = shellSystem();
+    }
     if (stamp) byId('shellStamp').textContent = stamp();
   }
 
@@ -127,9 +169,22 @@ function initShell({ tab, stamp, onLang }) {
     writeStored('theme', next);
     paint();
   });
+  if (calEl) {
+    calEl.addEventListener('change', () => {
+      chosenSystem = calEl.value;
+      writeStored('calendarSystem', chosenSystem);
+      if (onLang) onLang(lang); // pages redraw the same way as for a language change
+      paint();
+    });
+  }
+  // The menu closes on Escape and on a click elsewhere.
+  if (menu) {
+    document.addEventListener('click', (event) => { if (!menu.contains(event.target)) menu.open = false; });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') menu.open = false; });
+  }
   if (langEl) {
     langEl.addEventListener('change', () => {
-      lang = langEl.value === 'en' ? 'en' : 'es';
+      lang = LANGS.includes(langEl.value) ? langEl.value : 'es';
       rememberLang(lang);
       if (onLang) onLang(lang);
       paint();

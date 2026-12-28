@@ -16,6 +16,7 @@
     <section class="card" aria-labelledby="agTitle">
       <div class="ag-head">
         <h2 id="agTitle"></h2>
+        <p class="ag-sub" id="agSub"></p>
         <div class="ag-tools" id="agViews" role="group">
           <button type="button" class="shell-tool" data-view="day" data-k="day"></button>
           <button type="button" class="shell-tool" data-view="week" data-k="week"></button>
@@ -35,12 +36,23 @@
     <div>
       <section class="card" id="agSelected" aria-live="polite">
         <h2 id="agDayTitle"></h2>
+        <p class="ag-sub" id="agDaySub"></p>
         <ul class="ag-list" id="agDay"></ul>
       </section>
       <section class="card">
         <h2 data-k="upcoming"></h2>
         <ul class="ag-list" id="agNext8"></ul>
       </section>
+      <details class="card" id="agPicker">
+        <summary data-k="places"></summary>
+        <div class="ag-pick">
+          <label><span data-k="country"></span><select id="agCountry"></select></label>
+          <label><span data-k="region"></span><select id="agRegion"></select></label>
+          <button type="button" id="agAdd" class="shell-tool" data-k="add"></button>
+        </div>
+        <p id="agPlaceError" class="note" data-k="offline" hidden></p>
+        <ul class="ag-list" id="agPlaces"></ul>
+      </details>
     </div>
   </div>
   <p class="note" data-k="sourceNote"></p>
