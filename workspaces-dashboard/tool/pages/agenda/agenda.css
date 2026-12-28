@@ -1,28 +1,58 @@
-.ag-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 12px; align-items: start; }
-@media (max-width: 800px) { .ag-layout { grid-template-columns: 1fr; } }
-.ag-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-.ag-head h2 { margin: 0; text-transform: capitalize; }
-.ag-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+/* Mobile first: one column and a compact month; tablets and desktops add room. */
+.ag-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.ag-layout > * { min-width: 0; }
+.ag-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ag-head h2 { margin: 0; flex: 1 1 100%; }
+.ag-head h2::first-letter { text-transform: uppercase; }
+.ag-tools { display: flex; gap: 4px; }
+.ag-tools button { min-height: 40px; min-width: 40px; cursor: pointer; }
+.ag-tools button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+.ag-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .ag-weekday { color: var(--muted); font-size: 12px; text-align: center; }
 .ag-cell {
-  min-height: 74px; padding: 4px; text-align: left; cursor: pointer; overflow: hidden;
+  min-height: 48px; padding: 4px; text-align: left; cursor: pointer; overflow: hidden;
   display: flex; flex-direction: column; gap: 2px;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
 }
 .ag-cell:hover { background: var(--hover); }
 .ag-cell.other { color: var(--faint); }
-.ag-cell.holiday { background: var(--danger-soft); }
-.ag-cell.is-today b { color: var(--accent); text-decoration: underline; }
+.ag-cell.is-today b, .ag-column.is-today .ag-column-head { color: var(--accent); text-decoration: underline; }
 .ag-cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.ag-name { font-size: 11px; line-height: 1.25; }
-.ag-dots { margin-top: auto; display: flex; gap: 3px; }
+.ag-cell.holiday, .ag-column.holiday { background: var(--danger-soft); }
+.ag-name { display: none; font-size: 11px; line-height: 1.25; }
+.ag-dots { margin-top: auto; display: flex; flex-wrap: wrap; gap: 3px; }
 .ag-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: inline-block; flex: none; }
+
+/* Week: stacked days, then two columns, then seven. */
+.ag-week { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; }
+.ag-column { border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ag-column-head { min-height: 32px; border: 0; background: none; color: var(--ink); font-weight: 600; text-align: left; cursor: pointer; }
+.ag-block {
+  display: flex; flex-direction: column; padding: 4px 6px; font-size: 12px; line-height: 1.3;
+  border-left: 3px solid var(--c); background: var(--head); border-radius: 4px; overflow-wrap: anywhere;
+}
+
 .ag-list { list-style: none; margin: 0; padding: 0; }
-.ag-list li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ag-list li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .ag-list li:last-child { border-bottom: 0; }
-.ag-time { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 92px; font-size: 12px; }
+.ag-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.ag-list .ag-time { min-width: 86px; white-space: nowrap; }
 .ag-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 0; color: var(--muted); font-size: 12px; }
 .ag-legend span { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (min-width: 600px) {
+  .ag-head h2 { flex: 1 1 auto; }
+  .ag-grid { gap: 4px; }
+  .ag-cell { min-height: 74px; }
+  .ag-name { display: block; }
+  .ag-week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .ag-layout { grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr); }
+  .ag-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+
 .cat-laboral { --c: var(--git-renamed); }
 .cat-personal { --c: var(--claude); }
 .cat-organizacion { --c: var(--faint); }

@@ -13,20 +13,27 @@
 
   <p id="agNone" class="empty" data-k="none" hidden></p>
   <div class="ag-layout">
-    <section class="card" aria-labelledby="agMonth">
+    <section class="card" aria-labelledby="agTitle">
       <div class="ag-head">
-        <h2 id="agMonth"></h2>
-        <div>
+        <h2 id="agTitle"></h2>
+        <div class="ag-tools" id="agViews" role="group">
+          <button type="button" class="shell-tool" data-view="day" data-k="day"></button>
+          <button type="button" class="shell-tool" data-view="week" data-k="week"></button>
+          <button type="button" class="shell-tool" data-view="month" data-k="month"></button>
+        </div>
+        <div class="ag-tools">
           <button type="button" id="agPrev" class="shell-tool">‹</button>
           <button type="button" id="agToday" class="shell-tool" data-k="today"></button>
           <button type="button" id="agNext" class="shell-tool">›</button>
         </div>
       </div>
       <div class="ag-grid" id="agGrid"></div>
+      <div class="ag-week" id="agWeek" hidden></div>
+      <ul class="ag-list" id="agDayView" hidden></ul>
       <p class="ag-legend" id="agLegend"></p>
     </section>
     <div>
-      <section class="card" aria-live="polite">
+      <section class="card" id="agSelected" aria-live="polite">
         <h2 id="agDayTitle"></h2>
         <ul class="ag-list" id="agDay"></ul>
       </section>

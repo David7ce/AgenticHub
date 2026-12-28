@@ -22,7 +22,7 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .shell-stamp.stale { color: #f2bc61; } }
 :root[data-theme="dark"] .shell-stamp.stale { color: #f2bc61; }
 /* Narrow screens: brand and controls on the first row, the tabs on their own row. */
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .shell { grid-template-columns: minmax(0, 1fr) auto; }
   .tabs { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; display: flex; }
   .tabs a { flex: 1; text-align: center; padding: 3px 6px; }
