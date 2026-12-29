@@ -85,5 +85,23 @@ tbody tr.pinned { background: color-mix(in srgb, var(--pin) 11%, var(--panel)); 
 tbody tr.pinned td:first-child { box-shadow: inset 3px 0 var(--pin); }
 tbody tr.pinned:hover { background: var(--hover); }
 
-@media (max-width: 680px) {
+/* Mobile first: pin, project, name, status and last commit. Columns in table order:
+   1 pin · 2 account · 3 project · 4 name · 5 status · 6 local · 7 remote · 8 stars · 9 started · 10 last commit · 11 commits */
+/* One selector of the same weight per column, so a wider screen can give it back. */
+th:nth-child(2), th:nth-child(6), th:nth-child(7), th:nth-child(8), th:nth-child(9), th:nth-child(11),
+td:nth-child(2), td:nth-child(6), td:nth-child(7), td:nth-child(8), td:nth-child(9), td:nth-child(11) { display: none; }
+td:first-child.empty { display: table-cell; }
+th, td { padding: 8px 6px; }
+/* The project is its icon alone: its name would push status and date off the screen. */
+th:nth-child(3), td:nth-child(3) { font-size: 0; }
+th:nth-child(3)::after { content: "◇"; font-size: 12px; color: var(--muted); }
+@media (min-width: 600px) {
+  th:nth-child(2), td:nth-child(2), th:nth-child(11), td:nth-child(11) { display: table-cell; }
+  th, td { padding: 8px 10px; }
+  th:nth-child(3), td:nth-child(3) { font-size: 13px; }
+  th:nth-child(3)::after { content: none; }
+}
+@media (min-width: 901px) {
+  th:nth-child(6), th:nth-child(7), th:nth-child(8), th:nth-child(9),
+  td:nth-child(6), td:nth-child(7), td:nth-child(8), td:nth-child(9) { display: table-cell; }
 }

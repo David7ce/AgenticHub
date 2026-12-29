@@ -56,3 +56,7 @@
   border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 .cal .cal-tool:hover { border-color: var(--accent); }
 .cal .cal-tool:disabled { opacity: .4; cursor: default; border-color: var(--line); }
+
+/* Mobile first: the pickers above the activity grid are thumb targets. */
+.cal .cal-tool { min-height: 40px; }
+@media (min-width: 901px) { .cal .cal-tool { min-height: 0; } }

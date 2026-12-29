@@ -2,7 +2,12 @@
 .ag-layout { --vacation-soft: color-mix(in srgb, var(--star) 18%, transparent); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .ag-layout > * { min-width: 0; }
 .ag-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-.ag-head h2 { margin: 0; flex: 1 1 100%; }
+/* Phone: title and arrows on one row, the four views below, as wide as the screen. */
+.ag-head h2 { margin: 0; flex: 1 1 0; }
+.ag-head .ag-tools:not(#agViews) { order: 1; }
+.ag-head .ag-sub { order: 2; }
+#agViews { order: 3; flex: 1 1 100%; }
+#agViews button { flex: 1; }
 .ag-head h2::first-letter { text-transform: uppercase; }
 .ag-tools { display: flex; gap: 4px; }
 .ag-tools button { min-height: 40px; min-width: 40px; cursor: pointer; }
@@ -16,7 +21,9 @@
   background: var(--tint, var(--panel)); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
 }
 .ag-cell:hover { background: var(--hover); }
-.ag-cell.other { color: var(--faint); }
+/* Days of the month before and after: no tint and their marks greyed, to read as outside. */
+.ag-cell.other { --tint: initial; color: var(--faint); }
+.ag-cell.other > * { filter: grayscale(1); opacity: .45; }
 .ag-cell.is-today b, .ag-column.is-today .ag-column-head { color: var(--accent); text-decoration: underline; }
 .ag-cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* The tint of a day, for a month cell, a week column and a day of the year. */
@@ -72,6 +79,10 @@
 
 @media (min-width: 600px) {
   .ag-head h2 { flex: 1 1 auto; }
+  .ag-head .ag-tools:not(#agViews), .ag-head .ag-sub, #agViews { order: 0; }
+  #agViews { flex: 0 0 auto; }
+  #agViews button { flex: initial; }
+  #agPicker summary, #agRoutineBox summary { padding: 0; }
   .ag-grid { gap: 4px; }
   .ag-cell { min-height: 74px; }
   .ag-name { display: block; }
@@ -86,7 +97,7 @@
 }
 
 /* Side cards: routine and the picker of places. */
-#agPicker summary, #agRoutineBox summary { cursor: pointer; font-weight: 600; }
+#agPicker summary, #agRoutineBox summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 #agPicker { margin-top: 10px; }
 #agRoutine { margin-top: 8px; }
 .ag-off { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }

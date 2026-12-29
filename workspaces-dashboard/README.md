@@ -151,6 +151,8 @@ to clear. Preferences are remembered when browser storage is available.
 
 The Calendar grids and the activity heatmap of Projects and AI Usage can follow the Gregorian, Islamic (Umm al-Qura), Hebrew or Persian
 calendar (`tool/pages/shared/systems.mjs`; chosen in the header settings menu with language and theme, converted by the browser's `Intl`); events stay on their real day.
+Every page is styled mobile first: the base rules are for a phone and `min-width` queries add room. On a phone the repository table shows pin, project icon, name, status and last commit.
+
 The Calendar tab tints holidays, time off and weekends, each in its own colour, and marks the four Moon phases, the equinoxes and solstices (computed in the page) and the clock changes of your time zone. It can also show public holidays of the EU, the US, the UK and Spanish-speaking countries, with their flag, asked to [date.nager.at](https://date.nager.at) only when you pick a place; those do not tint the day, and the choice stays in the browser and the dates are asked again after a month. An `X-HOME-PLACE:ES-CN` line in `horario.ics` marks your own place: its holidays tint the day every year, and only local ones need writing.
 
 The palette, the page frame, the header, the number format, the calendar and their

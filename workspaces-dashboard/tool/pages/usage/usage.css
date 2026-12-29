@@ -2,15 +2,15 @@
    section head, table wrapper) comes from base.css; this file only adds the
    charts, the agent cards and the tables of this page. */
 
-.filter { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 700; min-width: 160px; }
+.filter { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 700; min-width: 160px; width: 100%; }
 .filter select {
-  min-height: 30px; padding: 0 26px 0 10px; border: 1px solid var(--line); border-radius: 6px;
+  width: 100%; min-height: 40px; padding: 0 26px 0 10px; border: 1px solid var(--line); border-radius: 6px;
   color: var(--ink); background: var(--panel);
 }
 
 /* Agent cards: the card look plus the colour stripe on the left. */
 .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; }
-.agent-card { padding: 16px; position: relative; overflow: hidden;
+.agent-card { padding: 13px 15px; position: relative; overflow: hidden;
   background: linear-gradient(145deg, var(--panel), var(--head)); border: 1px solid var(--line); border-radius: 10px;
   transition: border-color .15s ease, transform .15s ease; }
 .agent-card:hover { border-color: color-mix(in srgb, var(--agent-color) 55%, var(--line)); transform: translateY(-1px); }
@@ -44,8 +44,8 @@ footer { padding: 0 4px; color: var(--faint); font-size: 11px; }
 /* room left */
 /* One compact row per subscription: name | bar (0-100 % of the allowance) | percent, note below. */
 .quota-meters { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
-.quota-meter { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 76px 22px;
-  grid-template-areas: "name bar pct info" ". note note info"; align-items: center; column-gap: 12px;
+.quota-meter { display: grid; grid-template-columns: minmax(0, 1fr) 76px 22px;
+  grid-template-areas: "name pct info" "bar bar bar" "note note note"; row-gap: 5px; align-items: center; column-gap: 12px;
   padding: 7px 0; border-top: 1px solid var(--line); }
 .quota-meter:first-child { border-top: 0; }
 .quota-name { grid-area: name; font-size: 12px; font-weight: 700; padding-left: 8px; border-left: 3px solid var(--agent-color); }
@@ -68,10 +68,10 @@ footer { padding: 0 4px; color: var(--faint); font-size: 11px; }
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / .35) 4px 7px); }
 .quota-meter.is-soft .quota-pct { color: var(--muted); }
 .quota-sub .quota-name { margin-left: 14px; font-weight: 600; }
-.quota-free { grid-column: bar / info; font-size: 11px; color: var(--muted); }
-@media (max-width: 560px) {
-  .quota-meter { grid-template-columns: minmax(0, 1fr) 76px 22px; grid-template-areas: "name pct info" "bar bar bar" "note note note"; row-gap: 5px; }
-  .quota-free { grid-column: 1 / -1; }
+.quota-free { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
+@media (min-width: 561px) {
+  .quota-meter { grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 76px 22px; grid-template-areas: "name bar pct info" ". note note info"; row-gap: normal; }
+  .quota-free { grid-column: bar / info; }
 }
 .scope-field { border: 0; padding: 0; margin: 10px 0 0; }
 .scope-field legend { font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -88,15 +88,20 @@ td.rank-name span:last-child { position: relative; }
 td.rank-name { white-space: normal; min-width: 0; word-break: break-word; }
 .spend-split table { table-layout: auto; min-width: 0; }
 
-@media (max-width: 700px) {
-  .agent-card { padding: 13px 15px; }
-  .section-head { align-items: flex-start; flex-direction: column; }
-  .filter { width: 100%; }
-  .filter select { width: 100%; }
-  .card { padding: 14px; }
-  .overview-head { align-items: flex-start; flex-direction: column; }
-  .overview-total { justify-items: start; }
+.section-head { align-items: flex-start; flex-direction: column; }
+.card { padding: 14px; }
+.overview-head { align-items: flex-start; flex-direction: column; }
+.overview-total { justify-items: start; }
+.chip-toggle, .chip-menu-btn { min-height: 36px; }
+@media (min-width: 701px) {
+  .agent-card { padding: 16px; }
+  .section-head, .overview-head { align-items: flex-end; flex-direction: row; }
+  .filter { width: auto; }
+  .filter select { width: auto; min-height: 30px; }
+  .card { padding: 16px; }
+  .overview-total { justify-items: normal; }
 }
+@media (min-width: 901px) { .chip-toggle, .chip-menu-btn { min-height: 0; } }
 
 /* Subscriptions: a pill to show or hide one, a caret for its plans (custom menu, so it
    follows the dark theme), and '+ Add' listing the subscriptions that are missing. */
