@@ -1,0 +1,16 @@
+{
+  "name": "roadmap-board",
+  "displayName": "ROADMAP board",
+  "description": "Kanban that edits workspaces-dashboard/working/ROADMAP.md of the open AgenticHub.",
+  "version": "1.0.0",
+  "publisher": "david7ce",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/David7ce/AgenticHub",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "extension.js",
+  "activationEvents": [],
+  "capabilities": { "untrustedWorkspaces": { "supported": false } },
+  "contributes": {
+    "commands": [{ "command": "roadmapBoard.open", "title": "ROADMAP: abrir tablero" }]
+  }
+}
