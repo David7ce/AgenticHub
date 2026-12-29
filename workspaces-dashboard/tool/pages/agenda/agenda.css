@@ -27,7 +27,7 @@
 .ag-greg { color: var(--muted); font-size: 10px; font-weight: 400; }
 .ag-greg:not(.turns) { display: none; }
 .ag-column-head .ag-greg { margin-left: 6px; }
-#agNext8 .ag-time { white-space: pre; }
+#agNext8 .ag-time, #agHolidays .ag-time { white-space: pre; }
 .ag-done { text-decoration: line-through; color: var(--muted); }
 .ag-dots { margin-top: auto; display: flex; flex-wrap: wrap; gap: 3px; }
 .ag-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: inline-block; flex: none; }
@@ -40,6 +40,21 @@
   display: flex; flex-direction: column; padding: 4px 6px; font-size: 12px; line-height: 1.3;
   border-left: 3px solid var(--c); background: var(--head); border-radius: 4px; overflow-wrap: anywhere;
 }
+
+/* Year: as many small months as fit; a phone stacks them and scrolls. */
+.ag-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.ag-mini-head { border: 0; background: none; color: var(--ink); font-weight: 600; padding: 4px 0; min-height: 32px; cursor: pointer; }
+.ag-mini-head::first-letter { text-transform: uppercase; }
+.ag-mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.ag-mini-day {
+  aspect-ratio: 1; padding: 0; font-size: 11px; cursor: pointer;
+  background: none; color: var(--ink); border: 1px solid transparent; border-radius: 4px;
+}
+.ag-mini-day:hover { background: var(--hover); }
+.ag-mini-day.holiday { background: var(--danger-soft); color: var(--danger); }
+.ag-mini-day.task { border-color: var(--accent); font-weight: 700; }
+.ag-mini-day.is-today { color: var(--accent); text-decoration: underline; }
+.ag-mini-day[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
 
 .ag-list { list-style: none; margin: 0; padding: 0; }
 .ag-list li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
@@ -62,12 +77,21 @@
   .ag-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 
-#agPicker summary { cursor: pointer; font-weight: 600; }
+#agPicker summary, #agRoutineBox summary { cursor: pointer; font-weight: 600; }
+#agPicker { margin-top: 10px; }
+#agRoutine { margin-top: 8px; }
+.ag-off { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.ag-off:empty { display: none; }
+.ag-badge { color: var(--c); border: 1px solid var(--c); border-radius: 4px; padding: 0 5px; font-size: 11px; overflow-wrap: anywhere; }
 .ag-pick { display: grid; gap: 8px; margin-top: 10px; }
 .ag-pick label { display: grid; gap: 2px; color: var(--muted); font-size: 12px; }
 .ag-pick select, .ag-pick button, #agPlaces button { min-height: 40px; min-width: 0; }
 .ag-place { flex: 1; }
+.ag-icon { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+.ag-badge .ag-icon { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
+.ag-list .ag-icon { align-self: center; }
 .cat-otros { --c: light-dark(#0891b2, #22d3ee); }
+.cat-empleo { --c: light-dark(#be185d, #f472b6); }
 .cat-laboral { --c: var(--git-renamed); }
 .cat-personal { --c: var(--claude); }
 .cat-organizacion { --c: var(--faint); }

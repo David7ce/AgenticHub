@@ -3,44 +3,49 @@
 (() => {
   const COPY = {
     es: {
-      locale: 'es-ES', today: 'Hoy', upcoming: 'Próximas fechas', free: 'Nada apuntado.', allDay: 'Todo el día',
-      prev: 'Anterior', next: 'Siguiente', generated: 'Generado', day: 'Día', week: 'Semana', month: 'Mes', views: 'Vista',
+      locale: 'es-ES', today: 'Hoy', upcoming: 'Próximas fechas', free: 'Nada pendiente.', routine: 'Horario habitual', holidayList: 'Festivos', allDay: 'Todo el día',
+      prev: 'Anterior', next: 'Siguiente', generated: 'Generado', day: 'Día', week: 'Semana', month: 'Mes', year: 'Año', views: 'Vista',
       none: 'No hay working/horario.ics en este equipo.',
       sourceNote: 'Edita working/horario.ics y ejecuta refresh. El mismo fichero se importa en el calendario del móvil.',
-      laboral: 'Laboral', personal: 'Trabajo personal', organizacion: 'Organización', ocio: 'Ocio', festivo: 'Festivo', vacaciones: 'Vacaciones', otros: 'Festivo en otro sitio',
+      laboral: 'Laboral', empleo: 'Empleo', personal: 'Trabajo personal', organizacion: 'Organización', ocio: 'Ocio', festivo: 'Festivo', vacaciones: 'Vacaciones', otros: 'Festivo en otro sitio',
       places: 'Festivos de otros sitios', country: 'País', region: 'Región', national: 'Solo nacionales', add: 'Añadir', remove: 'Quitar',
       offline: 'No se pudo consultar date.nager.at.',
     },
     en: {
-      locale: 'en-GB', today: 'Today', upcoming: 'Upcoming dates', free: 'Nothing planned.', allDay: 'All day',
-      prev: 'Previous', next: 'Next', generated: 'Generated', day: 'Day', week: 'Week', month: 'Month', views: 'View',
+      locale: 'en-GB', today: 'Today', upcoming: 'Upcoming dates', free: 'Nothing pending.', routine: 'Usual schedule', holidayList: 'Holidays', allDay: 'All day',
+      prev: 'Previous', next: 'Next', generated: 'Generated', day: 'Day', week: 'Week', month: 'Month', year: 'Year', views: 'View',
       none: 'There is no working/horario.ics on this machine.',
       sourceNote: 'Edit working/horario.ics and run refresh. A phone calendar imports the same file.',
-      laboral: 'Work', personal: 'Personal projects', organizacion: 'Organisation', ocio: 'Leisure', festivo: 'Holiday', vacaciones: 'Time off', otros: 'Holiday elsewhere',
+      laboral: 'Work', empleo: 'Job search', personal: 'Personal projects', organizacion: 'Organisation', ocio: 'Leisure', festivo: 'Holiday', vacaciones: 'Time off', otros: 'Holiday elsewhere',
       places: 'Holidays elsewhere', country: 'Country', region: 'Region', national: 'National only', add: 'Add', remove: 'Remove',
       offline: 'Could not reach date.nager.at.',
     },
     pt: {
-      locale: 'pt-PT', today: 'Hoje', upcoming: 'Próximas datas', free: 'Nada marcado.', allDay: 'Todo o dia',
-      prev: 'Anterior', next: 'Seguinte', generated: 'Gerado', day: 'Dia', week: 'Semana', month: 'Mês', views: 'Vista',
+      locale: 'pt-PT', today: 'Hoje', upcoming: 'Próximas datas', free: 'Nada pendente.', routine: 'Horário habitual', holidayList: 'Feriados', allDay: 'Todo o dia',
+      prev: 'Anterior', next: 'Seguinte', generated: 'Gerado', day: 'Dia', week: 'Semana', month: 'Mês', year: 'Ano', views: 'Vista',
       none: 'Não há working/horario.ics neste computador.',
       sourceNote: 'Edita working/horario.ics e executa refresh. O mesmo ficheiro importa-se no calendário do telemóvel.',
-      laboral: 'Trabalho', personal: 'Projetos pessoais', organizacion: 'Organização', ocio: 'Lazer', festivo: 'Feriado', vacaciones: 'Férias', otros: 'Feriado noutro local',
+      laboral: 'Trabalho', empleo: 'Emprego', personal: 'Projetos pessoais', organizacion: 'Organização', ocio: 'Lazer', festivo: 'Feriado', vacaciones: 'Férias', otros: 'Feriado noutro local',
       places: 'Feriados de outros locais', country: 'País', region: 'Região', national: 'Só nacionais', add: 'Adicionar', remove: 'Remover',
       offline: 'Não foi possível consultar date.nager.at.',
     },
     fr: {
-      locale: 'fr-FR', today: 'Aujourd’hui', upcoming: 'Prochaines dates', free: 'Rien de prévu.', allDay: 'Toute la journée',
-      prev: 'Précédent', next: 'Suivant', generated: 'Généré', day: 'Jour', week: 'Semaine', month: 'Mois', views: 'Vue',
+      locale: 'fr-FR', today: 'Aujourd’hui', upcoming: 'Prochaines dates', free: 'Rien en attente.', routine: 'Horaire habituel', holidayList: 'Jours fériés', allDay: 'Toute la journée',
+      prev: 'Précédent', next: 'Suivant', generated: 'Généré', day: 'Jour', week: 'Semaine', month: 'Mois', year: 'Année', views: 'Vue',
       none: 'Il n’y a pas de working/horario.ics sur cet ordinateur.',
       sourceNote: 'Modifiez working/horario.ics et lancez refresh. Le même fichier s’importe dans l’agenda du téléphone.',
-      laboral: 'Travail', personal: 'Projets personnels', organizacion: 'Organisation', ocio: 'Loisirs', festivo: 'Jour férié', vacaciones: 'Congés', otros: 'Férié ailleurs',
+      laboral: 'Travail', empleo: 'Emploi', personal: 'Projets personnels', organizacion: 'Organisation', ocio: 'Loisirs', festivo: 'Jour férié', vacaciones: 'Congés', otros: 'Férié ailleurs',
       places: 'Jours fériés d’ailleurs', country: 'Pays', region: 'Région', national: 'Nationaux seulement', add: 'Ajouter', remove: 'Retirer',
       offline: 'Impossible de consulter date.nager.at.',
     },
   };
-  const CATEGORIES = ['laboral', 'personal', 'organizacion', 'ocio', 'festivo', 'vacaciones', 'otros'];
-  const VIEWS = ['day', 'week', 'month'];
+  const CATEGORIES = ['empleo', 'laboral', 'personal', 'organizacion', 'ocio', 'festivo', 'vacaciones', 'otros'];
+  const VIEWS = ['day', 'week', 'month', 'year'];
+  // A day holds what is pending on it. What repeats is the routine, listed aside, and
+  // holidays and time off only mark the day: neither is something to do.
+  const HOLIDAYS = ['festivo', 'vacaciones', 'otros'];
+  const isHoliday = (e) => HOLIDAYS.includes(e.category);
+  const isTask = (e) => !e.freq && !isHoliday(e);
   const $ = (id) => document.getElementById(id);
   const copy = () => COPY[shellLang()];
   const pad = (n) => String(n).padStart(2, '0');
@@ -75,10 +80,17 @@
 
   function row(event, when) {
     const item = el('li');
-    item.append(el('span', `ag-dot cat-${event.category}`), el('span', 'ag-time', when), name('span', event));
-    item.firstChild.title = copy()[event.category] ?? '';
+    const mark = isHoliday(event) ? holidayIcon(event) : el('span', `ag-dot cat-${event.category}`);
+    item.append(mark, el('span', 'ag-time', when), name('span', event));
+    mark.setAttribute('title', copy()[event.category] ?? '');
     return item;
   }
+
+  const badge = (event, className = '') => {
+    const node = el('span', `${className}ag-badge cat-${event.category}`);
+    node.append(holidayIcon(event), event.title);
+    return node;
+  };
 
   function fill(list, events, when) {
     list.replaceChildren(...events.map((e) => row(e, when(e))));
@@ -141,7 +153,7 @@
       cell.classList.toggle('is-today', date === today);
       cell.setAttribute('aria-pressed', String(date === selected));
       // Phones hide the names, so the cell says them to a screen reader.
-      cell.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...(other() ? [gregorian(date, { day: 'numeric', month: 'long' })] : []), ...events.filter((e) => !e.start).map((e) => e.title)].join(', '));
+      cell.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...(other() ? [gregorian(date, { day: 'numeric', month: 'long' })] : []), ...events.filter((e) => !e.freq).map((e) => e.title)].join(', '));
       const number = el('span', 'ag-number');
       number.append(el('b', '', String(systemDay(date, system))));
       if (other()) {
@@ -150,13 +162,49 @@
         number.append(el('small', turns ? 'ag-greg turns' : 'ag-greg', gregorian(date, turns ? { day: 'numeric', month: 'short' } : { day: 'numeric' })));
       }
       cell.append(number);
-      for (const e of events.filter((x) => !x.start)) cell.append(name('span', e, 'ag-name'));
+      for (const e of events.filter(isHoliday)) cell.append(badge(e, 'ag-name '));
+      for (const e of events.filter(isTask)) cell.append(name('span', e, 'ag-name'));
       const dots = el('span', 'ag-dots');
-      for (const c of CATEGORIES) if (events.some((e) => e.category === c)) dots.append(el('span', `ag-dot cat-${c}`));
+      for (const c of CATEGORIES) if (events.some((e) => !e.freq && e.category === c)) dots.append(el('span', `ag-dot cat-${c}`));
       cell.append(dots);
       cell.addEventListener('click', () => { selected = date; paint(); });
       grid.append(cell);
     }
+  }
+
+  // Small months to find dates at a glance: a holiday tints its day, a pending task rings it.
+  function paintYear() {
+    const [first, last] = yearRange(selected, system);
+    const months = [];
+    for (let start = first; start <= last; start = shiftMonth(start, system, 1)) {
+      const month = el('section', 'ag-mini');
+      const head = el('button', 'ag-mini-head', format(start, { month: 'long' }));
+      head.type = 'button';
+      const opens = start;
+      head.addEventListener('click', () => { selected = opens; setView('month'); });
+      const grid = el('div', 'ag-mini-grid');
+      const lead = startOfWeek(start, system);
+      for (let i = 0; i < 7; i++) grid.append(el('span', 'ag-weekday', format(addDays(lead, i), { weekday: 'narrow' })));
+      for (let d = lead; d < start; d = addDays(d, 1)) grid.append(el('span'));
+      for (let d = start; d < shiftMonth(start, system, 1); d = addDays(d, 1)) {
+        const date = d;
+        const events = eventsOn(all, date);
+        const named = events.filter((e) => !e.freq);
+        const day = el('button', 'ag-mini-day', String(systemDay(date, system)));
+        day.type = 'button';
+        day.classList.toggle('holiday', isOff(events));
+        day.classList.toggle('task', events.some(isTask));
+        day.classList.toggle('is-today', date === today);
+        day.setAttribute('aria-pressed', String(date === selected));
+        day.title = named.map((e) => e.title).join(', ');
+        day.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...named.map((e) => e.title)].join(', '));
+        day.addEventListener('click', () => { selected = date; paint(); });
+        grid.append(day);
+      }
+      month.append(head, grid);
+      months.push(month);
+    }
+    $('agYear').replaceChildren(...months);
   }
 
   function paintWeek() {
@@ -171,8 +219,8 @@
       if (other()) head.append(el('small', 'ag-greg turns', gregorian(date, { day: 'numeric', month: 'short' })));
       head.type = 'button';
       head.addEventListener('click', () => { selected = date; setView('day'); });
-      column.append(head);
-      for (const e of events) {
+      column.append(head, ...events.filter(isHoliday).map((e) => badge(e)));
+      for (const e of events.filter(isTask)) {
         const block = el('div', `ag-block cat-${e.category}`);
         block.append(el('span', 'ag-time', timeRange(e)), name('span', e));
         column.append(block);
@@ -184,17 +232,24 @@
   function paintLists() {
     $('agDayTitle').textContent = format(selected, { weekday: 'long', day: 'numeric', month: 'long' });
     $('agDaySub').textContent = other() ? gregorian(selected, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-    fill($('agDay'), eventsOn(all, selected), timeRange);
-    const next = AGENDA.events.filter((e) => !e.start && !e.freq && e.date >= today)
-      .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
-    fill($('agNext8'), next, (e) => (other()
+    const events = eventsOn(all, selected);
+    for (const id of ['agDayOff', 'agViewOff']) $(id).replaceChildren(...events.filter(isHoliday).map((e) => badge(e)));
+    fill($('agDay'), events.filter(isTask), timeRange);
+    $('agRoutine').replaceChildren(...events.filter((e) => e.freq).map((e) => row(e, timeRange(e))));
+    $('agRoutineBox').hidden = !$('agRoutine').children.length;
+    const coming = (test, count) => all.filter((e) => !e.freq && e.date >= today && test(e))
+      .sort((a, b) => a.date.localeCompare(b.date)).slice(0, count);
+    const when = (e) => (other()
       ? `${format(e.date, { day: 'numeric', month: 'short' })}\n${gregorian(e.date, { day: 'numeric', month: 'short' })}`
-      : format(e.date, { weekday: 'short', day: 'numeric', month: 'short' })));
+      : format(e.date, { weekday: 'short', day: 'numeric', month: 'short' }));
+    fill($('agNext8'), coming((e) => isTask(e) && !/^Hecho:/.test(e.title), 8), when);
+    fill($('agHolidays'), coming(isHoliday, 4), when);
   }
 
   function title() {
     if (view === 'day') return format(selected, { weekday: 'long', day: 'numeric', month: 'long' });
     if (view === 'month') return format(selected, { month: 'long', year: 'numeric' });
+    if (view === 'year') return format(selected, { year: 'numeric' });
     const first = startOfWeek(selected, system);
     return `${format(first, { day: 'numeric', month: 'short' })} – ${format(addDays(first, 6), { day: 'numeric', month: 'short', year: 'numeric' })}`;
   }
@@ -204,8 +259,9 @@
     if (!other()) return '';
     const day = { day: 'numeric', month: 'short', year: 'numeric' };
     if (view === 'day') return gregorian(selected, day);
-    const first = view === 'week' ? startOfWeek(selected, system) : monthStart(selected, system);
-    const last = view === 'week' ? addDays(first, 6) : addDays(shiftMonth(selected, system, 1), -1);
+    const [first, last] = view === 'year' ? yearRange(selected, system)
+      : view === 'week' ? [startOfWeek(selected, system), addDays(startOfWeek(selected, system), 6)]
+        : [monthStart(selected, system), addDays(shiftMonth(selected, system, 1), -1)];
     return `${gregorian(first, day)} – ${gregorian(last, day)}`;
   }
 
@@ -221,18 +277,22 @@
     $('agTitle').textContent = title();
     $('agSub').textContent = subtitle();
     $('agNone').hidden = AGENDA.events.length > 0;
-    $('agLegend').replaceChildren(...CATEGORIES.map((c) => {
+    const marked = CATEGORIES.filter((c) => all.some((e) => !e.freq && e.category === c));
+    $('agLegend').replaceChildren(...marked.map((c) => {
       const item = el('span');
       item.append(el('span', `ag-dot cat-${c}`), el('span', '', copy()[c]));
       return item;
     }));
     $('agGrid').hidden = view !== 'month';
+    $('agYear').hidden = view !== 'year';
     $('agWeek').hidden = view !== 'week';
     $('agDayView').hidden = view !== 'day';
     $('agSelected').hidden = view === 'day'; // the day view already is the selected day
+    $('agViewOff').hidden = view !== 'day';
     if (view === 'month') paintMonth();
+    if (view === 'year') paintYear();
     if (view === 'week') paintWeek();
-    if (view === 'day') fill($('agDayView'), eventsOn(all, selected), timeRange);
+    if (view === 'day') fill($('agDayView'), eventsOn(all, selected).filter(isTask), timeRange);
     paintLists();
   }
 
@@ -244,6 +304,10 @@
 
   function step(direction) {
     if (view === 'month') selected = shiftMonth(selected, system, direction);
+    else if (view === 'year') {
+      const [first, last] = yearRange(selected, system);
+      selected = addDays(direction > 0 ? last : first, direction);
+    }
     else selected = addDays(selected, direction * (view === 'week' ? 7 : 1));
     paint();
   }

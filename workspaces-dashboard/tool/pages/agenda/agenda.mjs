@@ -51,7 +51,7 @@ export function parseCalendar(ics) {
 /** `dist/calendar.html`. */
 export function renderCalendarPage({ ics = '', generatedAt = '' } = {}) {
   return renderDocument(readPageAsset('agenda/agenda.html'), 'calendar', {
-    page: ['agenda/agenda.css', 'agenda/expand.js', 'agenda/places.js', 'agenda/agenda.js'],
+    page: ['agenda/agenda.css', 'agenda/expand.js', 'agenda/places.js', 'agenda/holiday-icons.js', 'agenda/agenda.js'],
     data: { AGENDA: { generatedAt, events: parseCalendar(ics) } },
   });
 }

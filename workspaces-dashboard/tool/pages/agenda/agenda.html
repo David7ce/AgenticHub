@@ -21,6 +21,7 @@
           <button type="button" class="shell-tool" data-view="day" data-k="day"></button>
           <button type="button" class="shell-tool" data-view="week" data-k="week"></button>
           <button type="button" class="shell-tool" data-view="month" data-k="month"></button>
+          <button type="button" class="shell-tool" data-view="year" data-k="year"></button>
         </div>
         <div class="ag-tools">
           <button type="button" id="agPrev" class="shell-tool">‹</button>
@@ -30,6 +31,8 @@
       </div>
       <div class="ag-grid" id="agGrid"></div>
       <div class="ag-week" id="agWeek" hidden></div>
+      <div class="ag-year" id="agYear" hidden></div>
+      <p class="ag-off" id="agViewOff" hidden></p>
       <ul class="ag-list" id="agDayView" hidden></ul>
       <p class="ag-legend" id="agLegend"></p>
     </section>
@@ -37,14 +40,22 @@
       <section class="card" id="agSelected" aria-live="polite">
         <h2 id="agDayTitle"></h2>
         <p class="ag-sub" id="agDaySub"></p>
+        <p class="ag-off" id="agDayOff"></p>
         <ul class="ag-list" id="agDay"></ul>
       </section>
       <section class="card">
         <h2 data-k="upcoming"></h2>
         <ul class="ag-list" id="agNext8"></ul>
       </section>
-      <details class="card" id="agPicker">
-        <summary data-k="places"></summary>
+      <details class="card" id="agRoutineBox">
+        <summary data-k="routine"></summary>
+        <ul class="ag-list" id="agRoutine"></ul>
+      </details>
+      <section class="card">
+        <h2 data-k="holidayList"></h2>
+        <ul class="ag-list" id="agHolidays"></ul>
+        <details id="agPicker">
+          <summary data-k="places"></summary>
         <div class="ag-pick">
           <label><span data-k="country"></span><select id="agCountry"></select></label>
           <label><span data-k="region"></span><select id="agRegion"></select></label>
@@ -52,7 +63,8 @@
         </div>
         <p id="agPlaceError" class="note" data-k="offline" hidden></p>
         <ul class="ag-list" id="agPlaces"></ul>
-      </details>
+        </details>
+      </section>
     </div>
   </div>
   <p class="note" data-k="sourceNote"></p>

@@ -33,7 +33,7 @@ export const ASSETS_DIRNAME = 'shared';
  * hashed files instead of being inlined. They live next to the page sources.
  */
 export const PAGE_ASSETS = [
-  'agenda/agenda.css', 'agenda/expand.js', 'agenda/places.js', 'agenda/agenda.js',
+  'agenda/agenda.css', 'agenda/expand.js', 'agenda/places.js', 'agenda/holiday-icons.js', 'agenda/agenda.js',
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
   'roadmap/roadmap.css', 'roadmap/roadmap.js',
