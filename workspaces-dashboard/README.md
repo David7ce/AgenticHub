@@ -60,9 +60,6 @@ First install: [INSTALL.md](../INSTALL.md). Node 22.13+, from any shell (PowerSh
     node workspaces-dashboard/tool/cli.mjs init              # first run: notes and settings
     node workspaces-dashboard/tool/cli.mjs refresh           # costs --write + build: every page at once
     node workspaces-dashboard/tool/cli.mjs board             # kanban that edits working/ROADMAP.md (local, Ctrl+C stops)
-
-In VS Code, the same board opens in a tab with no server: command **ROADMAP: abrir tablero**, from the
-small extension in [vscode-board/](vscode-board/README.md).
     node workspaces-dashboard/tool/cli.mjs build             # scan + rewrite dist/ (~9 s)
     node workspaces-dashboard/tool/cli.mjs build --root DIR --depth 6 --jobs 8
     node workspaces-dashboard/tool/cli.mjs sync [NAME...]    # fetch + fast-forward clean repos
@@ -75,6 +72,9 @@ small extension in [vscode-board/](vscode-board/README.md).
     node workspaces-dashboard/tool/cli.mjs costs --write     # reconcile logs/costs.json + COSTS.md, and read limits
     node workspaces-dashboard/tool/cli.mjs share             # usage and pending work of this machine -> working/
     node --test "workspaces-dashboard/tool/test/*.test.mjs"
+
+In VS Code, the same board opens in a tab with no server: command **ROADMAP: abrir tablero**, from the
+small extension in [vscode-board/](vscode-board/README.md).
 
 To also pull every repo and list what is uncommitted or unpushed, run
 `pwsh workspaces-dashboard/tool/sync-all.ps1` (`-DryRun` shows the plan).
