@@ -8,6 +8,7 @@ import test from 'node:test';
 
 import { homePlace, parseCalendar, renderCalendarPage } from '../pages/agenda/agenda.mjs';
 import { eventsOn } from '../pages/agenda/expand.mjs';
+import { moonPhase } from '../pages/agenda/moon.mjs';
 import { PAGE_ASSETS, readPageAsset } from '../pages/shared/document.mjs';
 
 const event = (...lines) => ['BEGIN:VEVENT', ...lines, 'END:VEVENT'].join('\r\n');
@@ -109,4 +110,13 @@ test('my_own_place_counts_as_my_holidays', () => {
     [home('2027-10-12', 'Hispanidad'), home('2028-05-30', 'Día de Canarias')], () => undefined);
   assert.deepEqual(merged.map((e) => [e.title, e.category, e.places.length]),
     [['Fiesta nacional', 'festivo', 1], ['Día de Canarias', 'festivo', 1]]);
+});
+
+test('moon_phases_fall_on_their_published_days', () => {
+  const on = (iso) => moonPhase(Date.parse(`${iso}T00:00Z`), Date.parse(`${iso}T00:00Z`) + 864e5);
+  assert.deepEqual(['2000-01-06', '2024-04-08', '2025-03-14'].map(on), ['new', 'new', 'full']);
+  assert.deepEqual(['2027-01-07', '2027-01-15', '2027-01-22', '2027-01-29'].map(on), ['new', 'first', 'full', 'last']);
+  let found = 0;
+  for (let day = Date.UTC(2027, 0, 1); day < Date.UTC(2028, 0, 1); day += 864e5) if (moonPhase(day, day + 864e5)) found++;
+  assert.ok(found >= 49 && found <= 50, `${found} phases in a year`);
 });

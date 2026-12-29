@@ -9,7 +9,7 @@
       sourceNote: 'Edita working/horario.ics y ejecuta refresh. El mismo fichero se importa en el calendario del móvil.',
       laboral: 'Laboral', empleo: 'Empleo', personal: 'Trabajo personal', organizacion: 'Organización', ocio: 'Ocio', festivo: 'Festivo', vacaciones: 'Vacaciones', otros: 'Festivo en otro sitio',
       places: 'Festivos de otros sitios', country: 'País', region: 'Región', national: 'Solo nacionales', add: 'Añadir', remove: 'Quitar',
-      offline: 'No se pudo consultar date.nager.at.',
+      offline: 'No se pudo consultar date.nager.at.', moon: { new: 'Luna nueva', first: 'Cuarto creciente', full: 'Luna llena', last: 'Cuarto menguante' },
     },
     en: {
       locale: 'en-GB', today: 'Today', upcoming: 'Upcoming dates', free: 'Nothing pending.', routine: 'Usual schedule', holidayList: 'Holidays', allDay: 'All day',
@@ -18,7 +18,7 @@
       sourceNote: 'Edit working/horario.ics and run refresh. A phone calendar imports the same file.',
       laboral: 'Work', empleo: 'Job search', personal: 'Personal projects', organizacion: 'Organisation', ocio: 'Leisure', festivo: 'Holiday', vacaciones: 'Time off', otros: 'Holiday elsewhere',
       places: 'Holidays elsewhere', country: 'Country', region: 'Region', national: 'National only', add: 'Add', remove: 'Remove',
-      offline: 'Could not reach date.nager.at.',
+      offline: 'Could not reach date.nager.at.', moon: { new: 'New moon', first: 'First quarter', full: 'Full moon', last: 'Last quarter' },
     },
     pt: {
       locale: 'pt-PT', today: 'Hoje', upcoming: 'Próximas datas', free: 'Nada pendente.', routine: 'Horário habitual', holidayList: 'Feriados', allDay: 'Todo o dia',
@@ -27,7 +27,7 @@
       sourceNote: 'Edita working/horario.ics e executa refresh. O mesmo ficheiro importa-se no calendário do telemóvel.',
       laboral: 'Trabalho', empleo: 'Emprego', personal: 'Projetos pessoais', organizacion: 'Organização', ocio: 'Lazer', festivo: 'Feriado', vacaciones: 'Férias', otros: 'Feriado noutro local',
       places: 'Feriados de outros locais', country: 'País', region: 'Região', national: 'Só nacionais', add: 'Adicionar', remove: 'Remover',
-      offline: 'Não foi possível consultar date.nager.at.',
+      offline: 'Não foi possível consultar date.nager.at.', moon: { new: 'Lua nova', first: 'Quarto crescente', full: 'Lua cheia', last: 'Quarto minguante' },
     },
     fr: {
       locale: 'fr-FR', today: 'Aujourd’hui', upcoming: 'Prochaines dates', free: 'Rien en attente.', routine: 'Horaire habituel', holidayList: 'Jours fériés', allDay: 'Toute la journée',
@@ -36,7 +36,7 @@
       sourceNote: 'Modifiez working/horario.ics et lancez refresh. Le même fichier s’importe dans l’agenda du téléphone.',
       laboral: 'Travail', empleo: 'Emploi', personal: 'Projets personnels', organizacion: 'Organisation', ocio: 'Loisirs', festivo: 'Jour férié', vacaciones: 'Congés', otros: 'Férié ailleurs',
       places: 'Jours fériés d’ailleurs', country: 'Pays', region: 'Région', national: 'Nationaux seulement', add: 'Ajouter', remove: 'Retirer',
-      offline: 'Impossible de consulter date.nager.at.',
+      offline: 'Impossible de consulter date.nager.at.', moon: { new: 'Nouvelle lune', first: 'Premier quartier', full: 'Pleine lune', last: 'Dernier quartier' },
     },
   };
   const CATEGORIES = ['empleo', 'laboral', 'personal', 'organizacion', 'ocio', 'festivo', 'vacaciones', 'otros'];
@@ -73,6 +73,24 @@
   const format = (date, options) => write(SYSTEMS[system].ca, date, options);
   const gregorian = (date, options) => write('gregory', date, options);
   const timeRange = (e) => (e.start ? `${e.start}–${e.end}` : copy().allDay);
+  // The lit part as seen from the northern hemisphere; the circle is always outlined.
+  const MOON_LIT = { new: '', first: 'M8 2a6 6 0 0 1 0 12z', full: 'M8 2a6 6 0 0 1 0 12a6 6 0 0 1 0-12z', last: 'M8 2a6 6 0 0 0 0 12z' };
+  const phaseOn = (date) => moonPhase(fromIso(date).getTime(), fromIso(addDays(date, 1)).getTime());
+  function moonIcon(phase) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('class', 'ag-moon');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', copy().moon[phase]);
+    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    title.textContent = copy().moon[phase];
+    const rim = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    for (const [name, value] of [['cx', 8], ['cy', 8], ['r', 6]]) rim.setAttribute(name, value);
+    const lit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    lit.setAttribute('d', MOON_LIT[phase]);
+    svg.append(title, rim, lit);
+    return svg;
+  }
   // Tints a day: holiday over time off over weekend. Another place's holiday leaves it as it is.
   function tint(node, date, events) {
     const has = (category) => events.some((e) => e.category === category);
@@ -159,9 +177,11 @@
       cell.classList.toggle('is-today', date === today);
       cell.setAttribute('aria-pressed', String(date === selected));
       // Phones hide the names, so the cell says them to a screen reader.
-      cell.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...(other() ? [gregorian(date, { day: 'numeric', month: 'long' })] : []), ...events.filter((e) => !e.freq).map((e) => e.title)].join(', '));
+      const phase = phaseOn(date);
+      cell.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...(phase ? [copy().moon[phase]] : []), ...(other() ? [gregorian(date, { day: 'numeric', month: 'long' })] : []), ...events.filter((e) => !e.freq).map((e) => e.title)].join(', '));
       const number = el('span', 'ag-number');
       number.append(el('b', '', String(systemDay(date, system))));
+      if (phase) number.append(moonIcon(phase));
       if (other()) {
         // Phones show the Gregorian date only where its month changes.
         const turns = i === 0 || date.endsWith('-01');
@@ -224,6 +244,8 @@
       const head = el('button', 'ag-column-head', format(date, { weekday: 'short', day: 'numeric' }));
       if (other()) head.append(el('small', 'ag-greg turns', gregorian(date, { day: 'numeric', month: 'short' })));
       head.type = 'button';
+      const phase = phaseOn(date);
+      if (phase) head.append(' ', moonIcon(phase));
       head.addEventListener('click', () => { selected = date; setView('day'); });
       column.append(head, ...events.filter(isHoliday).map((e) => badge(e)));
       for (const e of events.filter(isTask)) {
@@ -237,7 +259,10 @@
 
   function paintLists() {
     $('agDayTitle').textContent = format(selected, { weekday: 'long', day: 'numeric', month: 'long' });
+    const phase = phaseOn(selected);
     $('agDaySub').textContent = other() ? gregorian(selected, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    if (phase) $('agDaySub').append(`${other() ? ' · ' : ''}`, moonIcon(phase), ` ${copy().moon[phase]}`);
+    $('agViewMoon').replaceChildren(...(phase ? [moonIcon(phase), ` ${copy().moon[phase]}`] : []));
     const events = eventsOn(all, selected);
     for (const id of ['agDayOff', 'agViewOff']) $(id).replaceChildren(...events.filter(isHoliday).map((e) => badge(e)));
     fill($('agDay'), events.filter(isTask), timeRange);
@@ -295,6 +320,7 @@
     $('agDayView').hidden = view !== 'day';
     $('agSelected').hidden = view === 'day'; // the day view already is the selected day
     $('agViewOff').hidden = view !== 'day';
+    $('agViewMoon').hidden = view !== 'day';
     if (view === 'month') paintMonth();
     if (view === 'year') paintYear();
     if (view === 'week') paintWeek();
