@@ -11,6 +11,8 @@ body {
 button, select, input, textarea, a { font: inherit; }
 a { color: var(--accent); }
 
+/* One frame for every tab, and room for the scrollbar even on short pages: the header never jumps. */
+html { scrollbar-gutter: stable; }
 .wrap { max-width: 1400px; margin: 0 auto; padding: 16px; }
 
 .card {
