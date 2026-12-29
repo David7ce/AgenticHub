@@ -32,16 +32,16 @@ const calDate = (iso) => new Date(iso + 'T00:00:00Z');
 const calIso = (date) => date.toISOString().slice(0, 10);
 
 /**
- * 4 GitHub-style levels by quartile of the view's active days, so one huge day does not
- * flatten the rest. The maximum is always 4 and equal counts share a level.
+ * 4 levels on a logarithmic scale between the view's least and most active day: each level
+ * is the same ratio wider than the last, so one huge day does not flatten the rest and a
+ * darker cell still means clearly more, not just a higher rank.
  */
 function bucketLevels(counts) {
-  const active = [...counts.values()].filter((count) => count > 0).sort((a, b) => a - b);
-  const below = new Map();
-  active.forEach((count, i) => { if (!below.has(count)) below.set(count, i); });
-  const max = active.at(-1);
+  const active = [...counts.values()].filter((count) => count > 0);
+  const low = Math.log(Math.min(...active));
+  const span = Math.log(Math.max(...active)) - low;
   return new Map([...counts].map(([key, count]) => [key, {
-    count, level: count > 0 ? (count === max ? 4 : 1 + Math.floor((below.get(count) / active.length) * 4)) : 0,
+    count, level: count > 0 ? (span ? Math.min(4, 1 + Math.floor(((Math.log(count) - low) / span) * 4)) : 4) : 0,
   }]));
 }
 
