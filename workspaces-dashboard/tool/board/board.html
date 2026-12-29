@@ -16,6 +16,9 @@
   #problem:empty { display: none; }
   button, input, select, textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
   button { cursor: pointer; }
+  svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  header button, .row button, .add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  h2 span:first-child { display: flex; align-items: center; gap: 6px; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   main { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 12px; padding: 0 16px 16px; overflow-x: auto; align-items: start; }
   section { border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
@@ -36,11 +39,26 @@
 </style>
 </head>
 <body>
+<!-- Icons: Lucide (ISC licence), minified with svgo. -->
+<svg hidden>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+<symbol id="i-delete" viewBox="0 0 24 24"><path d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+<symbol id="i-reload" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.8 9.8 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5m5 4a9 9 0 0 1-9 9 9.8 9.8 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+<symbol id="i-cancel" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-ahora" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3-1.73l12 7a2 2 0 0 1 0 3.46l-12 7A2 2 0 0 1 5 19z"/></symbol>
+<symbol id="i-empleo" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+<symbol id="i-despues" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-futuro" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5m0 4h6m-5 4h4"/></symbol>
+<symbol id="i-archivado" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4"/></symbol>
+<symbol id="i-column" viewBox="0 0 24 24"><path d="M3 5zm0 7zm0 7zM8 5h13M8 12h13M8 19h13"/></symbol>
+</svg>
 <header>
   <h1>ROADMAP</h1>
   <span id="say" role="status"></span>
-  <button id="undo" type="button" disabled>Deshacer</button>
-  <button id="reload" type="button">Recargar</button>
+  <button id="undo" type="button" disabled><svg aria-hidden="true"><use href="#i-undo"/></svg>Deshacer</button>
+  <button id="reload" type="button"><svg aria-hidden="true"><use href="#i-reload"/></svg>Recargar</button>
 </header>
 <main id="board"></main>
 <dialog id="editor" aria-labelledby="what">
@@ -51,9 +69,9 @@
     <label>Columna <select id="column"></select></label>
     <span id="problem" role="alert"></span>
     <div class="row">
-      <button id="delete" type="button">Borrar</button>
-      <button id="cancel" type="button">Cancelar</button>
-      <button type="submit" value="save">Guardar</button>
+      <button id="delete" type="button"><svg aria-hidden="true"><use href="#i-delete"/></svg><span>Borrar</span></button>
+      <button id="cancel" type="button"><svg aria-hidden="true"><use href="#i-cancel"/></svg>Cancelar</button>
+      <button type="submit" value="save"><svg aria-hidden="true"><use href="#i-save"/></svg>Guardar</button>
     </div>
   </form>
 </dialog>
@@ -64,6 +82,15 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
+const SVG = 'http://www.w3.org/2000/svg';
+const icon = (name) => {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.appendChild(document.createElementNS(SVG, 'use')).setAttribute('href', `#i-${name}`);
+  return svg;
+};
+// By the start of the heading, so «Futuro (backlog)» keeps its icon if the note changes.
+const columnIcon = (title) => ({ ahora: 'ahora', emple: 'empleo', despu: 'despues', futur: 'futuro', archi: 'archivado' })[title.slice(0, 5).toLowerCase()] ?? 'column';
 let data = { columns: [] };
 let open = null; // { section, card } being edited; card is null for a new one
 
@@ -103,7 +130,7 @@ async function call(op) {
 function draw() {
   $('undo').disabled = !data.undo;
   $('board').replaceChildren(...data.columns.map((column, section) => {
-    const box = el('section', {}, el('h2', {}, el('span', { textContent: column.title }), el('span', { textContent: column.cards.length })));
+    const box = el('section', {}, el('h2', {}, el('span', {}, icon(columnIcon(column.title)), column.title), el('span', { textContent: column.cards.length })));
     for (const [card, { title, body }] of column.cards.entries()) {
       const face = el('button', { type: 'button' }, el('strong', { textContent: title }), el('small', { textContent: body.replace(/[*`]|\[|\]\([^)]*\)/g, '') }));
       face.onclick = () => edit(section, card);
@@ -113,7 +140,7 @@ function draw() {
       item.ondrop = (e) => drop(e, section, card);
       box.append(item);
     }
-    const add = el('button', { type: 'button', className: 'add', textContent: 'Añadir' });
+    const add = el('button', { type: 'button', className: 'add' }, icon('add'), 'Añadir');
     add.setAttribute('aria-label', `Añadir en ${column.title}`);
     add.onclick = () => edit(section, null);
     box.append(add);
@@ -139,7 +166,7 @@ function edit(section, card) {
   $('body').value = current.body;
   $('column').replaceChildren(...data.columns.map((c, i) => el('option', { value: i, textContent: c.title, selected: i === section })));
   $('delete').hidden = card === null;
-  $('delete').textContent = 'Borrar';
+  $('delete').lastChild.textContent = 'Borrar';
   $('problem').textContent = '';
   $('editor').showModal();
 }
@@ -161,7 +188,8 @@ $('form').onsubmit = async (event) => {
 };
 $('delete').onclick = async () => {
   // Asked on the button itself: VS Code pages cannot use confirm().
-  if ($('delete').textContent === 'Borrar') return void ($('delete').textContent = 'Confirmar borrado');
+  const label = $('delete').lastChild;
+  if (label.textContent === 'Borrar') return void (label.textContent = 'Confirmar borrado');
   if (await call({ type: 'delete', ...open })) $('editor').close();
 };
 $('cancel').onclick = () => $('editor').close();
