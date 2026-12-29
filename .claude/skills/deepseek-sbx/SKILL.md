@@ -57,3 +57,8 @@ to the script, because plain `git` commands on that folder can run hooks the VM 
 `sbx` 0.57.0 (the Rocky Linux RPM) on Fedora 45, 2026-12-23: OpenCode 2.6.7 inside,
 `balanced` network policy, one task that edited a test and ran the suite, about 3
 minutes.
+
+Windows 11, 2026-12-29: `sbx` 0.57.0 from Git Bash, OpenCode 2.7.0 inside. The files
+go in and the patch comes back and applies, checked with a fixed edit in place of the
+model. With the real model, one task added a test and ran the suite (7 of 7 passed),
+under a minute once Node was installed.

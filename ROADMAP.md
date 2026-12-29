@@ -30,10 +30,8 @@ not happen is stopped by the harness, the operating system or a container.
 
 ## Next
 
-1. Try the [`deepseek`](.claude/skills/deepseek/SKILL.md) and
-   [`deepseek-sbx`](.claude/skills/deepseek-sbx/SKILL.md) skills on Windows.
-2. Point each project's `AGENTS.md` to [`STANDARDS.md`](STANDARDS.md), starting with one.
-3. `sbx` is proprietary and needs a Docker account; Podman is the open alternative, with
+1. Point each project's `AGENTS.md` to [`STANDARDS.md`](STANDARDS.md), starting with one.
+2. `sbx` is proprietary and needs a Docker account; Podman is the open alternative, with
    weaker isolation. Keep an eye on it.
 
 The hub was removed on 2026-12-23 ([record](agent-hub/docs/removal-plan.md)).

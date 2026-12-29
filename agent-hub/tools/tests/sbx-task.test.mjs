@@ -90,6 +90,17 @@ test('export attributes do not put changes in the patch that nobody made', { ski
   assert.deepEqual([...patch.matchAll(/^diff --git a\/(\S+)/gm)].map((m) => m[1]), ['a.txt']);
 });
 
+test('a new executable file comes back with mode 100755', { skip }, (t) => {
+  const { repo, run, git } = fixture(t);
+  git('config', 'core.filemode', 'false'); // as on Windows, where git ignores the bit
+  const result = run('new.sh', 'chmod +x new.sh');
+  assert.equal(result.status, 0, result.stderr);
+  const patch = /^Patch: (.+)$/m.exec(result.stdout)[1];
+  assert.match(readFileSync(patch, 'utf8'), /^new file mode 100755$/m);
+  git('apply', patch);
+  assert.equal(readFileSync(join(repo, 'new.sh'), 'utf8'), 'changed\n');
+});
+
 test('the folder is emptied even if the VM leaves it read-only, and apply works from anywhere', { skip }, (t) => {
   const { repo, box, run } = fixture(t);
   const result = run('a.txt', 'mkdir locked && touch locked/x && chmod 555 locked');

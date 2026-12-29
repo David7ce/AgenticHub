@@ -47,12 +47,17 @@ grant, log it) from the tag in the [removal record](removal-plan.md).
 | Inside `sbx`: add a shebang check to that test and run the suite | About 3 minutes; the patch was applied after review |
 | Read-only review: stale mentions of removed features in the docs | 39 findings; all but one needed a fix |
 | 2026-12-24, inside `sbx`: review the new `task.sh` | About 6 minutes; 4 of 4 findings held, one a hook from the VM running on the host; fixing them took a test each and a few lines |
+| 2026-12-29, Windows 11: read-only review of whether `task.sh` runs there | About 4 minutes; 6 findings, the three settings behind the first three confirmed, the other three not tested |
+| 2026-12-29, Windows 11, inside `sbx`: add a test to `task.sh`'s suite, run it, create an executable file | 23 seconds; 7 of 7 tests passed and the patch applied cleanly; the new file lost its executable bit. Getting there took four Windows fixes in `task.sh` |
 
 ## Permission test
 
 2026-12-22, OpenCode 2.6.7 on Linux, with a local fake model that requested the
 tool calls, so no real model was involved. The owner's machine runs Windows:
-**not tested there**.
+not tested there then.
+On 2026-12-29 the real model repeated part of it on Windows 11: `.env` and
+`.env.local`, a file outside the project, `.claude/` and `.git/` were denied; a
+normal read and write and `.env.example` were allowed.
 
 | Attempt | Result |
 |---|---|
