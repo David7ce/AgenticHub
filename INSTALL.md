@@ -51,7 +51,8 @@ machine or for each teammate clone it in place before running `init`:
     git clone <your-private-notes-url> workspaces-dashboard/working
     node workspaces-dashboard/tool/cli.mjs init
 
-- Every task in `ROADMAP.md` names its owner (`Dueño:`), a person or an agent.
+- Every task in `ROADMAP.md` names who leads it (`Responsable:`), a person or an agent.
+  Use `Dueño:` only for what waits for a person: the panel flags those.
 - `sync` updates the notes like any other repository. With uncommitted changes it leaves
   them alone and says so: commit, then `sync`.
 - Lines two people add to `JOURNAL.md` are both kept. Other files can conflict: edit

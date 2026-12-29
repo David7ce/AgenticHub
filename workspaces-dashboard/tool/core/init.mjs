@@ -10,7 +10,7 @@ import { PROJECTS_DIR } from './paths.mjs';
 const TEMPLATES = {
   'ROADMAP.md': (date) => `# ROADMAP
 
-Actualizado: ${date}. Única lista de trabajo abierto. Cada entrada: estado, siguiente paso y dueño. Lo terminado sale de aquí y se apunta en el [JOURNAL](JOURNAL.md).
+Actualizado: ${date}. Única lista de trabajo abierto. Cada entrada: estado, siguiente paso y responsable; «Dueño:» solo si espera a una persona. Lo terminado sale de aquí y se apunta en el [JOURNAL](JOURNAL.md).
 
 P0: uno solo; P1: principal; P2: mejora; P3: aparcado.
 
@@ -20,7 +20,7 @@ P0: uno solo; P1: principal; P2: mejora; P3: aparcado.
 
 - **Estado:** sin empezar.
 - **Siguiente:** sustituir este ejemplo por una tarea real.
-- **Dueño:** quién la lleva (una persona o un agente).
+- **Responsable:** quién la lleva (una persona o un agente).
 `,
   'HANDOFF.md': () => `# HANDOFF
 

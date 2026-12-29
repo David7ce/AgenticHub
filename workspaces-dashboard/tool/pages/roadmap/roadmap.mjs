@@ -175,7 +175,9 @@ export function parseRoadmapPage(markdown) {
       const rawPriority = priorityItem ? plain(priorityItem.value) : '';
       const priorityMatch = /^(P[0-3])\b\s*[—.:–-]*\s*(.*)$/.exec(rawPriority);
       // A project without its own `Prioridad:` line takes the group's, e.g. `## Mejoras (P2)`.
-      const priority = priorityMatch?.[1] ?? /\b(P[0-3])\b/.exec(entry.title)?.[1] ?? null;
+      // ...or one in its own title, `### Name — P1`, or the group's, e.g. `## Mejoras (P2)`.
+      const priority = priorityMatch?.[1] ?? /—\s*(P[0-3])\b/.exec(rawProject.title)?.[1]
+        ?? /\b(P[0-3])\b/.exec(entry.title)?.[1] ?? null;
       const summary = priorityMatch ? priorityMatch[2].trim() : '';
       const base = slugify(name);
       const count = (seen.get(base) ?? 0) + 1;
