@@ -23,6 +23,7 @@
   main { display: flex; gap: 12px; padding: 0 16px 16px; overflow-x: auto; align-items: flex-start; }
   section { flex: 1 1 0; min-width: 190px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
   section.over { border-color: var(--accent); }
+  main hr { flex: none; align-self: stretch; width: 2px; min-height: 2px; margin: 0; border: 0; border-radius: 1px; background: var(--line); }
   h2 { font-size: 15px; margin: 0 0 8px; }
   h2 button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px; border: 0; background: none; font-weight: inherit; text-align: left; }
   h2 .count { margin-left: auto; color: var(--soft); }
@@ -98,7 +99,7 @@ const icon = (name) => {
   return svg;
 };
 // By the start of the heading, so «Futuro (backlog)» keeps its icon if the note changes.
-const columnIcon = (title) => ({ ahora: 'ahora', emple: 'empleo', despu: 'despues', futur: 'futuro', archi: 'archivado' })[title.slice(0, 5).toLowerCase()] ?? 'column';
+const columnIcon = (title) => ({ ahora: 'ahora', emple: 'empleo', 'búsqu': 'empleo', despu: 'despues', futur: 'futuro', archi: 'archivado' })[title.slice(0, 5).toLowerCase()] ?? 'column';
 let data = { columns: [] };
 // Folded columns are remembered; the archive starts folded.
 const folded = new Set(JSON.parse(localStorage.getItem('folded') ?? '["Archivado"]'));
@@ -139,7 +140,7 @@ async function call(op) {
 
 function draw() {
   $('undo').hidden = !data.undo;
-  $('board').replaceChildren(...data.columns.map((column, section) => {
+  $('board').replaceChildren(...data.columns.flatMap((column, section) => {
     const head = el('button', { type: 'button' }, icon('fold'), icon(columnIcon(column.title)), column.title, el('span', { className: 'count', textContent: column.cards.length }));
     head.firstChild.setAttribute('class', 'fold');
     const box = el('section', { className: folded.has(column.title) ? 'collapsed' : '' }, el('h2', {}, head));
@@ -165,7 +166,8 @@ function draw() {
     box.ondragover = (e) => { e.preventDefault(); box.classList.add('over'); };
     box.ondragleave = () => box.classList.remove('over');
     box.ondrop = (e) => drop(e, section);
-    return box;
+    // The job search is its own thing: ruled off from the projects on both sides.
+    return columnIcon(column.title) === 'empleo' ? [el('hr'), box, el('hr')] : box;
   }));
 }
 
