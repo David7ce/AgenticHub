@@ -368,7 +368,8 @@ function renderStats(model) {
  * application takes the link.
  */
 function renderActions() {
-  return `<a class="rm-button primary" href="${escapeHtml(vscodeHref(join(WORKING_DIR, 'ROADMAP.md')))}" target="_blank" rel="noopener" data-fallback="../working/ROADMAP.md" data-k="edit">Editar en VS Code</a>`;
+  // Opens the board of the VS Code extension: a page opened from disk cannot save.
+  return `<a class="rm-button primary" href="vscode://david7ce.roadmap-board">Kanban</a><a class="rm-button" href="${escapeHtml(vscodeHref(join(WORKING_DIR, 'ROADMAP.md')))}" target="_blank" rel="noopener" data-fallback="../working/ROADMAP.md" data-k="edit">Editar en VS Code</a>`;
 }
 
 /** `dist/roadmap.html`, built from the private note at build time. */

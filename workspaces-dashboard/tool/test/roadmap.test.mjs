@@ -82,9 +82,10 @@ test('the_rendered_page_links_the_markdown_editor_and_every_project_anchor', () 
     assert.ok(!html.includes(marker), marker);
   }
   assert.match(html, /<a id="tabRoadmap" href="roadmap\.html" aria-current="page">/);
-  // One action: edit in VS Code, falling back to the Markdown file itself.
-  assert.match(html, /<a class="rm-button primary" href="vscode:\/\/file\/[^"]*ROADMAP\.md" target="_blank" rel="noopener" data-fallback="\.\.\/working\/ROADMAP\.md" data-k="edit">/);
-  assert.equal((html.match(/class="rm-button/g) ?? []).length, 1);
+  // Two actions: the board, and the note in VS Code (falling back to the file itself).
+  assert.match(html, /href="vscode:\/\/david7ce\.roadmap-board">Kanban</);
+  assert.match(html, /<a class="rm-button" href="vscode:\/\/file\/[^"]*ROADMAP\.md" target="_blank" rel="noopener" data-fallback="\.\.\/working\/ROADMAP\.md" data-k="edit">/);
+  assert.equal((html.match(/class="rm-button/g) ?? []).length, 2);
   assert.ok(!/data-k="openRaw"|data-k="openFolder"/.test(html));
   assert.match(html, /id="canarias-price-tracker"/);
   assert.match(html, /data-priority="P2"/);

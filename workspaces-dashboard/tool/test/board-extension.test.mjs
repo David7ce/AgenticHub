@@ -25,7 +25,7 @@ test('the VS Code extension serves the page and saves through messages', async (
   };
   const vscode = {
     workspace: { workspaceFolders: [{ uri: { fsPath: root } }] },
-    window: { createWebviewPanel: () => panel, showErrorMessage: assert.fail },
+    window: { createWebviewPanel: () => panel, showErrorMessage: assert.fail, registerUriHandler: () => {} },
     commands: { registerCommand: (name, f) => (command = f) },
     ViewColumn: { Active: -1 }
   };

@@ -62,4 +62,8 @@ async function open() {
   });
 }
 
-exports.activate = (context) => context.subscriptions.push(vscode.commands.registerCommand('roadmapBoard.open', open));
+// The panel's «Kanban» button is a vscode://david7ce.roadmap-board link: it lands here.
+exports.activate = (context) => context.subscriptions.push(
+  vscode.commands.registerCommand('roadmapBoard.open', open),
+  vscode.window.registerUriHandler({ handleUri: open })
+);

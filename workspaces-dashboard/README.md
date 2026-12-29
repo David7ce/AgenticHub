@@ -74,7 +74,7 @@ First install: [INSTALL.md](../INSTALL.md). Node 22.13+, from any shell (PowerSh
     node --test "workspaces-dashboard/tool/test/*.test.mjs"
 
 In VS Code, the same board opens in a tab with no server: command **ROADMAP: abrir tablero**, from the
-small extension in [vscode-board/](vscode-board/README.md).
+small extension in [vscode-board/](vscode-board/README.md). The **Kanban** button of the Roadmap page opens it too.
 
 To also pull every repo and list what is uncommitted or unpushed, run
 `pwsh workspaces-dashboard/tool/sync-all.ps1` (`-DryRun` shows the plan).
