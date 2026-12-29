@@ -70,7 +70,7 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
       and working/machines/<this machine>.json (what "status" says). You commit
       and push them with the notes.
 
-  node workspaces-dashboard/tool/cli.mjs board [--port 4390]
+  node workspaces-dashboard/tool/cli.mjs board [--port 4390] [--no-open]
       Kanban of working/ROADMAP.md in the browser: create, edit, move and delete tasks.
       Local only; Ctrl+C stops it.
 
@@ -90,7 +90,7 @@ const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh
 export function parseArgs(argv) {
   const options = {
     command: 'build', commandSet: false, names: [], root: null, depth: DEFAULT_DEPTH, jobs: 8, jobsSet: false,
-    fetch: false, dryRun: false, refresh: false, write: false, maxAge: 7, port: 4390,
+    fetch: false, dryRun: false, refresh: false, write: false, maxAge: 7, port: 4390, open: true,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -108,6 +108,7 @@ export function parseArgs(argv) {
       case '--dry-run': options.dryRun = true; break;
       case '--refresh': options.refresh = true; break;
       case '--write': options.write = true; break;
+      case '--no-open': options.open = false; break;
       case '--port': options.port = Number(value()); break;
       case '--max-age': options.maxAge = Number(value()); break;
       default:
@@ -132,14 +133,14 @@ export function parseArgs(argv) {
 }
 
 /** Serves the kanban until Ctrl+C. */
-async function commandBoard({ port }) {
+async function commandBoard({ port, open }) {
   const server = createBoard(WORKING_DIR);
   await new Promise((resolve, reject) => server.once('error', reject).listen(port, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${port}/`;
   console.log(`ROADMAP board: ${url}  (Ctrl+C stops it)`);
   const [command, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
     : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
-  spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  if (open) spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
   await new Promise(() => {});
 }
 

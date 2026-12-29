@@ -1,0 +1,28 @@
+// F5 on "ROADMAP board": starts the local kanban and opens it in an editor tab.
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ROADMAP board",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/workspaces-dashboard/tool/cli.mjs",
+      "args": ["board", "--port", "4391", "--no-open"],
+      "console": "internalConsole",
+      "outputCapture": "std",
+      "serverReadyAction": {
+        "pattern": "ROADMAP board: http",
+        "action": "startDebugging",
+        "name": "ROADMAP board tab",
+        "killOnServerStop": true
+      }
+    },
+    {
+      "name": "ROADMAP board tab",
+      "type": "editor-browser",
+      "request": "launch",
+      "url": "http://127.0.0.1:4391/",
+      "presentation": { "hidden": true }
+    }
+  ]
+}

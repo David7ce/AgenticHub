@@ -60,6 +60,9 @@ First install: [INSTALL.md](../INSTALL.md). Node 22.13+, from any shell (PowerSh
     node workspaces-dashboard/tool/cli.mjs init              # first run: notes and settings
     node workspaces-dashboard/tool/cli.mjs refresh           # costs --write + build: every page at once
     node workspaces-dashboard/tool/cli.mjs board             # kanban that edits working/ROADMAP.md (local, Ctrl+C stops)
+
+In VS Code, run the launch configuration **ROADMAP board** (Run and Debug, F5): it serves the
+board on port 4391 and opens it in an editor tab.
     node workspaces-dashboard/tool/cli.mjs build             # scan + rewrite dist/ (~9 s)
     node workspaces-dashboard/tool/cli.mjs build --root DIR --depth 6 --jobs 8
     node workspaces-dashboard/tool/cli.mjs sync [NAME...]    # fetch + fast-forward clean repos
