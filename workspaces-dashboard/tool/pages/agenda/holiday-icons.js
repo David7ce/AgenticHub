@@ -1,4 +1,4 @@
-// holiday-icons.js — one line icon per kind of holiday, matched on its name. The names
+// holiday-icons.js — flags for a holiday of other places, else one line icon per kind, matched on its name. The names
 // come from horario.ics (Spanish) and from date.nager.at (Spanish or English).
 const holidayIcon = (() => {
   const PATHS = {
@@ -22,8 +22,31 @@ const holidayIcon = (() => {
     [/trabaj|labou?r|workers/i, 'tools'], [/navidad|christmas/i, 'tree'], [/constitu/i, 'book'],
     [/virgen|inmaculada|asunci|assumption|immaculate/i, 'star'], [/canarias/i, 'island'],
   ];
-  return (event) => {
-    const kind = event.category === 'vacaciones' ? 'sun' : KINDS.find(([re]) => re.test(event.title))?.[1] ?? 'flag';
+  const kindOf = (title) => KINDS.find(([re]) => re.test(title))?.[1];
+  // One flag per image, however many places share it.
+  function flags(places) {
+    const found = new Map();
+    for (const { country, region } of places) {
+      const src = holidays.flag(country, region);
+      if (src) found.set(src, [...(found.get(src) ?? []), region || country]);
+    }
+    if (!found.size) return null;
+    const box = document.createElement('span');
+    box.className = 'ag-flags';
+    box.append(...[...found].map(([src, codes]) => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = img.title = codes.join(', ');
+      img.className = 'ag-flag';
+      return img;
+    }));
+    return box;
+  }
+  const icon = (event) => {
+    // A holiday of other places shows their flags.
+    const shown = event.places && flags(event.places);
+    if (shown) return shown;
+    const kind = event.category === 'vacaciones' ? 'sun' : kindOf(event.title) ?? 'flag';
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('class', `ag-icon cat-${event.category}`);
@@ -33,4 +56,6 @@ const holidayIcon = (() => {
     svg.append(path);
     return svg;
   };
+  icon.kind = kindOf;
+  return icon;
 })();

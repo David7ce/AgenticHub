@@ -9,6 +9,14 @@ const holidays = (() => {
     CM: 'Castilla-La Mancha', CN: 'Canarias', CT: 'Cataluña', EX: 'Extremadura', GA: 'Galicia', IB: 'Baleares',
     MC: 'Murcia', MD: 'Madrid', ML: 'Melilla', NC: 'Navarra', PV: 'País Vasco', RI: 'La Rioja', VC: 'Comunidad Valenciana',
   };
+  // The countries offered: the EU, the US, the UK and where Spanish is official.
+  const HISPANIC = 'AR BO CL CO CR CU DO EC ES GQ GT HN MX NI PA PE PR PY SV UY VE'.split(' ');
+  const COUNTRIES = [...HISPANIC, ...'AT BE BG CY CZ DE DK EE FI FR GB GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK US'.split(' ')];
+  // Regions with a flag of their own in flags/; the rest show their country's.
+  const REGION_FLAGS = { 'ES-CN': 'ic', 'ES-CT': 'es-ct', 'ES-GA': 'es-ga', 'ES-PV': 'es-pv' };
+  /** The flag image of a place, or null for a country that is not offered. */
+  const flag = (country, region) => (COUNTRIES.includes(country)
+    ? `shared/agenda/flags/${REGION_FLAGS[region] ?? country.toLowerCase()}.svg` : null);
   const stored = (key, fallback) => { try { return JSON.parse(readStored(key)) ?? fallback; } catch { return fallback; } };
   const asked = new Map(); // url -> promise, so one address is requested once per visit
 
@@ -27,7 +35,8 @@ const holidays = (() => {
   return {
     places,
     regionName,
-    countries: async () => (await get(`${API}/AvailableCountries`)).map((c) => c.countryCode),
+    flag,
+    countries: async () => (await get(`${API}/AvailableCountries`)).map((c) => c.countryCode).filter((c) => COUNTRIES.includes(c)),
     /** The region codes that have holidays of their own this year. */
     async regions(country, year) {
       const list = await get(`${API}/PublicHolidays/${year}/${country}`);
@@ -38,6 +47,29 @@ const holidays = (() => {
       if (!list.some((p) => p.country === country && p.region === region)) save([...list, { country, region }]);
     },
     remove(index) { save(places().filter((_, i) => i !== index)); },
+    /**
+     * One entry per holiday: places that share it are listed in its `places`, and one that
+     * is already in my calendar that day only adds them to my event. `kindOf` names a
+     * holiday's kind, or nothing when it is not a known one.
+     */
+    merge(own, elsewhere, kindOf) {
+      const mine = own.map((e) => ({ ...e }));
+      const groups = new Map();
+      for (const e of elsewhere) {
+        const key = `${e.date}|${kindOf(e.label) ?? e.name}`;
+        groups.set(key, [...(groups.get(key) ?? []), e]);
+      }
+      const others = [];
+      for (const group of groups.values()) {
+        const shared = group.map(({ country, region }) => ({ country, region }));
+        const match = mine.find((o) => o.category === 'festivo' && !o.freq && o.date === group[0].date
+          && group.some((e) => o.title === e.label || (kindOf(o.title) && kindOf(o.title) === kindOf(e.label))));
+        if (match) { match.places = [...(match.places ?? []), ...shared]; continue; }
+        const first = group.find((e) => HISPANIC.includes(e.country)) ?? group[0];
+        others.push({ ...first, title: group.length > 1 ? first.label : first.title, places: shared });
+      }
+      return [...mine, ...others];
+    },
     /** Events for `years` already cached; missing ones are fetched and `ready` runs when they arrive. */
     events(years, ready, failed) {
       return places().flatMap(({ country, region }) => years.flatMap((year) => {
@@ -50,10 +82,13 @@ const holidays = (() => {
         }
         return list
           .filter((h) => h.types?.includes('Public') && (h.global || h.counties?.includes(region)))
-          .map((h) => ({
-            title: `${country === 'ES' ? h.localName : h.name} (${region ? regionName(region) : country})`, category: 'otros', date: h.date,
-            start: null, end: null, freq: null, count: 0, byday: [], exdates: [],
-          }));
+          .map((h) => {
+            const label = HISPANIC.includes(country) ? h.localName : h.name;
+            return {
+              title: `${label} (${region ? regionName(region) : country})`, label, name: h.name, category: 'otros', date: h.date, country, region,
+              start: null, end: null, freq: null, count: 0, byday: [], exdates: [],
+            };
+          });
       }));
     },
   };

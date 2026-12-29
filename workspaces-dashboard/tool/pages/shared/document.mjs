@@ -39,6 +39,7 @@ export const PAGE_ASSETS = [
   'roadmap/roadmap.css', 'roadmap/roadmap.js',
   'usage/usage.css', 'usage/rules.js', 'usage/copy.js', 'usage/chart.js', 'usage/usage.js',
   'filter-state.js', 'systems.js',
+  ...readdirSync(new URL('../agenda/flags/', import.meta.url)).filter((name) => name.endsWith('.svg')).map((name) => `agenda/flags/${name}`),
 ];
 const PAGE_URL = new URL('../', import.meta.url);
 export const readPageAsset = (name) => readFileSync(new URL(name, PAGE_URL), 'utf8');

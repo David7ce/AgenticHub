@@ -1,5 +1,5 @@
 /* Mobile first: one column and a compact month; tablets and desktops add room. */
-.ag-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.ag-layout { --vacation-soft: color-mix(in srgb, var(--star) 18%, transparent); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .ag-layout > * { min-width: 0; }
 .ag-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ag-head h2 { margin: 0; flex: 1 1 100%; }
@@ -19,6 +19,8 @@
 .ag-cell.other { color: var(--faint); }
 .ag-cell.is-today b, .ag-column.is-today .ag-column-head { color: var(--accent); text-decoration: underline; }
 .ag-cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ag-cell.weekend, .ag-column.weekend { background: var(--head); }
+.ag-cell.vacation, .ag-column.vacation { background: var(--vacation-soft); }
 .ag-cell.holiday, .ag-column.holiday { background: var(--danger-soft); }
 .ag-name { display: none; font-size: 11px; line-height: 1.25; }
 .ag-sub { flex: 1 1 100%; margin: -4px 0 0; color: var(--muted); font-size: 12px; }
@@ -51,6 +53,8 @@
   background: none; color: var(--ink); border: 1px solid transparent; border-radius: 4px;
 }
 .ag-mini-day:hover { background: var(--hover); }
+.ag-mini-day.weekend { background: var(--head); }
+.ag-mini-day.vacation { background: var(--vacation-soft); }
 .ag-mini-day.holiday { background: var(--danger-soft); color: var(--danger); }
 .ag-mini-day.task { border-color: var(--accent); font-weight: 700; }
 .ag-mini-day.is-today { color: var(--accent); text-decoration: underline; }
@@ -90,6 +94,9 @@
 .ag-icon { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ag-badge .ag-icon { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
 .ag-list .ag-icon { align-self: center; }
+.ag-flag { width: 16px; height: 12px; flex: none; align-self: center; outline: 1px solid var(--line); }
+.ag-flags { display: inline-flex; flex-wrap: wrap; gap: 2px; align-self: center; }
+.ag-badge .ag-flags { margin-right: 4px; vertical-align: -1px; }
 .cat-otros { --c: light-dark(#0891b2, #22d3ee); }
 .cat-empleo { --c: light-dark(#be185d, #f472b6); }
 .cat-laboral { --c: var(--git-renamed); }

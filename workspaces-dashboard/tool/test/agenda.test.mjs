@@ -8,6 +8,7 @@ import test from 'node:test';
 
 import { parseCalendar, renderCalendarPage } from '../pages/agenda/agenda.mjs';
 import { eventsOn } from '../pages/agenda/expand.mjs';
+import { PAGE_ASSETS, readPageAsset } from '../pages/shared/document.mjs';
 
 const event = (...lines) => ['BEGIN:VEVENT', ...lines, 'END:VEVENT'].join('\r\n');
 const ICS = [
@@ -51,4 +52,50 @@ test('month_grid_follows_the_chosen_calendar', () => {
   assert.deepEqual(['gregorian', 'hebrew', 'persian'].map((s) => startOfWeek('2027-01-01', s)), ['2026-12-28', '2026-12-27', '2026-12-26']);
   assert.deepEqual(yearRange('2027-01-01', 'gregorian'), ['2027-01-01', '2027-12-31']);
   assert.deepEqual(yearRange('2027-01-01', 'persian'), ['2026-03-21', '2027-03-20']);
+});
+
+// places.js is a classic page script: run it with the two storage helpers it expects.
+const places = (store = {}) => new Function('readStored', 'writeStored', `${readPageAsset('agenda/places.js')}\nreturn holidays;`)(
+  (key) => store[key] ?? null, (key, value) => { store[key] = value; });
+
+test('every_offered_country_and_region_flag_is_built', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ['ES', 'JP', 'US'].map((countryCode) => ({ countryCode })) }));
+  const holidays = places();
+  assert.deepEqual(await holidays.countries(), ['ES', 'US'], 'only the offered countries');
+  assert.equal(holidays.flag('JP'), null);
+  assert.equal(holidays.flag('ES', 'ES-MD'), 'shared/agenda/flags/es.svg');
+  assert.equal(holidays.flag('ES', 'ES-CN'), 'shared/agenda/flags/ic.svg');
+  const source = readPageAsset('agenda/places.js');
+  const codes = [...source.matchAll(/'((?:[A-Z]{2} )+[A-Z]{2})'/g)].flatMap((m) => m[1].split(' '));
+  assert.equal(codes.length, 49);
+  const built = new Set(PAGE_ASSETS);
+  for (const src of [...codes.map((c) => holidays.flag(c)), ...['ES-CN', 'ES-CT', 'ES-GA', 'ES-PV'].map((r) => holidays.flag('ES', r))]) {
+    assert.ok(built.has(src.replace('shared/', '')), src);
+  }
+});
+
+test('spanish_speaking_countries_keep_their_local_holiday_names', () => {
+  const day = (localName, name) => [{ date: '2027-05-01', localName, name, global: true, types: ['Public'] }];
+  const holidays = places({
+    calendarPlaces: JSON.stringify([{ country: 'MX', region: '' }, { country: 'FR', region: '' }]),
+    'calendarHolidays:MX:2027': JSON.stringify(day('Día del Trabajo', 'Labour Day')),
+    'calendarHolidays:FR:2027': JSON.stringify(day('Fête du Travail', 'Labour Day')),
+  });
+  assert.deepEqual(holidays.events([2027], () => {}, () => {}).map((e) => [e.title, e.country]),
+    [['Día del Trabajo (MX)', 'MX'], ['Labour Day (FR)', 'FR']]);
+});
+
+test('a_holiday_shared_by_several_places_is_listed_once', () => {
+  const other = (country, date, name, label = name) => ({ title: `${label} (${country})`, label, name, date, country, region: '', category: 'otros', freq: null });
+  const kindOf = (title) => (/año nuevo|new year/i.test(title) ? 'spark' : undefined);
+  const merged = places().merge(
+    [{ title: 'Año Nuevo', category: 'festivo', date: '2027-01-01', freq: null }],
+    [other('US', '2027-01-01', "New Year's Day"), other('MX', '2027-01-01', "New Year's Day", 'Año Nuevo'),
+      other('FR', '2027-05-01', 'Labour Day'), other('MX', '2027-05-01', 'Labour Day', 'Día del Trabajo'),
+      other('US', '2027-07-04', 'Independence Day')], kindOf);
+  assert.deepEqual(merged.map((e) => [e.title, e.category, e.places.map((p) => p.country).join()]), [
+    ['Año Nuevo', 'festivo', 'US,MX'],
+    ['Día del Trabajo', 'otros', 'FR,MX'],
+    ['Independence Day (US)', 'otros', 'US'],
+  ]);
 });

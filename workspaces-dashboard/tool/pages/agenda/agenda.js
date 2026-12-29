@@ -73,7 +73,12 @@
   const format = (date, options) => write(SYSTEMS[system].ca, date, options);
   const gregorian = (date, options) => write('gregory', date, options);
   const timeRange = (e) => (e.start ? `${e.start}–${e.end}` : copy().allDay);
-  const isOff = (events) => events.some((e) => e.category === 'festivo' || e.category === 'vacaciones');
+  // Tints a day: holiday over time off over weekend. Another place's holiday leaves it as it is.
+  function tint(node, date, events) {
+    const has = (category) => events.some((e) => e.category === category);
+    const kind = has('festivo') ? 'holiday' : has('vacaciones') ? 'vacation' : [0, 6].includes(fromIso(date).getDay()) ? 'weekend' : null;
+    if (kind) node.classList.add(kind);
+  }
 
   // An event is done when its title in the .ics starts with "Hecho:".
   const name = (tag, event, className = "") => el(tag, `${className}${/^Hecho:/.test(event.title) ? " ag-done" : ""}`.trim(), event.title);
@@ -102,7 +107,7 @@
   const failed = () => { $('agPlaceError').hidden = false; };
   function gather() {
     const year = Number(selected.slice(0, 4));
-    all = AGENDA.events.concat(holidays.events([year - 1, year, year + 1], paint, failed));
+    all = holidays.merge(AGENDA.events, holidays.events([year - 1, year, year + 1], paint, failed), holidayIcon.kind);
   }
 
   const countryName = (code) => new Intl.DisplayNames([copy().locale], { type: 'region' }).of(code) ?? code;
@@ -114,7 +119,8 @@
       const remove = el('button', 'shell-tool', copy().remove);
       remove.type = 'button';
       remove.addEventListener('click', () => { holidays.remove(i); paint(); });
-      item.append(el('span', 'ag-dot cat-otros'), el('span', 'ag-place', [countryName(p.country), p.region && holidays.regionName(p.region)].filter(Boolean).join(' · ')), remove);
+      const mark = holidayIcon({ category: 'otros', title: '', places: [p] });
+      item.append(mark, el('span', 'ag-place', [countryName(p.country), p.region && holidays.regionName(p.region)].filter(Boolean).join(' · ')), remove);
       return item;
     }));
   }
@@ -149,7 +155,7 @@
       const cell = el('button', 'ag-cell');
       cell.type = 'button';
       cell.classList.toggle('other', date < start || date >= end);
-      cell.classList.toggle('holiday', isOff(events));
+      tint(cell, date, events);
       cell.classList.toggle('is-today', date === today);
       cell.setAttribute('aria-pressed', String(date === selected));
       // Phones hide the names, so the cell says them to a screen reader.
@@ -192,7 +198,7 @@
         const named = events.filter((e) => !e.freq);
         const day = el('button', 'ag-mini-day', String(systemDay(date, system)));
         day.type = 'button';
-        day.classList.toggle('holiday', isOff(events));
+        tint(day, date, events);
         day.classList.toggle('task', events.some(isTask));
         day.classList.toggle('is-today', date === today);
         day.setAttribute('aria-pressed', String(date === selected));
@@ -213,7 +219,7 @@
       const date = addDays(first, i);
       const events = eventsOn(all, date);
       const column = el('section', 'ag-column');
-      column.classList.toggle('holiday', isOff(events));
+      tint(column, date, events);
       column.classList.toggle('is-today', date === today);
       const head = el('button', 'ag-column-head', format(date, { weekday: 'short', day: 'numeric' }));
       if (other()) head.append(el('small', 'ag-greg turns', gregorian(date, { day: 'numeric', month: 'short' })));
