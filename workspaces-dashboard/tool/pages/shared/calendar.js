@@ -31,11 +31,17 @@ const CAL_COPY = {
 const calDate = (iso) => new Date(iso + 'T00:00:00Z');
 const calIso = (date) => date.toISOString().slice(0, 10);
 
-/** 4 GitHub-style levels against the view's own maximum. */
+/**
+ * 4 GitHub-style levels by quartile of the view's active days, so one huge day does not
+ * flatten the rest. The maximum is always 4 and equal counts share a level.
+ */
 function bucketLevels(counts) {
-  const max = Math.max(0, ...counts.values());
+  const active = [...counts.values()].filter((count) => count > 0).sort((a, b) => a - b);
+  const below = new Map();
+  active.forEach((count, i) => { if (!below.has(count)) below.set(count, i); });
+  const max = active.at(-1);
   return new Map([...counts].map(([key, count]) => [key, {
-    count, level: count > 0 && max > 0 ? Math.min(4, Math.ceil((count / max) * 4)) : 0,
+    count, level: count > 0 ? (count === max ? 4 : 1 + Math.floor((below.get(count) / active.length) * 4)) : 0,
   }]));
 }
 

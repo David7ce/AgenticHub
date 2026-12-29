@@ -5,7 +5,7 @@
   --line: #e3e6ec; --accent: #2563eb; --hover: #eef3ff; --head: #f1f3f6;
   --ok: #047857; --off: #9ca3af; --disabled: #c3c8d1; --star: #d97706; --pin: #ea580c;
   --danger: #dc2626; --danger-soft: rgb(220 38 38 / .1);
-  --heat-0: #e1e0d9; --heat-1: #5fc87f; --heat-2: #2f9c50; --heat-3: #227840; --heat-4: #13502a;
+  --heat-0: #ebebe6; --heat-1: #aee8b6; --heat-2: #54c46c; --heat-3: #1f8040; --heat-4: #07351a;
   --claude: #8b5cf6; --opencode: #0e9f8a; --zen: #6fcdbd; --codex: #e09b31;
   /* git change kinds, GitHub/VS Code convention */
   --git-modified: #9a6700; --git-untracked: #1a7f37; --git-added: #1a7f37;
@@ -18,7 +18,7 @@
     --line: #3a3f4a; --accent: #60a5fa; --hover: #26314a; --head: #242831;
     --ok: #34d399; --off: #6b7280; --disabled: #52565e; --star: #fbbf24; --pin: #f97316;
     --danger: #f87171; --danger-soft: rgb(248 113 113 / .14);
-    --heat-0: #2c2c2a; --heat-1: #1a5c37; --heat-2: #237841; --heat-3: #2f9c50; --heat-4: #39d353;
+    --heat-0: #2a2a28; --heat-1: #123f26; --heat-2: #1d7038; --heat-3: #31ab4c; --heat-4: #7dff8c;
     --claude: #b69aff; --opencode: #48d6bf; --zen: #2b8f80; --codex: #f2bc61;
     --git-modified: #d29922; --git-untracked: #3fb950; --git-added: #3fb950;
     --git-deleted: #f85149; --git-renamed: #58a6ff; --git-conflicted: #a371f7;
@@ -30,7 +30,7 @@
   --line: #3a3f4a; --accent: #60a5fa; --hover: #26314a; --head: #242831;
   --ok: #34d399; --off: #6b7280; --disabled: #52565e; --star: #fbbf24; --pin: #f97316;
   --danger: #f87171; --danger-soft: rgb(248 113 113 / .14);
-  --heat-0: #2c2c2a; --heat-1: #1a5c37; --heat-2: #237841; --heat-3: #2f9c50; --heat-4: #39d353;
+  --heat-0: #2a2a28; --heat-1: #123f26; --heat-2: #1d7038; --heat-3: #31ab4c; --heat-4: #7dff8c;
   --claude: #b69aff; --opencode: #48d6bf; --zen: #2b8f80; --codex: #f2bc61;
   --git-modified: #d29922; --git-untracked: #3fb950; --git-added: #3fb950;
   --git-deleted: #f85149; --git-renamed: #58a6ff; --git-conflicted: #a371f7;
