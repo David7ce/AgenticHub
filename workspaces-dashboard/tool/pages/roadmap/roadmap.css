@@ -1,6 +1,6 @@
 /* roadmap.css — the generated view of working/ROADMAP.md. The frame, cards and
    header come from base.css and shell.css; this sheet only adds the roadmap. */
-.wrap { max-width: 1160px; }
+.wrap { max-width: 1600px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .rm-hero { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 16px 28px; flex-wrap: wrap; }
@@ -104,4 +104,13 @@
   .rm-fact { grid-template-columns: 9.5rem minmax(0, 1fr); gap: 10px; }
   .rm-fact-note { grid-template-columns: minmax(0, 1fr); }
   .rm-chip { min-height: 0; }
+}
+
+/* Kanban: on wide screens each section of the note is a column. */
+@media (min-width: 901px) {
+  #rmGroups { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; align-items: start; overflow-x: auto; }
+  #rmGroups .rm-group { margin: 0; min-width: 0; }
+  #rmGroups .rm-project { padding: 10px 12px; }
+  #rmGroups .rm-project h3 { font-size: 14px; }
+  #rmGroups .rm-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
