@@ -8,7 +8,7 @@ import test from 'node:test';
 
 import { homePlace, parseCalendar, renderCalendarPage } from '../pages/agenda/agenda.mjs';
 import { eventsOn } from '../pages/agenda/expand.mjs';
-import { moonPhase } from '../pages/agenda/moon.mjs';
+import { moonPhase, seasonStart } from '../pages/agenda/sky.mjs';
 import { PAGE_ASSETS, readPageAsset } from '../pages/shared/document.mjs';
 
 const event = (...lines) => ['BEGIN:VEVENT', ...lines, 'END:VEVENT'].join('\r\n');
@@ -119,4 +119,13 @@ test('moon_phases_fall_on_their_published_days', () => {
   let found = 0;
   for (let day = Date.UTC(2027, 0, 1); day < Date.UTC(2028, 0, 1); day += 864e5) if (moonPhase(day, day + 864e5)) found++;
   assert.ok(found >= 49 && found <= 50, `${found} phases in a year`);
+});
+
+test('seasons_start_on_their_published_days', () => {
+  const found = [];
+  for (let day = Date.UTC(2024, 0, 1); day < Date.UTC(2025, 0, 1); day += 864e5) {
+    const season = seasonStart(day, day + 864e5);
+    if (season) found.push([new Date(day).toISOString().slice(0, 10), season]);
+  }
+  assert.deepEqual(found, [['2024-03-20', 'spring'], ['2024-06-20', 'summer'], ['2024-09-22', 'autumn'], ['2024-12-21', 'winter']]);
 });

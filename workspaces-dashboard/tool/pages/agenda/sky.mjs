@@ -1,5 +1,5 @@
-// moon.mjs — when the Moon is new, at first quarter, full or at last quarter. The formula
-// is Meeus, "Astronomical Algorithms", chapter 49, with its main terms: good to minutes.
+// sky.mjs — the four Moon phases and the four starts of the seasons. The formulas are
+// Meeus, "Astronomical Algorithms", chapters 49 (main terms) and 27: good to minutes.
 // Dependency-free: the build tests it and the page runs the same source.
 
 export const MOON_PHASES = ['new', 'first', 'full', 'last'];
@@ -48,6 +48,45 @@ export function moonPhase(start, end) {
   for (let q = near - 1; q <= near + 1; q++) {
     const time = phaseTime(q);
     if (time >= start && time < end) return MOON_PHASES[((q % 4) + 4) % 4];
+  }
+  return null;
+}
+
+/** Named as seen from the northern hemisphere. */
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+
+// Mean instant of each season as a polynomial of the millennia since 2000.
+const MEAN_SEASONS = [
+  [2451623.80984, 365242.37404, 0.05169, -0.00411, -0.00057], [2451716.56767, 365241.62603, 0.00325, 0.00888, -0.00030],
+  [2451810.21715, 365242.01767, -0.11575, 0.00337, 0.00078], [2451900.05952, 365242.74049, -0.06223, -0.00823, 0.00032],
+];
+// Periodic terms: amplitude, phase and rate.
+const SEASON_TERMS = [
+  [485, 324.96, 1934.136], [203, 337.23, 32964.467], [199, 342.08, 20.186], [182, 27.85, 445267.112],
+  [156, 73.14, 45036.886], [136, 171.52, 22518.443], [77, 222.54, 65928.934], [74, 296.72, 3034.906],
+  [70, 243.58, 9037.513], [58, 119.81, 33718.147], [52, 297.17, 150.678], [50, 21.02, 2281.226],
+  [45, 247.54, 29929.562], [44, 325.15, 31555.956], [29, 60.93, 4443.417], [18, 155.12, 67555.328],
+  [17, 288.79, 4562.452], [16, 198.04, 62894.029], [14, 199.76, 31436.921], [12, 95.39, 14577.848],
+  [12, 287.11, 31931.756], [12, 320.81, 34777.259], [9, 227.73, 1222.114], [8, 15.45, 16859.074],
+];
+
+/** The instant (ms since 1970) at which season number `index` of `year` starts. */
+function seasonTime(year, index) {
+  const y = (year - 2000) / 1000;
+  const mean = MEAN_SEASONS[index].reduce((sum, c, power) => sum + c * y ** power, 0);
+  const t = (mean - 2451545) / 36525;
+  const w = 35999.373 * t - 2.47;
+  const sum = SEASON_TERMS.reduce((total, [a, b, c]) => total + a * cos(b + c * t), 0);
+  const jde = mean + 0.00001 * sum / (1 + 0.0334 * cos(w) + 0.0007 * cos(2 * w));
+  return (jde - 2440587.5) * 864e5 - 69e3;
+}
+
+/** The season that starts in [start, end), as its name, or null. */
+export function seasonStart(start, end) {
+  const year = new Date(start).getUTCFullYear();
+  for (const y of [year, year + 1]) {
+    const index = SEASONS.findIndex((_, i) => { const time = seasonTime(y, i); return time >= start && time < end; });
+    if (index >= 0) return SEASONS[index];
   }
   return null;
 }

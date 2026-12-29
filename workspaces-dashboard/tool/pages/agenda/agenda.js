@@ -9,7 +9,7 @@
       sourceNote: 'Edita working/horario.ics y ejecuta refresh. El mismo fichero se importa en el calendario del móvil.',
       laboral: 'Laboral', empleo: 'Empleo', personal: 'Trabajo personal', organizacion: 'Organización', ocio: 'Ocio', festivo: 'Festivo', vacaciones: 'Vacaciones', otros: 'Festivo en otro sitio',
       places: 'Festivos de otros sitios', country: 'País', region: 'Región', national: 'Solo nacionales', add: 'Añadir', remove: 'Quitar',
-      offline: 'No se pudo consultar date.nager.at.', moon: { new: 'Luna nueva', first: 'Cuarto creciente', full: 'Luna llena', last: 'Cuarto menguante' },
+      offline: 'No se pudo consultar date.nager.at.', sky: { spring: 'Equinoccio de primavera', summer: 'Solsticio de verano', autumn: 'Equinoccio de otoño', winter: 'Solsticio de invierno', forward: 'Cambio de hora: se adelanta 1 h', back: 'Cambio de hora: se atrasa 1 h', new: 'Luna nueva', first: 'Cuarto creciente', full: 'Luna llena', last: 'Cuarto menguante' },
     },
     en: {
       locale: 'en-GB', today: 'Today', upcoming: 'Upcoming dates', free: 'Nothing pending.', routine: 'Usual schedule', holidayList: 'Holidays', allDay: 'All day',
@@ -18,7 +18,7 @@
       sourceNote: 'Edit working/horario.ics and run refresh. A phone calendar imports the same file.',
       laboral: 'Work', empleo: 'Job search', personal: 'Personal projects', organizacion: 'Organisation', ocio: 'Leisure', festivo: 'Holiday', vacaciones: 'Time off', otros: 'Holiday elsewhere',
       places: 'Holidays elsewhere', country: 'Country', region: 'Region', national: 'National only', add: 'Add', remove: 'Remove',
-      offline: 'Could not reach date.nager.at.', moon: { new: 'New moon', first: 'First quarter', full: 'Full moon', last: 'Last quarter' },
+      offline: 'Could not reach date.nager.at.', sky: { spring: 'Spring equinox', summer: 'Summer solstice', autumn: 'Autumn equinox', winter: 'Winter solstice', forward: 'Clocks go forward 1 h', back: 'Clocks go back 1 h', new: 'New moon', first: 'First quarter', full: 'Full moon', last: 'Last quarter' },
     },
     pt: {
       locale: 'pt-PT', today: 'Hoje', upcoming: 'Próximas datas', free: 'Nada pendente.', routine: 'Horário habitual', holidayList: 'Feriados', allDay: 'Todo o dia',
@@ -27,7 +27,7 @@
       sourceNote: 'Edita working/horario.ics e executa refresh. O mesmo ficheiro importa-se no calendário do telemóvel.',
       laboral: 'Trabalho', empleo: 'Emprego', personal: 'Projetos pessoais', organizacion: 'Organização', ocio: 'Lazer', festivo: 'Feriado', vacaciones: 'Férias', otros: 'Feriado noutro local',
       places: 'Feriados de outros locais', country: 'País', region: 'Região', national: 'Só nacionais', add: 'Adicionar', remove: 'Remover',
-      offline: 'Não foi possível consultar date.nager.at.', moon: { new: 'Lua nova', first: 'Quarto crescente', full: 'Lua cheia', last: 'Quarto minguante' },
+      offline: 'Não foi possível consultar date.nager.at.', sky: { spring: 'Equinócio da primavera', summer: 'Solstício de verão', autumn: 'Equinócio de outono', winter: 'Solstício de inverno', forward: 'Mudança da hora: adianta 1 h', back: 'Mudança da hora: atrasa 1 h', new: 'Lua nova', first: 'Quarto crescente', full: 'Lua cheia', last: 'Quarto minguante' },
     },
     fr: {
       locale: 'fr-FR', today: 'Aujourd’hui', upcoming: 'Prochaines dates', free: 'Rien en attente.', routine: 'Horaire habituel', holidayList: 'Jours fériés', allDay: 'Toute la journée',
@@ -36,7 +36,7 @@
       sourceNote: 'Modifiez working/horario.ics et lancez refresh. Le même fichier s’importe dans l’agenda du téléphone.',
       laboral: 'Travail', empleo: 'Emploi', personal: 'Projets personnels', organizacion: 'Organisation', ocio: 'Loisirs', festivo: 'Jour férié', vacaciones: 'Congés', otros: 'Férié ailleurs',
       places: 'Jours fériés d’ailleurs', country: 'Pays', region: 'Région', national: 'Nationaux seulement', add: 'Ajouter', remove: 'Retirer',
-      offline: 'Impossible de consulter date.nager.at.', moon: { new: 'Nouvelle lune', first: 'Premier quartier', full: 'Pleine lune', last: 'Dernier quartier' },
+      offline: 'Impossible de consulter date.nager.at.', sky: { spring: 'Équinoxe de printemps', summer: 'Solstice d’été', autumn: 'Équinoxe d’automne', winter: 'Solstice d’hiver', forward: 'Changement d’heure : on avance d’1 h', back: 'Changement d’heure : on recule d’1 h', new: 'Nouvelle lune', first: 'Premier quartier', full: 'Pleine lune', last: 'Dernier quartier' },
     },
   };
   const CATEGORIES = ['empleo', 'laboral', 'personal', 'organizacion', 'ocio', 'festivo', 'vacaciones', 'otros'];
@@ -73,24 +73,39 @@
   const format = (date, options) => write(SYSTEMS[system].ca, date, options);
   const gregorian = (date, options) => write('gregory', date, options);
   const timeRange = (e) => (e.start ? `${e.start}–${e.end}` : copy().allDay);
-  // The lit part as seen from the northern hemisphere; the circle is always outlined.
+  // Marks of the sky and the clock. The lit part of a Moon is as seen from the north.
   const MOON_LIT = { new: '', first: 'M8 2a6 6 0 0 1 0 12z', full: 'M8 2a6 6 0 0 1 0 12a6 6 0 0 1 0-12z', last: 'M8 2a6 6 0 0 0 0 12z' };
-  const phaseOn = (date) => moonPhase(fromIso(date).getTime(), fromIso(addDays(date, 1)).getTime());
-  function moonIcon(phase) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('class', 'ag-moon');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', copy().moon[phase]);
-    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-    title.textContent = copy().moon[phase];
-    const rim = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    for (const [name, value] of [['cx', 8], ['cy', 8], ['r', 6]]) rim.setAttribute(name, value);
-    const lit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    lit.setAttribute('d', MOON_LIT[phase]);
-    svg.append(title, rim, lit);
+  const SOLSTICE = 'M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5 13 13M13 3l-1.5 1.5M4.5 11.5 3 13';
+  const EQUINOX = 'M8 3a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM1 8h14';
+  const CLOCK = 'M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM8 5v3l2 2';
+  const LINES = { spring: EQUINOX, autumn: EQUINOX, summer: SOLSTICE, winter: SOLSTICE, forward: CLOCK, back: CLOCK };
+
+  /** What the sky and the clock do on a day, as keys of `copy().sky`. */
+  function marksOn(date) {
+    const start = fromIso(date);
+    const end = fromIso(addDays(date, 1));
+    // The browser's own time zone: a day that ends on another offset changed the clocks.
+    const shift = end.getTimezoneOffset() - start.getTimezoneOffset();
+    return [moonPhase(start.getTime(), end.getTime()), seasonStart(start.getTime(), end.getTime()),
+      shift ? (shift < 0 ? 'forward' : 'back') : null].filter(Boolean);
+  }
+
+  function markIcon(key) {
+    const part = (tag, attributes) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+      return node;
+    };
+    const svg = part('svg', { viewBox: '0 0 16 16', class: 'ag-sky', role: 'img', 'aria-label': copy().sky[key] });
+    const title = part('title', {});
+    title.textContent = copy().sky[key];
+    svg.append(title);
+    if (key in LINES) svg.append(part('path', { d: LINES[key] }));
+    else svg.append(part('circle', { cx: 8, cy: 8, r: 6 }), part('path', { class: 'lit', d: MOON_LIT[key] }));
     return svg;
   }
+  /** Icon and name of each mark, for where there is room to read them. */
+  const named = (date) => marksOn(date).flatMap((key, i) => [i ? ' · ' : '', markIcon(key), ` ${copy().sky[key]}`]);
   // Tints a day: holiday over time off over weekend. Another place's holiday leaves it as it is.
   function tint(node, date, events) {
     const has = (category) => events.some((e) => e.category === category);
@@ -177,11 +192,15 @@
       cell.classList.toggle('is-today', date === today);
       cell.setAttribute('aria-pressed', String(date === selected));
       // Phones hide the names, so the cell says them to a screen reader.
-      const phase = phaseOn(date);
-      cell.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...(phase ? [copy().moon[phase]] : []), ...(other() ? [gregorian(date, { day: 'numeric', month: 'long' })] : []), ...events.filter((e) => !e.freq).map((e) => e.title)].join(', '));
+      const marks = marksOn(date);
+      cell.setAttribute('aria-label', [format(date, { day: 'numeric', month: 'long' }), ...marks.map((key) => copy().sky[key]), ...(other() ? [gregorian(date, { day: 'numeric', month: 'long' })] : []), ...events.filter((e) => !e.freq).map((e) => e.title)].join(', '));
       const number = el('span', 'ag-number');
       number.append(el('b', '', String(systemDay(date, system))));
-      if (phase) number.append(moonIcon(phase));
+      if (marks.length) {
+        const box = el('span', 'ag-marks');
+        box.append(...marks.map(markIcon));
+        number.append(box);
+      }
       if (other()) {
         // Phones show the Gregorian date only where its month changes.
         const turns = i === 0 || date.endsWith('-01');
@@ -244,8 +263,7 @@
       const head = el('button', 'ag-column-head', format(date, { weekday: 'short', day: 'numeric' }));
       if (other()) head.append(el('small', 'ag-greg turns', gregorian(date, { day: 'numeric', month: 'short' })));
       head.type = 'button';
-      const phase = phaseOn(date);
-      if (phase) head.append(' ', moonIcon(phase));
+      for (const key of marksOn(date)) head.append(' ', markIcon(key));
       head.addEventListener('click', () => { selected = date; setView('day'); });
       column.append(head, ...events.filter(isHoliday).map((e) => badge(e)));
       for (const e of events.filter(isTask)) {
@@ -259,10 +277,9 @@
 
   function paintLists() {
     $('agDayTitle').textContent = format(selected, { weekday: 'long', day: 'numeric', month: 'long' });
-    const phase = phaseOn(selected);
     $('agDaySub').textContent = other() ? gregorian(selected, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-    if (phase) $('agDaySub').append(`${other() ? ' · ' : ''}`, moonIcon(phase), ` ${copy().moon[phase]}`);
-    $('agViewMoon').replaceChildren(...(phase ? [moonIcon(phase), ` ${copy().moon[phase]}`] : []));
+    if (marksOn(selected).length) $('agDaySub').append(other() ? ' · ' : '', ...named(selected));
+    $('agViewSky').replaceChildren(...named(selected));
     const events = eventsOn(all, selected);
     for (const id of ['agDayOff', 'agViewOff']) $(id).replaceChildren(...events.filter(isHoliday).map((e) => badge(e)));
     fill($('agDay'), events.filter(isTask), timeRange);
@@ -320,7 +337,7 @@
     $('agDayView').hidden = view !== 'day';
     $('agSelected').hidden = view === 'day'; // the day view already is the selected day
     $('agViewOff').hidden = view !== 'day';
-    $('agViewMoon').hidden = view !== 'day';
+    $('agViewSky').hidden = view !== 'day';
     if (view === 'month') paintMonth();
     if (view === 'year') paintYear();
     if (view === 'week') paintWeek();
