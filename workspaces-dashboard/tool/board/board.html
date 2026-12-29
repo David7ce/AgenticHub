@@ -21,13 +21,13 @@
   header button, .row button, .add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   main { display: flex; gap: 12px; padding: 0 16px 16px; overflow-x: auto; align-items: flex-start; }
-  section { flex: 1 1 260px; min-width: 260px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
+  section { flex: 1 1 0; min-width: 190px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
   section.over { border-color: var(--accent); }
   h2 { font-size: 15px; margin: 0 0 8px; }
   h2 button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px; border: 0; background: none; font-weight: inherit; text-align: left; }
   h2 .count { margin-left: auto; color: var(--soft); }
   h2 .fold { transition: transform .2s; }
-  section.collapsed { flex: 0 0 auto; min-width: 0; }
+  section.collapsed { min-height: 0; }
   section.collapsed > :not(h2) { display: none; }
   section.collapsed h2 { margin: 0; }
   section.collapsed h2 .fold { transform: rotate(-90deg); }
@@ -42,7 +42,6 @@
   textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   #delete { margin-right: auto; }
-  @media (min-width: 701px) { section.collapsed h2 button { writing-mode: vertical-rl; width: auto; } section.collapsed h2 .count { margin: 0; } }
   @media (max-width: 700px) { main { flex-direction: column; align-items: stretch; } section { flex: none; min-width: 0; } }
 </style>
 </head>
