@@ -100,6 +100,9 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
   // Modo Todo: toda la rejilla del año como una sola forma, con su contorno, en vez de recuadros sueltos.
   let allMode = false;
   let tabStop = null;
+  const gridWrap = root.querySelector('.grid-wrap');
+  let revealed = null; // the year already scrolled into place
+  let newest = 1; // share of the grid's width up to the week to show
 
   let tooltip = document.getElementById('tooltip');
   if (!tooltip) {
@@ -410,7 +413,20 @@ function createCalendar({ root, days, countText, titleText, yearText, hintText, 
     setTabStop(oldFocus || buttons.find((button) => button.dataset.date === (keep || today())) || buttons[0]);
     select(allMode ? allSelection(start) : keep ? period(keep, granularity) : null, 'render');
     oldFocus?.focus({ preventScroll: true });
+    // A phone shows a third of the year: this year opens at this week, a past one at its end.
+    const now = today();
+    newest = now >= start && now <= end ? Math.min(1, (Math.floor(dayOffset(now) / 7) + 3) / weekCount) : 1;
+    reveal();
   }
+
+  /** Scrolls a newly shown year into place, once it has a width; the reader's own scroll stays. */
+  function reveal() {
+    if (!gridWrap?.clientWidth || revealed === yearEl.value) return;
+    revealed = yearEl.value;
+    gridWrap.scrollLeft = Math.max(0, newest * gridWrap.scrollWidth - gridWrap.clientWidth);
+  }
+  // A closed card or a hidden tab has no width yet.
+  if (typeof ResizeObserver === 'function' && gridWrap) new ResizeObserver(reveal).observe(gridWrap);
 
   const step = (direction) => {
     const next = years[years.findIndex((y) => y.start === yearEl.value) + direction];

@@ -13,7 +13,8 @@
 .cal .stat b { color: var(--ink); }
 .cal .grid-wrap { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .cal .weekday-labels { display: grid; grid-template-rows: 14px repeat(7, 12px); row-gap: 3px;
-  font-size: 10px; color: var(--faint); flex: 0 0 auto; }
+  font-size: 10px; color: var(--faint); flex: 0 0 auto;
+  position: sticky; left: 0; z-index: 3; padding-right: 4px; background: var(--panel); }
 .cal .weekday-labels span { height: 12px; line-height: 12px; }
 .cal .weekday-labels.compact { grid-template-rows: 17px repeat(7, 12px); row-gap: 0; }
 .cal .weekday-labels.compact-month { grid-template-rows: 17px repeat(7, 12px); row-gap: 2px; }

@@ -144,3 +144,31 @@ test('selectAll une toda la rejilla en una forma y un recuadro suelto sale del m
   cal.clear();
   assert.equal(calls.at(-1)[0], null);
 });
+
+test('the graph opens at its newest week, also when it was hidden at first', () => {
+  const wrap = { clientWidth: 0, scrollWidth: 800, scrollLeft: 0 };
+  let resized = () => {};
+  const context = {
+    Intl, Map, Date, Math, Number, String, Array, JSON, Object, URLSearchParams,
+    location: { search: '?year=2025' }, window: { innerWidth: 412 }, document: stub(),
+    readStored: () => null, writeStored: () => {}, shellLang: () => 'es',
+    ResizeObserver: class { constructor(run) { resized = run; } observe() {} },
+  };
+  vm.runInNewContext(`${source}\nthis.createCalendar = createCalendar;`, context);
+  const root = stub();
+  const part = stub();
+  root.querySelector = (selector) => (selector === '.grid-wrap' ? wrap : part(selector));
+  const cal = context.createCalendar({
+    root, days: new Map([['2025-05-01', 1], ['2026-11-02', 3]]),
+    countText: String, titleText: () => 'Actividad', yearText: String, onSelect: () => {},
+  });
+  cal.render();
+  assert.equal(wrap.scrollLeft, 0); // nothing to measure while closed
+  wrap.clientWidth = 300;
+  resized();
+  assert.ok(wrap.scrollLeft >= 500, `scrollLeft ${wrap.scrollLeft}`);
+  wrap.scrollLeft = 40; // the reader scrolled back: leave it there
+  cal.render();
+  resized();
+  assert.equal(wrap.scrollLeft, 40);
+});

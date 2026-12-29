@@ -54,8 +54,8 @@
   border-left: 3px solid var(--c); background: var(--head); border-radius: 4px; overflow-wrap: anywhere;
 }
 
-/* Year: as many small months as fit; a phone stacks them and scrolls. */
-.ag-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+/* Year: as many small months as fit; two side by side on a phone. */
+.ag-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 10px; }
 .ag-mini-head { border: 0; background: none; color: var(--ink); font-weight: 600; padding: 4px 0; min-height: 32px; cursor: pointer; }
 .ag-mini-head::first-letter { text-transform: uppercase; }
 .ag-mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
@@ -83,6 +83,7 @@
   #agViews { flex: 0 0 auto; }
   #agViews button { flex: initial; }
   #agPicker summary, #agRoutineBox summary { padding: 0; }
+  .ag-year { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
   .ag-grid { gap: 4px; }
   .ag-cell { min-height: 74px; }
   .ag-name { display: block; }
