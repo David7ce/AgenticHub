@@ -13,7 +13,7 @@ your workspace root and generates pages that open from disk, with no server or p
 
 Views: **Home**, **Repositories** (commit calendar and pending work per repo),
 **AI Usage** (quota windows and tokens by subscription, project and model),
-and **Roadmap** (rendered read-only from the private `ROADMAP.md`). Pages are Spanish by default with an English toggle.
+and **Roadmap** (rendered read-only from the private `ROADMAP.md`). The Calendar tab shows pending work and holidays by day, week, month or year. Pages come in Spanish (default), English, Portuguese and French.
 
 - `node workspaces-dashboard/tool/cli.mjs build` scans the repos and rewrites `dist/`.
   Offline, and read-only with respect to your repos.
@@ -51,7 +51,10 @@ JSON, and a dashboard that opens from disk with no server.
 
 ## Quick start
 
+Full guide for people and agents: [INSTALL.md](INSTALL.md).
+
 ```bash
+node workspaces-dashboard/tool/cli.mjs init         # first run: your notes and settings
 node workspaces-dashboard/tool/cli.mjs build        # then open workspaces-dashboard/index.html
 node agent-hub/hubctl/hubctl.mjs brief
 (cd agent-hub && npm run check)                 # offline tests and documentation links

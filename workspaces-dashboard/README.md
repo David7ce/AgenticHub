@@ -55,8 +55,9 @@ bounded tasks to DeepSeek with a skill.
 
 ## Commands
 
-Node 22+, from any shell (PowerShell, Git Bash, WSL):
+First install: [INSTALL.md](../INSTALL.md). Node 22.13+, from any shell (PowerShell, Git Bash, WSL):
 
+    node workspaces-dashboard/tool/cli.mjs init              # first run: notes and settings
     node workspaces-dashboard/tool/cli.mjs refresh           # costs --write + build: every page at once
     node workspaces-dashboard/tool/cli.mjs build             # scan + rewrite dist/ (~9 s)
     node workspaces-dashboard/tool/cli.mjs build --root DIR --depth 6 --jobs 8
@@ -163,7 +164,7 @@ pages that have `<!--CALENDAR-->`. Page-specific CSS and JS use the same hashed 
 The page still opens straight from disk: `dist/` is self-contained as a folder, not
 one file.
 
-- The 📌 column pins up to 15 repositories to the top of that table. To have the same pins on every
+- The 📌 column pins up to 9 repositories to the top of that table. To have the same pins on every
   machine, list them in `working/pins.txt`, one `owner/repo` per line. Clicking a pin changes
   the list in that browser only, until the file changes; without the file the browser keeps them.
 - `dist/index.html` (Repos) lists every repository of your GitHub accounts, not only the

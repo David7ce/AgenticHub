@@ -2,6 +2,7 @@
 // cli.mjs — inventory of the git repos under the workspace root.
 
 import './core/migrate.mjs';
+import { initWorkspace } from './core/init.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -34,6 +35,10 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
       dist/index.html, dist/ai-usage.html, dist/roadmap.html,
       dist/calendar.html.
       Offline and read-only.
+
+  node workspaces-dashboard/tool/cli.mjs init
+      First run: create working/ (private notes) and local/config.json. Keeps
+      every file already there.
 
   node workspaces-dashboard/tool/cli.mjs status
       What needs commit, push or pull, and nothing else. Asks GitHub only if the
@@ -74,7 +79,7 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
 
 Options go before or after names; --help prints this.`;
 
-const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh', 'status', 'share']);
+const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh', 'status', 'share', 'init']);
 
 export function parseArgs(argv) {
   const options = {
@@ -292,6 +297,9 @@ async function main() {
   try {
     switch (options.command) {
       case 'help': console.log(USAGE); return 0;
+      case 'init':
+        for (const [status, path] of initWorkspace()) console.log(`${status.padEnd(8)}${path}`);
+        return 0;
       case 'sync': return await commandSync(options);
       case 'status': return await commandStatus(options);
       case 'stars': return await commandBuild(options, { withStars: true });
