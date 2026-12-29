@@ -11,7 +11,8 @@ const SPAIN_REGIONS = {
   CM: 'Castilla-La Mancha', CN: 'Canarias', CT: 'Cataluña', EX: 'Extremadura', GA: 'Galicia', IB: 'Baleares',
   MC: 'Murcia', MD: 'Madrid', ML: 'Melilla', NC: 'Navarra', PV: 'País Vasco', RI: 'La Rioja', VC: 'Comunidad Valenciana',
 };
-export const regionName = (code) => (code.startsWith('ES-') ? SPAIN_REGIONS[code.slice(3)] : null) ?? code;
+const UK_REGIONS = { ENG: 'England', NIR: 'Northern Ireland', SCT: 'Scotland', WLS: 'Wales' };
+export const regionName = (code) => ({ ES: SPAIN_REGIONS, GB: UK_REGIONS }[code.slice(0, 2)]?.[code.slice(3)]) ?? code;
 
 // Regions with a flag of their own in flags/; the rest show their country's.
 const REGION_FLAGS = { 'ES-CN': 'ic', 'ES-CT': 'es-ct', 'ES-GA': 'es-ga', 'ES-PV': 'es-pv' };

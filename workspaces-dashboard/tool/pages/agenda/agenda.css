@@ -32,7 +32,10 @@
 .ag-column-head .ag-greg { margin-left: 6px; }
 #agNext8 .ag-time, #agHolidays .ag-time { white-space: pre; }
 .ag-done { text-decoration: line-through; color: var(--muted); }
-.ag-dots { margin-top: auto; display: flex; flex-wrap: wrap; gap: 3px; }
+.ag-cell-flags { display: flex; flex-wrap: wrap; gap: 2px; margin-top: auto; }
+.ag-cell-flags .ag-flags { gap: 1px; }
+.ag-cell-flags .ag-flag { width: 11px; height: 8px; }
+.ag-dots { display: flex; flex-wrap: wrap; gap: 3px; }
 .ag-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: inline-block; flex: none; }
 
 /* Week: stacked days, then two columns, then seven. */
@@ -72,6 +75,8 @@
   .ag-grid { gap: 4px; }
   .ag-cell { min-height: 74px; }
   .ag-name { display: block; }
+  .ag-cell-flags { display: none; }
+  .ag-dots { margin-top: auto; }
   .ag-greg:not(.turns) { display: inline; }
   .ag-week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

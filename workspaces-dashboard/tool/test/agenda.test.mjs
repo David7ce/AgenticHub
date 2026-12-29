@@ -78,8 +78,8 @@ test('spanish_speaking_countries_keep_their_local_holiday_names', () => {
   const day = (localName, name) => [{ date: '2027-05-01', localName, name, global: true, types: ['Public'] }];
   const chosen = places({
     calendarPlaces: JSON.stringify([{ country: 'MX', region: '' }, { country: 'FR', region: '' }]),
-    'calendarHolidays:MX:2027': JSON.stringify(day('Día del Trabajo', 'Labour Day')),
-    'calendarHolidays:FR:2027': JSON.stringify(day('Fête du Travail', 'Labour Day')),
+    'calendarHolidays:MX:2027': JSON.stringify({ at: Date.now(), list: day('Día del Trabajo', 'Labour Day') }),
+    'calendarHolidays:FR:2027': JSON.stringify({ at: Date.now(), list: day('Fête du Travail', 'Labour Day') }),
   });
   assert.deepEqual(chosen.events([2027], () => {}, () => {}).map((e) => [e.title, e.country]),
     [['Día del Trabajo (MX)', 'MX'], ['Labour Day (FR)', 'FR']]);
@@ -146,4 +146,22 @@ test('marks_include_the_clock_change_of_the_time_zone', () => {
   assert.deepEqual(marksOn(midnight('2027-03-28', 0), midnight('2027-03-29', -60)), ['forward']);
   assert.deepEqual(marksOn(midnight('2027-10-31', -60), midnight('2027-11-01', 0)), ['back']);
   assert.deepEqual(marksOn(midnight('2027-03-20', 0), midnight('2027-03-21', 0)), ['spring']);
+});
+
+test('cached_holidays_are_asked_again_after_a_month_and_kept_until_then', async (t) => {
+  const day = (name) => [{ date: '2027-07-04', localName: name, name, global: true, types: ['Public'] }];
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => { requests++; return { ok: true, json: async () => day('New date') }; });
+  const cache = (days) => ({
+    calendarPlaces: JSON.stringify([{ country: 'US', region: '' }]),
+    'calendarHolidays:US:2027': JSON.stringify({ at: Date.now() - days * 864e5, list: day('Old date') }),
+  });
+  const labels = (chosen) => chosen.events([2027], () => {}, () => {}).map((e) => e.label);
+  assert.deepEqual(labels(places(cache(29))), ['Old date']);
+  assert.equal(requests, 0, 'still fresh');
+  const chosen = places(cache(31));
+  assert.deepEqual(labels(chosen), ['Old date'], 'shown while it is asked again');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(labels(chosen), ['New date']);
+  assert.equal(requests, 1);
 });

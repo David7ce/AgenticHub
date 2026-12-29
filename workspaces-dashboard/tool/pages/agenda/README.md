@@ -16,4 +16,5 @@ so it cannot import anything and its top-level names must not repeat.
 | `flags/`       | One SVG per country offered.                                 |
 
 Rules with no screen or network go in a `.mjs`, so the tests can import them.
-No test draws the page: after changing `agenda.js` or `icons.js`, open each view.
+`test/agenda-page.test.mjs` draws every view with a minimal DOM, which catches a broken
+script but not a broken look: after changing CSS, open the views.

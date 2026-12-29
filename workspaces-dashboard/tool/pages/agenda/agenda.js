@@ -144,7 +144,10 @@
       for (const e of events.filter(isTask)) cell.append(name('span', e, 'ag-name'));
       const dots = el('span', 'ag-dots');
       for (const c of CATEGORIES) if (events.some((e) => !e.freq && e.category === c)) dots.append(el('span', `ag-dot cat-${c}`));
-      cell.append(dots);
+      // Phones hide the names, so there the flags say whose holiday it is.
+      const whose = el('span', 'ag-cell-flags');
+      whose.append(...events.filter((e) => e.places).map((e) => icons.holiday(e)));
+      cell.append(whose, dots);
       cell.addEventListener('click', () => { selected = date; paint(); });
       grid.append(cell);
     }
