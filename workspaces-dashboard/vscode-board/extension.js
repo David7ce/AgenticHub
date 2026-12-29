@@ -18,9 +18,14 @@ function findDashboard() {
 }
 
 let panel = null;
+let shown = null; // the board.html the tab was drawn from
+let render = () => {};
 
 async function open() {
-  if (panel) return panel.reveal();
+  if (panel) {
+    render();
+    return panel.reveal();
+  }
   const dashboard = findDashboard();
   if (!dashboard) return vscode.window.showErrorMessage('No encuentro workspaces-dashboard en esta carpeta.');
   const board = join(dashboard, 'tool', 'board');
@@ -32,11 +37,18 @@ async function open() {
     retainContextWhenHidden: true,
     localResourceRoots: []
   });
-  const nonce = randomBytes(16).toString('base64');
-  const policy = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'`;
-  panel.webview.html = readFileSync(join(board, 'board.html'), 'utf8')
-    .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">`)
-    .replace('<script type="module">', `<script type="module" nonce="${nonce}">`);
+  // Drawn again when the page changed on disk: a tab left open would keep the old one.
+  render = () => {
+    const page = readFileSync(join(board, 'board.html'), 'utf8');
+    if (page === shown) return;
+    shown = page;
+    const nonce = randomBytes(16).toString('base64');
+    const policy = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'`;
+    panel.webview.html = page
+      .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">`)
+      .replace('<script type="module">', `<script type="module" nonce="${nonce}">`);
+  };
+  render();
 
   panel.webview.onDidReceiveMessage(({ id, op }) => {
     let result;
@@ -59,6 +71,7 @@ async function open() {
     watcher.close();
     clearTimeout(pending);
     panel = null;
+    shown = null;
   });
 }
 

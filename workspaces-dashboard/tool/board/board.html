@@ -19,12 +19,18 @@
   button { cursor: pointer; }
   svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   header button, .row button, .add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  h2 span:first-child { display: flex; align-items: center; gap: 6px; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-  main { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 12px; padding: 0 16px 16px; overflow-x: auto; align-items: start; }
-  section { border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
+  main { display: flex; gap: 12px; padding: 0 16px 16px; overflow-x: auto; align-items: flex-start; }
+  section { flex: 1 1 260px; min-width: 260px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
   section.over { border-color: var(--accent); }
-  h2 { font-size: 15px; margin: 4px 4px 8px; display: flex; justify-content: space-between; gap: 8px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  h2 button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px; border: 0; background: none; font-weight: inherit; text-align: left; }
+  h2 .count { margin-left: auto; color: var(--soft); }
+  h2 .fold { transition: transform .2s; }
+  section.collapsed { flex: 0 0 auto; min-width: 0; }
+  section.collapsed > :not(h2) { display: none; }
+  section.collapsed h2 { margin: 0; }
+  section.collapsed h2 .fold { transform: rotate(-90deg); }
   article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
   article button { display: block; width: 100%; text-align: left; border: 0; background: none; cursor: grab; overflow-wrap: anywhere; }
   article small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--soft); margin-top: 4px; }
@@ -36,12 +42,14 @@
   textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   #delete { margin-right: auto; }
-  @media (max-width: 700px) { main { grid-auto-flow: row; grid-auto-columns: 1fr; } }
+  @media (min-width: 701px) { section.collapsed h2 button { writing-mode: vertical-rl; width: auto; } section.collapsed h2 .count { margin: 0; } }
+  @media (max-width: 700px) { main { flex-direction: column; align-items: stretch; } section { flex: none; min-width: 0; } }
 </style>
 </head>
 <body>
 <!-- Icons: Lucide (ISC licence), minified with svgo. -->
 <svg hidden>
+<symbol id="i-fold" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
 <symbol id="i-delete" viewBox="0 0 24 24"><path d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
@@ -58,7 +66,7 @@
 <header>
   <h1>ROADMAP</h1>
   <span id="say" role="status"></span>
-  <button id="undo" type="button" disabled><svg aria-hidden="true"><use href="#i-undo"/></svg>Deshacer</button>
+  <button id="undo" type="button" hidden><svg aria-hidden="true"><use href="#i-undo"/></svg>Deshacer</button>
   <button id="reload" type="button"><svg aria-hidden="true"><use href="#i-reload"/></svg>Recargar</button>
 </header>
 <main id="board"></main>
@@ -93,6 +101,8 @@ const icon = (name) => {
 // By the start of the heading, so «Futuro (backlog)» keeps its icon if the note changes.
 const columnIcon = (title) => ({ ahora: 'ahora', emple: 'empleo', despu: 'despues', futur: 'futuro', archi: 'archivado' })[title.slice(0, 5).toLowerCase()] ?? 'column';
 let data = { columns: [] };
+// Folded columns are remembered; the archive starts folded.
+const folded = new Set(JSON.parse(localStorage.getItem('folded') ?? '["Archivado"]'));
 let open = null; // { section, card } being edited; card is null for a new one
 
 // Inside VS Code the page talks to the extension with messages; in a browser, to the local server.
@@ -129,9 +139,17 @@ async function call(op) {
 }
 
 function draw() {
-  $('undo').disabled = !data.undo;
+  $('undo').hidden = !data.undo;
   $('board').replaceChildren(...data.columns.map((column, section) => {
-    const box = el('section', {}, el('h2', {}, el('span', {}, icon(columnIcon(column.title)), column.title), el('span', { textContent: column.cards.length })));
+    const head = el('button', { type: 'button' }, icon('fold'), icon(columnIcon(column.title)), column.title, el('span', { className: 'count', textContent: column.cards.length }));
+    head.firstChild.setAttribute('class', 'fold');
+    const box = el('section', { className: folded.has(column.title) ? 'collapsed' : '' }, el('h2', {}, head));
+    head.setAttribute('aria-expanded', String(!folded.has(column.title)));
+    head.onclick = () => {
+      folded.has(column.title) ? folded.delete(column.title) : folded.add(column.title);
+      localStorage.setItem('folded', JSON.stringify([...folded]));
+      draw();
+    };
     for (const [card, { title, body }] of column.cards.entries()) {
       const face = el('button', { type: 'button' }, el('strong', { textContent: title }), el('small', { textContent: body.replace(/[*`]|\[|\]\([^)]*\)/g, '') }));
       face.onclick = () => edit(section, card);
