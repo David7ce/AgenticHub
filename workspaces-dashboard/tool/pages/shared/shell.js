@@ -7,7 +7,7 @@ const SHELL_COPY = {
     settings: 'Ajustes', langLabel: 'Idioma', calLabel: 'Calendario', themeLabel: 'Tema', gregorian: 'Gregoriano', islamic: 'Islámico', hebrew: 'Hebreo', persian: 'Persa',
     title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, inicio', tabRepos: 'Repositorios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', tabCalendar: 'Calendario', skip: 'Saltar al contenido',
     tabRoadmapTitle: 'Abre la vista del roadmap generada desde ROADMAP.md',
-    toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', iconLight: '☀', iconDark: '☽',
+    toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro',
     pageHome: 'WorkDash', pageRepos: 'Repos', pageIa: 'Uso IA',
     pageRoadmap: 'Road', pageCalendar: 'Cal',
   },
@@ -15,7 +15,7 @@ const SHELL_COPY = {
     settings: 'Settings', langLabel: 'Language', calLabel: 'Calendar', themeLabel: 'Theme', gregorian: 'Gregorian', islamic: 'Islamic', hebrew: 'Hebrew', persian: 'Persian',
     title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, home', tabRepos: 'Repositories', tabIa: 'AI Usage', tabRoadmap: 'Roadmap', tabCalendar: 'Calendar', skip: 'Skip to content',
     tabRoadmapTitle: 'Opens the roadmap view generated from ROADMAP.md',
-    toLight: 'Switch to light theme', toDark: 'Switch to dark theme', iconLight: '☀', iconDark: '☽',
+    toLight: 'Switch to light theme', toDark: 'Switch to dark theme',
     pageHome: 'WorkDash', pageRepos: 'Repos', pageIa: 'AI use',
     pageRoadmap: 'Road', pageCalendar: 'Cal',
   },
@@ -23,7 +23,7 @@ const SHELL_COPY = {
     settings: 'Definições', langLabel: 'Idioma', calLabel: 'Calendário', themeLabel: 'Tema', gregorian: 'Gregoriano', islamic: 'Islâmico', hebrew: 'Hebraico', persian: 'Persa',
     title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, início', tabRepos: 'Repositórios', tabIa: 'Uso de IA', tabRoadmap: 'Roadmap', tabCalendar: 'Calendário', skip: 'Saltar para o conteúdo',
     tabRoadmapTitle: 'Abre a vista do roadmap gerada a partir de ROADMAP.md',
-    toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro', iconLight: '☀', iconDark: '☽',
+    toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro',
     pageHome: 'WorkDash', pageRepos: 'Repos', pageIa: 'Uso IA',
     pageRoadmap: 'Road', pageCalendar: 'Cal',
   },
@@ -31,7 +31,7 @@ const SHELL_COPY = {
     settings: 'Réglages', langLabel: 'Langue', calLabel: 'Calendrier', themeLabel: 'Thème', gregorian: 'Grégorien', islamic: 'Islamique', hebrew: 'Hébraïque', persian: 'Persan',
     title: 'Workspaces Dashboard', homeLabel: 'Workspaces Dashboard, accueil', tabRepos: 'Dépôts', tabIa: 'Usage de l’IA', tabRoadmap: 'Roadmap', tabCalendar: 'Calendrier', skip: 'Aller au contenu',
     tabRoadmapTitle: 'Ouvre la vue de la roadmap générée à partir de ROADMAP.md',
-    toLight: 'Passer au thème clair', toDark: 'Passer au thème sombre', iconLight: '☀', iconDark: '☽',
+    toLight: 'Passer au thème clair', toDark: 'Passer au thème sombre',
     pageHome: 'WorkDash', pageRepos: 'Repos', pageIa: 'Usage IA',
     pageRoadmap: 'Road', pageCalendar: 'Cal',
   },
@@ -143,12 +143,15 @@ function initShell({ tab, stamp, onLang }) {
     byId('tabIa').textContent = copy.tabIa;
     byId('tabRoadmap').textContent = copy.tabRoadmap;
     byId('tabRoadmap').title = copy.tabRoadmapTitle;
-    // Icon only: the action is in the tooltip and the accessible name.
+    // A switch: the next action is in the tooltip and the accessible name.
     const dark = effectiveTheme() === 'dark';
-    themeBtn.textContent = dark ? copy.iconLight : copy.iconDark;
+    themeBtn.setAttribute('aria-checked', String(dark));
     themeBtn.title = dark ? copy.toLight : copy.toDark;
     themeBtn.setAttribute('aria-label', themeBtn.title);
-    if (langEl) langEl.value = lang;
+    if (langEl) {
+      langEl.value = lang;
+      for (const input of langEl.querySelectorAll?.('input') ?? []) input.checked = input.value === lang;
+    }
     for (const [id, key] of [['langLabel', 'langLabel'], ['calLabel', 'calLabel'], ['themeLabel', 'themeLabel']]) {
       if (byId(id)) byId(id).textContent = copy[key];
     }
@@ -165,9 +168,14 @@ function initShell({ tab, stamp, onLang }) {
 
   themeBtn.addEventListener('click', () => {
     const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    writeStored('theme', next);
-    paint();
+    const apply = () => {
+      root.setAttribute('data-theme', next);
+      writeStored('theme', next);
+      paint();
+    };
+    // Cross-fades the whole page where the browser can.
+    if (document.startViewTransition) document.startViewTransition(apply);
+    else apply();
   });
   if (calEl) {
     calEl.addEventListener('change', () => {
@@ -183,8 +191,9 @@ function initShell({ tab, stamp, onLang }) {
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') menu.open = false; });
   }
   if (langEl) {
-    langEl.addEventListener('change', () => {
-      lang = LANGS.includes(langEl.value) ? langEl.value : 'es';
+    langEl.addEventListener('change', (event) => {
+      const picked = event?.target?.value ?? langEl.value;
+      lang = LANGS.includes(picked) ? picked : 'es';
       rememberLang(lang);
       if (onLang) onLang(lang);
       paint();

@@ -12,11 +12,14 @@
   <details class="shell-menu" id="settings">
     <summary class="shell-tool" id="settingsBtn" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></summary>
     <div class="shell-panel">
-      <!--LANG--><label class="shell-row"><span id="langLabel">Idioma</span><select id="lang" class="shell-tool">
-        <option value="es">ES</option><option value="en">EN</option><option value="pt">PT</option><option value="fr">FR</option>
-      </select></label><!--/LANG-->
+      <!--LANG--><div class="shell-row"><span id="langLabel">Idioma</span><div id="lang" class="flags" role="radiogroup" aria-labelledby="langLabel">
+        <label title="Español"><input type="radio" name="lang" value="es" aria-label="Español"><svg viewBox="0 0 6 4" aria-hidden="true"><path fill="#c60b1e" d="M0 0h6v4H0z"/><path fill="#ffc400" d="M0 1h6v2H0z"/></svg></label>
+        <label title="English"><input type="radio" name="lang" value="en" aria-label="English"><svg viewBox="0 0 6 4" aria-hidden="true"><path fill="#012169" d="M0 0h6v4H0z"/><path stroke="#fff" stroke-width=".8" d="m0 0 6 4m0-4L0 4"/><path stroke="#fff" stroke-width="1.33" d="M3 0v4M0 2h6"/><path stroke="#c8102e" stroke-width=".8" d="M3 0v4M0 2h6"/></svg></label>
+        <label title="Português"><input type="radio" name="lang" value="pt" aria-label="Português"><svg viewBox="0 0 6 4" aria-hidden="true"><path fill="#da291c" d="M0 0h6v4H0z"/><path fill="#046a38" d="M0 0h2.4v4H0z"/><circle cx="2.4" cy="2" r=".8" fill="#ffe900"/></svg></label>
+        <label title="Français"><input type="radio" name="lang" value="fr" aria-label="Français"><svg viewBox="0 0 6 4" aria-hidden="true"><path fill="#fff" d="M0 0h6v4H0z"/><path fill="#002654" d="M0 0h2v4H0z"/><path fill="#ce1126" d="M4 0h2v4H4z"/></svg></label>
+      </div></div><!--/LANG-->
       <!--CALSYS-->
-      <div class="shell-row"><span id="themeLabel">Tema</span><button id="themeBtn" class="shell-tool" type="button"></button></div>
+      <div class="shell-row"><span id="themeLabel">Tema</span><button id="themeBtn" class="theme-switch" type="button" role="switch" aria-checked="false"><span class="knob"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span></button></div>
     </div>
   </details>
   <p class="shell-stamp" id="shellStamp">{{STAMP}}</p>

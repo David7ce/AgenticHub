@@ -123,15 +123,15 @@ test('the shared assets are written once, with a hash that follows their content
   }
 });
 
-test('compact header: no language label, icon-only theme button', () => {
+test('compact header: a theme switch and a flag per language', () => {
   const c = loadShell({ getItem: () => null, setItem: () => {} });
   for (const lang of ['es', 'en', 'pt', 'fr']) {
     assert.ok(!('language' in c.SHELL_COPY[lang]), 'no "Idioma/Language" label');
-    assert.equal(c.SHELL_COPY[lang].iconLight, '☀');
-    assert.equal(c.SHELL_COPY[lang].iconDark, '☽');
   }
-  const html = renderPage([], [], { root: 'D:\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\t' }, null);
+  const html = renderPage([], [], { root: 'D:\\W', generatedAt: 'now', author: 'a@b', toolDir: 'D:\\t' }, null);
   assert.ok(!html.includes('id="shellLanguage"'));
+  assert.match(html, /id="themeBtn"[^>]*role="switch"/);
+  assert.deepEqual([...html.matchAll(/name="lang" value="(\w+)"/g)].map((m) => m[1]), ['es', 'en', 'pt', 'fr']);
 });
 
 test('language_change_sticks_when_storage_is_blocked', () => {

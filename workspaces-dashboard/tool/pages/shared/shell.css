@@ -24,7 +24,22 @@
   border-radius: 6px; padding: 4px 6px; cursor: pointer; }
 .shell-tool:hover { border-color: var(--accent); }
 .shell-stamp { grid-column: 1 / -1; grid-row: 3; margin: 0; color: var(--muted); font-size: 13px; }
-#themeBtn { min-width: 32px; padding: 4px 8px; line-height: 1.2; }
+.flags { display: flex; gap: 6px; }
+.flags label { display: block; padding: 2px; border: 2px solid transparent; border-radius: 6px; cursor: pointer; opacity: .55; transition: opacity .2s, transform .2s, border-color .2s; }
+.flags label:hover { opacity: 1; transform: translateY(-2px); }
+.flags label:has(input:checked) { opacity: 1; border-color: var(--accent); transform: scale(1.1); }
+.flags label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.flags input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.flags svg { display: block; width: 24px; height: 16px; border-radius: 2px; }
+.theme-switch { position: relative; width: 56px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: #bfe0ff; cursor: pointer; transition: background .35s; }
+.theme-switch .knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), background .35s; }
+.theme-switch svg { position: absolute; inset: 4px; width: 16px; height: 16px; fill: none; stroke: #b45309; stroke-width: 2; stroke-linecap: round; transition: opacity .35s, transform .5s; }
+.theme-switch .moon { stroke: #e2e8f0; opacity: 0; transform: rotate(-90deg); }
+.theme-switch[aria-checked="true"] { background: #1e293b; }
+.theme-switch[aria-checked="true"] .knob { transform: translateX(26px); background: #475569; }
+.theme-switch[aria-checked="true"] .sun { opacity: 0; transform: rotate(90deg); }
+.theme-switch[aria-checked="true"] .moon { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .flags label, .theme-switch, .theme-switch * { transition: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 .shell-stamp.stale { color: #b45309; font-weight: 600; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .shell-stamp.stale { color: #f2bc61; } }
 :root[data-theme="dark"] .shell-stamp.stale { color: #f2bc61; }
