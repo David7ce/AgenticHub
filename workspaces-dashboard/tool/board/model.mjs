@@ -6,6 +6,9 @@ const SECTION = /^## /;
 const HEADING = /^### /;
 const BULLET = /^[-*] /;
 const CONTINUATION = /^(\s+\S|\s*$)/;
+// The sala de control reads these two as lists, and every other column as `###` projects.
+const LISTED = /^## (futuro|archivad)/i;
+const kindOf = (section) => (LISTED.test(section.heading) ? 'bullet' : 'heading');
 
 export function parse(markdown) {
   const lines = markdown.match(/[^\n]*\n|[^\n]+$/g) ?? [];
@@ -52,7 +55,7 @@ function build(kind, title, body, eol) {
   const lines =
     kind === 'heading'
       ? [`### ${name}`, ...(text ? ['', text] : []), '']
-      : [`- **${name}${text ? ':' : ''}**${text ? ` ${text.replace(/\n/g, '\n  ')}` : ''}`];
+      : [`- **${name}${text ? ':' : ''}**${text ? `${/^[-*] /.test(text) ? '\n' : ' '}${text}`.replace(/\n/g, '\n  ') : ''}`];
   return `${lines.join('\n')}\n`.replace(/\n/g, eol);
 }
 
@@ -95,7 +98,7 @@ export function apply(markdown, op) {
   for (const s of doc.sections)
     s.loose = s.cards.filter((c) => c.kind === 'bullet').slice(0, -1).some((c) => /\n[ \t]*\r?\n$/.test(c.raw));
   if (op.type === 'add') {
-    const kind = target.cards.length && target.cards.every((c) => c.kind === 'bullet') ? 'bullet' : 'heading';
+    const kind = kindOf(target);
     insert(target, { kind, raw: build(kind, op.title, op.body, doc.eol) });
   } else if (op.type === 'edit') {
     const card = at(doc, op.section, op.card);
@@ -103,6 +106,12 @@ export function apply(markdown, op) {
   } else if (op.type === 'move') {
     const card = at(doc, op.section, op.card);
     doc.sections[op.section].cards.splice(op.card, 1);
+    const kind = op.to === op.section ? card.kind : kindOf(target);
+    if (kind !== card.kind) {
+      const { title, body } = fields(card);
+      card.raw = build(kind, title, body, doc.eol);
+      card.kind = kind;
+    }
     insert(target, card, op.index);
   } else if (op.type === 'delete') {
     at(doc, op.section, op.card);

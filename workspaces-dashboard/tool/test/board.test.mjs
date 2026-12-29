@@ -52,9 +52,13 @@ test('edit, move and delete change only that card', () => {
   assert.equal(edited, ROADMAP.replace('two.', 'new.'));
   const moved = apply(ROADMAP, { type: 'move', section: 0, card: 0, to: 1 });
   assert.deepEqual(titles(moved), [[], ['alpha', 'beta', 'First — P0 (`a\\b`)'], ['old']]);
-  // A bullet moved to a column with a ### stays above it, or it would become part of it
-  const back = apply(ROADMAP, { type: 'move', section: 1, card: 0, to: 0, index: 5 });
-  assert.deepEqual(titles(back)[0], ['alpha', 'First — P0 (`a\\b`)']);
+  // In Futuro it becomes a bullet with its fields nested, and keeps them on the way back
+  assert.match(moved, /- \*\*First — P0 \(`a\\b`\):\*\*\n  - \*\*Estado:\*\* open\.\n  - \*\*Siguiente:\*\* go\./);
+  const returned = apply(moved, { type: 'move', section: 1, card: 2, to: 0 });
+  assert.match(returned, /### First — P0 \(`a\\b`\)\n\n- \*\*Estado:\*\* open\.\n- \*\*Siguiente:\*\* go\./);
+  const back = apply(ROADMAP, { type: 'move', section: 1, card: 0, to: 0 });
+  assert.deepEqual(titles(back)[0], ['First — P0 (`a\\b`)', 'alpha']);
+  assert.match(back, /### alpha\n\none,\nstill one\./);
   const gone = apply(ROADMAP, { type: 'delete', section: 2, card: 0 });
   assert.deepEqual(titles(gone)[2], []);
 });
