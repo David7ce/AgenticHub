@@ -107,7 +107,7 @@
   const failed = () => { $('agPlaceError').hidden = false; };
   function gather() {
     const year = Number(selected.slice(0, 4));
-    all = holidays.merge(AGENDA.events, holidays.events([year - 1, year, year + 1], paint, failed), holidayIcon.kind);
+    all = holidays.merge(AGENDA.events, holidays.events([year - 1, year, year + 1], paint, failed, AGENDA.home), holidayIcon.kind);
   }
 
   const countryName = (code) => new Intl.DisplayNames([copy().locale], { type: 'region' }).of(code) ?? code;

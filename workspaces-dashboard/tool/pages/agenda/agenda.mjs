@@ -48,10 +48,16 @@ export function parseCalendar(ics) {
   return events;
 }
 
+/** My own place, from an `X-HOME-PLACE:ES-CN` line; its holidays count as mine. */
+export function homePlace(ics) {
+  const [, country, region] = /^X-HOME-PLACE:([A-Z]{2})(-[A-Z0-9]{1,3})?\s*$/m.exec(String(ics)) ?? [];
+  return country ? { country, region: region ? country + region : '' } : null;
+}
+
 /** `dist/calendar.html`. */
 export function renderCalendarPage({ ics = '', generatedAt = '' } = {}) {
   return renderDocument(readPageAsset('agenda/agenda.html'), 'calendar', {
     page: ['agenda/agenda.css', 'agenda/expand.js', 'agenda/places.js', 'agenda/holiday-icons.js', 'agenda/agenda.js'],
-    data: { AGENDA: { generatedAt, events: parseCalendar(ics) } },
+    data: { AGENDA: { generatedAt, events: parseCalendar(ics), home: homePlace(ics) } },
   });
 }

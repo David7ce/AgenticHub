@@ -49,13 +49,20 @@ const holidays = (() => {
     remove(index) { save(places().filter((_, i) => i !== index)); },
     /**
      * One entry per holiday: places that share it are listed in its `places`, and one that
-     * is already in my calendar that day only adds them to my event. `kindOf` names a
-     * holiday's kind, or nothing when it is not a known one.
+     * is already in my calendar that day only adds them to my event. My own place's
+     * holidays are mine: they tint the day, and any holiday I wrote that day stands for
+     * them. `kindOf` names a holiday's kind, or nothing when it is not a known one.
      */
     merge(own, elsewhere, kindOf) {
       const mine = own.map((e) => ({ ...e }));
       const groups = new Map();
-      for (const e of elsewhere) {
+      for (const e of elsewhere.filter((x) => x.mine)) {
+        const place = { country: e.country, region: e.region };
+        const written = mine.find((o) => o.category === 'festivo' && !o.freq && o.date === e.date);
+        if (written) written.places = [...(written.places ?? []), place];
+        else mine.push({ ...e, title: e.label, category: 'festivo', places: [place] });
+      }
+      for (const e of elsewhere.filter((x) => !x.mine)) {
         const key = `${e.date}|${kindOf(e.label) ?? e.name}`;
         groups.set(key, [...(groups.get(key) ?? []), e]);
       }
@@ -71,8 +78,10 @@ const holidays = (() => {
       return [...mine, ...others];
     },
     /** Events for `years` already cached; missing ones are fetched and `ready` runs when they arrive. */
-    events(years, ready, failed) {
-      return places().flatMap(({ country, region }) => years.flatMap((year) => {
+    events(years, ready, failed, home = null) {
+      const isHome = (p) => p.country === home?.country && p.region === home?.region;
+      const chosen = places().filter((p) => !isHome(p));
+      return (home ? [{ ...home, mine: true }, ...chosen] : chosen).flatMap(({ country, region, mine }) => years.flatMap((year) => {
         const key = `calendarHolidays:${country}:${year}`;
         const list = stored(key, null);
         if (!list) {
@@ -85,7 +94,7 @@ const holidays = (() => {
           .map((h) => {
             const label = HISPANIC.includes(country) ? h.localName : h.name;
             return {
-              title: `${label} (${region ? regionName(region) : country})`, label, name: h.name, category: 'otros', date: h.date, country, region,
+              title: `${label} (${region ? regionName(region) : country})`, label, name: h.name, mine, category: 'otros', date: h.date, country, region,
               start: null, end: null, freq: null, count: 0, byday: [], exdates: [],
             };
           });

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { SYSTEMS, monthStart, shiftMonth, startOfWeek, systemDay, yearRange } from '../pages/shared/systems.mjs';
 import test from 'node:test';
 
-import { parseCalendar, renderCalendarPage } from '../pages/agenda/agenda.mjs';
+import { homePlace, parseCalendar, renderCalendarPage } from '../pages/agenda/agenda.mjs';
 import { eventsOn } from '../pages/agenda/expand.mjs';
 import { PAGE_ASSETS, readPageAsset } from '../pages/shared/document.mjs';
 
@@ -98,4 +98,15 @@ test('a_holiday_shared_by_several_places_is_listed_once', () => {
     ['Día del Trabajo', 'otros', 'FR,MX'],
     ['Independence Day (US)', 'otros', 'US'],
   ]);
+});
+
+test('my_own_place_counts_as_my_holidays', () => {
+  assert.deepEqual(homePlace('X-HOME-PLACE:ES-CN\r\n'), { country: 'ES', region: 'ES-CN' });
+  assert.deepEqual(homePlace('X-HOME-PLACE:MX\n'), { country: 'MX', region: '' });
+  assert.equal(homePlace(ICS), null);
+  const home = (date, label) => ({ title: `${label} (Canarias)`, label, name: label, date, country: 'ES', region: 'ES-CN', mine: true, category: 'otros', freq: null });
+  const merged = places().merge([{ title: 'Fiesta nacional', category: 'festivo', date: '2027-10-12', freq: null }],
+    [home('2027-10-12', 'Hispanidad'), home('2028-05-30', 'Día de Canarias')], () => undefined);
+  assert.deepEqual(merged.map((e) => [e.title, e.category, e.places.length]),
+    [['Fiesta nacional', 'festivo', 1], ['Día de Canarias', 'festivo', 1]]);
 });
