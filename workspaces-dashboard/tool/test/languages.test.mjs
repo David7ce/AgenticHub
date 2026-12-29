@@ -12,7 +12,7 @@ const literal = (source, name) => {
 };
 const COPIES = [
   ['shared/shell.js', 'SHELL_COPY'], ['shared/calendar.js', 'CAL_COPY'], ['shared/filter.js', 'FILTER_COPY'],
-  ['home/home.js', 'HOME_COPY'], ['agenda/agenda.js', 'COPY'], ['roadmap/roadmap.js', 'ROADMAP_COPY'],
+  ['home/home.js', 'HOME_COPY'], ['agenda/copy.js', 'AGENDA_COPY'], ['roadmap/roadmap.js', 'ROADMAP_COPY'],
   ['repos/i18n.js', 'I18N'], ['usage/copy.js', 'USAGE_COPY'],
 ];
 

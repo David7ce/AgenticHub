@@ -1,4 +1,4 @@
-// sky.mjs — the four Moon phases and the four starts of the seasons. The formulas are
+// sky.mjs — the four Moon phases, the four starts of the seasons and the clock changes. The formulas are
 // Meeus, "Astronomical Algorithms", chapters 49 (main terms) and 27: good to minutes.
 // Dependency-free: the build tests it and the page runs the same source.
 
@@ -89,4 +89,14 @@ export function seasonStart(start, end) {
     if (index >= 0) return SEASONS[index];
   }
   return null;
+}
+
+/**
+ * What the sky and the clock do between two local midnights (Dates): a Moon phase, the
+ * start of a season and `forward` or `back` when the clocks of this time zone change.
+ */
+export function marksOn(start, end) {
+  const shift = end.getTimezoneOffset() - start.getTimezoneOffset();
+  return [moonPhase(start.getTime(), end.getTime()), seasonStart(start.getTime(), end.getTime()),
+    shift ? (shift < 0 ? 'forward' : 'back') : null].filter(Boolean);
 }

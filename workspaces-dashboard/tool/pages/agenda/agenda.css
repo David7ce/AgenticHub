@@ -13,15 +13,16 @@
 .ag-cell {
   min-height: 48px; padding: 4px; text-align: left; cursor: pointer; overflow: hidden;
   display: flex; flex-direction: column; gap: 2px;
-  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+  background: var(--tint, var(--panel)); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
 }
 .ag-cell:hover { background: var(--hover); }
 .ag-cell.other { color: var(--faint); }
 .ag-cell.is-today b, .ag-column.is-today .ag-column-head { color: var(--accent); text-decoration: underline; }
 .ag-cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.ag-cell.weekend, .ag-column.weekend { background: var(--head); }
-.ag-cell.vacation, .ag-column.vacation { background: var(--vacation-soft); }
-.ag-cell.holiday, .ag-column.holiday { background: var(--danger-soft); }
+/* The tint of a day, for a month cell, a week column and a day of the year. */
+.weekend { --tint: var(--head); }
+.vacation { --tint: var(--vacation-soft); }
+.holiday { --tint: var(--danger-soft); }
 .ag-name { display: none; font-size: 11px; line-height: 1.25; }
 .ag-sub { flex: 1 1 100%; margin: -4px 0 0; color: var(--muted); font-size: 12px; }
 .ag-sub:empty { display: none; }
@@ -36,7 +37,7 @@
 
 /* Week: stacked days, then two columns, then seven. */
 .ag-week { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; }
-.ag-column { border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ag-column { background: var(--tint, none); border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ag-column-head { min-height: 32px; border: 0; background: none; color: var(--ink); font-weight: 600; text-align: left; cursor: pointer; }
 .ag-block {
   display: flex; flex-direction: column; padding: 4px 6px; font-size: 12px; line-height: 1.3;
@@ -50,12 +51,10 @@
 .ag-mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .ag-mini-day {
   aspect-ratio: 1; padding: 0; font-size: 11px; cursor: pointer;
-  background: none; color: var(--ink); border: 1px solid transparent; border-radius: 4px;
+  background: var(--tint, none); color: var(--ink); border: 1px solid transparent; border-radius: 4px;
 }
 .ag-mini-day:hover { background: var(--hover); }
-.ag-mini-day.weekend { background: var(--head); }
-.ag-mini-day.vacation { background: var(--vacation-soft); }
-.ag-mini-day.holiday { background: var(--danger-soft); color: var(--danger); }
+.ag-mini-day.holiday { color: var(--danger); }
 .ag-mini-day.task { border-color: var(--accent); font-weight: 700; }
 .ag-mini-day.is-today { color: var(--accent); text-decoration: underline; }
 .ag-mini-day[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
@@ -81,6 +80,7 @@
   .ag-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 
+/* Side cards: routine and the picker of places. */
 #agPicker summary, #agRoutineBox summary { cursor: pointer; font-weight: 600; }
 #agPicker { margin-top: 10px; }
 #agRoutine { margin-top: 8px; }
@@ -91,6 +91,7 @@
 .ag-pick label { display: grid; gap: 2px; color: var(--muted); font-size: 12px; }
 .ag-pick select, .ag-pick button, #agPlaces button { min-height: 40px; min-width: 0; }
 .ag-place { flex: 1; }
+/* Icons, flags, marks of the sky and the colour of each category. */
 .ag-icon { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ag-badge .ag-icon { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
 .ag-list .ag-icon { align-self: center; }

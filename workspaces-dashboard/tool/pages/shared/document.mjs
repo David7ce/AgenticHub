@@ -33,7 +33,7 @@ export const ASSETS_DIRNAME = 'shared';
  * hashed files instead of being inlined. They live next to the page sources.
  */
 export const PAGE_ASSETS = [
-  'agenda/agenda.css', 'agenda/expand.js', 'agenda/places.js', 'agenda/holiday-icons.js', 'agenda/sky.js', 'agenda/agenda.js',
+  'agenda/agenda.css', 'agenda/expand.js', 'agenda/holidays.js', 'agenda/sky.js', 'agenda/places.js', 'agenda/icons.js', 'agenda/copy.js', 'agenda/agenda.js',
   'home/home.css', 'home/home.js',
   'repos/repos.css', 'repos/i18n.js', 'repos/common.js', 'repos/repos.js', 'repos/main.js',
   'roadmap/roadmap.css', 'roadmap/roadmap.js',
@@ -53,9 +53,10 @@ export function toClassicScript(source) {
 const GENERATED_NOTE = (from) => `// Generated from ${from} by the build; do not edit.\n`;
 
 /** Modules served to the browser: the build and the pages run the same source. */
+const AGENDA_MODULES = ['expand', 'holidays', 'sky'];
 const GENERATED = {
-  'agenda/expand.js': () => GENERATED_NOTE('agenda/expand.mjs') + toClassicScript(readPageAsset('agenda/expand.mjs')),
-  'agenda/sky.js': () => GENERATED_NOTE('agenda/sky.mjs') + toClassicScript(readPageAsset('agenda/sky.mjs')),
+  ...Object.fromEntries(AGENDA_MODULES.map((name) => [`agenda/${name}.js`,
+    () => GENERATED_NOTE(`agenda/${name}.mjs`) + toClassicScript(readPageAsset(`agenda/${name}.mjs`))])),
   'systems.js': () => GENERATED_NOTE('shared/systems.mjs') + toClassicScript(readPageAsset('shared/systems.mjs')),
   'filter-state.js': () => GENERATED_NOTE('shared/filter-state.mjs') + toClassicScript(readPageAsset('shared/filter-state.mjs')),
   'usage/rules.js': () => GENERATED_NOTE('usage/rules.mjs') + toClassicScript(readPageAsset('../usage/rules.mjs')),
