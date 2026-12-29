@@ -155,7 +155,7 @@ export function applyShell(html, tab, { stamp = '', base = '', page = [] } = {})
 /** One assembly path for all offline pages: shell, data, assets and content slots. */
 export function renderDocument(template, tab, { data = {}, slots = {}, ...options } = {}) {
   // Títulos de pestaña del navegador: cortos, para que quepan muchas
-  const titles = { home: 'WorkDash', repos: 'Repos', ia: 'Uso IA', roadmap: 'Road', calendar: 'Cal' };
+  const titles = { home: 'Workspaces', repos: 'Repos', ia: 'Uso IA', roadmap: 'Road', calendar: 'Cal' };
   const script = Object.entries(data).map(([name, value]) => {
     if (!/^[A-Z][A-Z0-9_]*$/.test(name)) throw new Error(`Invalid page data name: ${name}`);
     return `const ${name} = ${JSON.stringify(value).replace(/</g, '\\u003c')};`;
