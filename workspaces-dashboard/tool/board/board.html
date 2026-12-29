@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero del ROADMAP</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f5f7, #111318); --card: light-dark(#fff, #1c1f26); --line: light-dark(#d8dbe2, #333844); --soft: light-dark(#555c69, #a7adba); --accent: light-dark(#2f6480, #8fd0ee); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  #say { color: var(--soft); flex: 1; }
+  button, input, select, textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  main { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 12px; padding: 0 16px 16px; overflow-x: auto; align-items: start; }
+  section { border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
+  section.over { border-color: var(--accent); }
+  h2 { font-size: 15px; margin: 4px 4px 8px; display: flex; justify-content: space-between; gap: 8px; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  article button { display: block; width: 100%; text-align: left; border: 0; background: none; cursor: grab; overflow-wrap: anywhere; }
+  article small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--soft); margin-top: 4px; }
+  .add { width: 100%; background: none; }
+  dialog { width: min(640px, calc(100% - 24px)); border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: inherit; padding: 16px; }
+  dialog::backdrop { background: #0008; }
+  form { display: grid; gap: 10px; }
+  label { display: grid; gap: 4px; }
+  textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  #delete { margin-right: auto; }
+  @media (max-width: 700px) { main { grid-auto-flow: row; grid-auto-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ROADMAP</h1>
+  <span id="say" role="status"></span>
+  <button id="undo" type="button" disabled>Deshacer</button>
+  <button id="reload" type="button">Recargar</button>
+</header>
+<main id="board"></main>
+<dialog id="editor" aria-labelledby="what">
+  <form method="dialog" id="form">
+    <strong id="what"></strong>
+    <label>Título <input id="title" required autocomplete="off"></label>
+    <label>Texto (Markdown) <textarea id="body"></textarea></label>
+    <label>Columna <select id="column"></select></label>
+    <div class="row">
+      <button id="delete" type="button">Borrar</button>
+      <button id="cancel" type="button">Cancelar</button>
+      <button type="submit" value="save">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+let data = { columns: [] };
+let open = null; // { section, card } being edited; card is null for a new one
+
+async function call(op) {
+  const response = await fetch('/api', op && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...op, version: data.version }) });
+  const answer = await response.json();
+  if (answer.columns) data = answer;
+  $('say').textContent = answer.error ?? (op ? 'Guardado.' : '');
+  draw();
+  return response.ok;
+}
+
+function draw() {
+  $('undo').disabled = !data.undo;
+  $('board').replaceChildren(...data.columns.map((column, section) => {
+    const box = el('section', {}, el('h2', {}, el('span', { textContent: column.title }), el('span', { textContent: column.cards.length })));
+    for (const [card, { title, body }] of column.cards.entries()) {
+      const face = el('button', { type: 'button' }, el('strong', { textContent: title }), el('small', { textContent: body.replace(/[*`]|\[|\]\([^)]*\)/g, '') }));
+      face.onclick = () => edit(section, card);
+      const item = el('article', { draggable: true }, face);
+      item.ondragstart = (e) => e.dataTransfer.setData('text/plain', JSON.stringify({ section, card }));
+      item.ondragover = (e) => e.preventDefault();
+      item.ondrop = (e) => drop(e, section, card);
+      box.append(item);
+    }
+    const add = el('button', { type: 'button', className: 'add', textContent: 'Añadir' });
+    add.setAttribute('aria-label', `Añadir en ${column.title}`);
+    add.onclick = () => edit(section, null);
+    box.append(add);
+    box.ondragover = (e) => { e.preventDefault(); box.classList.add('over'); };
+    box.ondragleave = () => box.classList.remove('over');
+    box.ondrop = (e) => drop(e, section);
+    return box;
+  }));
+}
+
+function drop(event, to, index) {
+  event.preventDefault();
+  event.stopPropagation();
+  const from = JSON.parse(event.dataTransfer.getData('text/plain') || 'null');
+  if (from) call({ type: 'move', ...from, to, index });
+}
+
+function edit(section, card) {
+  open = { section, card };
+  const current = card === null ? { title: '', body: '' } : data.columns[section].cards[card];
+  $('what').textContent = card === null ? 'Tarea nueva' : 'Editar tarea';
+  $('title').value = current.title;
+  $('body').value = current.body;
+  $('column').replaceChildren(...data.columns.map((c, i) => el('option', { value: i, textContent: c.title, selected: i === section })));
+  $('delete').hidden = card === null;
+  $('editor').showModal();
+}
+
+$('form').onsubmit = async (event) => {
+  event.preventDefault();
+  const { section, card } = open;
+  const to = Number($('column').value);
+  const text = { title: $('title').value, body: $('body').value };
+  let ok;
+  if (card === null) ok = await call({ type: 'add', section: to, ...text });
+  else {
+    const current = data.columns[section].cards[card];
+    const changed = current.title !== text.title || current.body !== text.body;
+    ok = !changed || (await call({ type: 'edit', section, card, ...text }));
+    if (ok && to !== section) ok = await call({ type: 'move', section, card, to });
+  }
+  if (ok) $('editor').close();
+  else alert($('say').textContent);
+};
+$('delete').onclick = async () => {
+  if (!confirm(`¿Borrar «${$('title').value}»?`)) return;
+  await call({ type: 'delete', ...open });
+  $('editor').close();
+};
+$('cancel').onclick = () => $('editor').close();
+$('undo').onclick = () => call({ type: 'undo' });
+$('reload').onclick = () => call();
+call();
+</script>
+</body>
+</html>

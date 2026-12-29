@@ -59,6 +59,7 @@ First install: [INSTALL.md](../INSTALL.md). Node 22.13+, from any shell (PowerSh
 
     node workspaces-dashboard/tool/cli.mjs init              # first run: notes and settings
     node workspaces-dashboard/tool/cli.mjs refresh           # costs --write + build: every page at once
+    node workspaces-dashboard/tool/cli.mjs board             # kanban that edits working/ROADMAP.md (local, Ctrl+C stops)
     node workspaces-dashboard/tool/cli.mjs build             # scan + rewrite dist/ (~9 s)
     node workspaces-dashboard/tool/cli.mjs build --root DIR --depth 6 --jobs 8
     node workspaces-dashboard/tool/cli.mjs sync [NAME...]    # fetch + fast-forward clean repos

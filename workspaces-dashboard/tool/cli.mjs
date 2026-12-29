@@ -3,6 +3,7 @@
 
 import './core/migrate.mjs';
 import { initWorkspace } from './core/init.mjs';
+import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -27,6 +28,7 @@ import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, read
 import { COSTS_HTML, INDEX_HTML, REPOS_JSON, ROADMAP_HTML, writeSite } from './pages/build.mjs';
 import { summarizeHome } from './pages/home/home.mjs';
 import { WORKING_DIR } from './pages/shared/notes.mjs';
+import { createBoard } from './board/server.mjs';
 
 const USAGE = `workspaces-dashboard — inventory of the git repos under the workspace root
 
@@ -68,6 +70,10 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
       and working/machines/<this machine>.json (what "status" says). You commit
       and push them with the notes.
 
+  node workspaces-dashboard/tool/cli.mjs board [--port 4390]
+      Kanban of working/ROADMAP.md in the browser: create, edit, move and delete tasks.
+      Local only; Ctrl+C stops it.
+
   node workspaces-dashboard/tool/cli.mjs remotes
       List every repository of your GitHub accounts now (needs gh), then build.
 
@@ -79,12 +85,12 @@ const USAGE = `workspaces-dashboard — inventory of the git repos under the wor
 
 Options go before or after names; --help prints this.`;
 
-const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh', 'status', 'share', 'init']);
+const COMMANDS = new Set(['build', 'sync', 'stars', 'remotes', 'costs', 'refresh', 'status', 'share', 'init', 'board']);
 
 export function parseArgs(argv) {
   const options = {
     command: 'build', commandSet: false, names: [], root: null, depth: DEFAULT_DEPTH, jobs: 8, jobsSet: false,
-    fetch: false, dryRun: false, refresh: false, write: false, maxAge: 7,
+    fetch: false, dryRun: false, refresh: false, write: false, maxAge: 7, port: 4390,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -102,6 +108,7 @@ export function parseArgs(argv) {
       case '--dry-run': options.dryRun = true; break;
       case '--refresh': options.refresh = true; break;
       case '--write': options.write = true; break;
+      case '--port': options.port = Number(value()); break;
       case '--max-age': options.maxAge = Number(value()); break;
       default:
         if (arg.startsWith('-')) throw new Error(`unknown option: ${arg}`);
@@ -120,7 +127,20 @@ export function parseArgs(argv) {
   if (!Number.isInteger(options.depth) || options.depth < 1) throw new Error('--depth must be a positive integer');
   if (!Number.isInteger(options.jobs) || options.jobs < 1) throw new Error('--jobs must be a positive integer');
   if (!Number.isFinite(options.maxAge) || options.maxAge < 0) throw new Error('--max-age must be zero or a positive number of days');
+  if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) throw new Error('--port must be a port number');
   return options;
+}
+
+/** Serves the kanban until Ctrl+C. */
+async function commandBoard({ port }) {
+  const server = createBoard(WORKING_DIR);
+  await new Promise((resolve, reject) => server.once('error', reject).listen(port, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${port}/`;
+  console.log(`ROADMAP board: ${url}  (Ctrl+C stops it)`);
+  const [command, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  await new Promise(() => {});
 }
 
 async function commandBuild(options, { withStars = false } = {}) {
@@ -302,6 +322,7 @@ async function main() {
         return 0;
       case 'sync': return await commandSync(options);
       case 'status': return await commandStatus(options);
+      case 'board': return await commandBoard(options);
       case 'stars': return await commandBuild(options, { withStars: true });
       case 'remotes': updateRemotes({ force: true }); await updateGitHubHistory(); return await commandBuild(options);
       case 'costs': return commandCosts(options);
