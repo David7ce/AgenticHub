@@ -3,7 +3,6 @@
 | Page | Purpose |
 |---|---|
 | [Direction](direction.md) | What AgenticHub is, the skill trials and their limits |
-| [Roadmap](../../ROADMAP.md) | Open work |
 | [MCP servers](mcp-minimum.md) | Which are loaded, where, and what uses the command line |
 | [Removal record](removal-plan.md) | What the old hub did, what went and how to get it back |
 | [Docker Sandboxes](../tools/sbx/README.md) | `sbx` setup on Windows and its traps |

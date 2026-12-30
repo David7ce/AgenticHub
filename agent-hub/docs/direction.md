@@ -36,6 +36,29 @@ one tree. The owner accepted this and removed the hub before trying the skills o
 Windows. If one of them is missed, bring back a minimal bridge (ask an agent, check the
 grant, log it) from the tag in the [removal record](removal-plan.md).
 
+## What is used
+
+Decided by the owner on 2026-12-22: the dashboard, one main harness (today Claude
+Code) driving the work, and DeepSeek through an OpenCode subscription for delegation.
+Container isolation must not be lost.
+
+## Security and efficiency
+
+Instructions and the model's own caution help, but they are not a boundary: what must
+not happen is stopped by the harness, the operating system or a container.
+
+- **Two levels, by risk.** Editing code or text: the `deepseek` skill without a
+  container, with no shell. Running tests, installing packages or touching code from
+  others: inside `sbx`.
+- **The main harness is the larger exposure.** It works on the whole machine. Turn on
+  Claude Code's `/sandbox` (on Fedora it needs `bubblewrap` and `socat`) and do not
+  skip permission prompts. This repo's settings deny reading SSH keys and `.env*` files;
+  other projects need the same rules.
+- **Keep a way back.** Work committed and pushed, and a backup of what is not in git.
+- **Check the delegation pays off.** Note the time, how much had to be corrected and
+  what the main harness spent asking and reviewing, in the
+  [trial runs](#trial-runs).
+
 ## Trial runs
 
 2026-12-23, Fedora 45, OpenCode 2.6.7, the real DeepSeek model:

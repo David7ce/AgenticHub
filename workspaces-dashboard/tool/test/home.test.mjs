@@ -39,9 +39,9 @@ test('summary_counts_repos', () => {
 test('summary_roadmap_counts_projects_and_owner_items', () => {
   const s = summarizeHome({ notes: [note('roadmap', ROADMAP)] });
   assert.deepEqual(s.roadmap, { open: 3, owner: 2, blocked: 0, projects: [
-    { name: 'Music App', priority: null, owner: true, slug: 'music-app' },
-    { name: 'RSS Reader', priority: null, owner: true, slug: 'rss-reader' },
-    { name: 'Fitness App', priority: null, owner: false, slug: 'fitness-app' }] });
+    { name: 'Music App', area: null, owner: true, slug: 'music-app' },
+    { name: 'RSS Reader', area: null, owner: true, slug: 'rss-reader' },
+    { name: 'Fitness App', area: null, owner: false, slug: 'fitness-app' }] });
 });
 
 test('each subscription carries its quota reading and its tokens per project', () => {

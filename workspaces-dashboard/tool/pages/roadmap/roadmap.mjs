@@ -3,7 +3,7 @@
 // The Markdown file is still the only editable copy: agents read and diff it,
 // the owner edits it in VS Code, and this module runs at build time to produce
 // `dist/roadmap.html`. Nothing here writes the roadmap; there is no second
-// ledger to keep in sync. The page only adds navigation, a priority filter and
+// ledger to keep in sync. The page only adds navigation, an area filter and
 // links to the note, the repository and the editor.
 
 import { join } from 'node:path';
@@ -77,6 +77,9 @@ function renderBlocks(markdown) {
 const OWNER = /due[nñ]o/i;
 const BLOCKED = /^bloque/i;
 const NEXT = /^siguiente/i;
+// `### Name — Area`: the column says when, the suffix says what kind of work it is.
+const AREAS = ['Empleo', 'Productos', 'Aficiones'];
+const AREA = new RegExp(`\\s+—\\s+(${AREAS.join('|')})\\b`);
 
 function parseBody(lines) {
   const items = [];
@@ -116,7 +119,6 @@ function parseBody(lines) {
       owner: label ? OWNER.test(label) : false,
       blocked: key ? BLOCKED.test(key) : false,
       next: key ? NEXT.test(key) : false,
-      priority: key === 'prioridad',
     };
   });
   return { items: parsed, notes };
@@ -127,7 +129,8 @@ const DEADLINE = /\b(?:antes del?|hasta(?: el)?|vence(?: el)?|cierre(?: el)?|fec
 function titleParts(raw) {
   // `Name (`path`)` or `Name (`path`; aside)`: the aside is context, not part of the name.
   const [, name, path, aside] = /^(.*?)\s*(?:\(`([^`]+)`(?:\s*[;,]\s*([^)]*))?\))?\s*$/.exec(raw) ?? [];
-  return { name: plain(name ?? raw), path: path ?? null, aside: aside ? plain(aside) : '' };
+  const title = name ?? raw;
+  return { name: plain(title.replace(AREA, '')), area: AREA.exec(title)?.[1] ?? null, path: path ?? null, aside: aside ? plain(aside) : '' };
 }
 
 /** Split the roadmap into its introduction, sections and project cards. */
@@ -166,39 +169,31 @@ export function parseRoadmapPage(markdown) {
   const seen = new Map();
   const projects = [];
   const sections = groups.map((entry, index) => {
-    // `## Archivado` keeps closed work readable without counting it as open.
-    const archived = /^archivad/i.test(entry.title);
+    // `## Hecho` keeps closed work readable without counting it as open.
+    const archived = /^hecho/i.test(entry.title);
     const items = entry.projects.map((rawProject) => {
-      const { name, path, aside } = titleParts(rawProject.title);
+      const { name, area, path, aside } = titleParts(rawProject.title);
       const body = parseBody(rawProject.lines);
-      const priorityItem = body.items.find((item) => item.priority);
-      const rawPriority = priorityItem ? plain(priorityItem.value) : '';
-      const priorityMatch = /^(P[0-3])\b\s*[—.:–-]*\s*(.*)$/.exec(rawPriority);
-      // A project without its own `Prioridad:` line takes the group's, e.g. `## Mejoras (P2)`.
-      // ...or one in its own title, `### Name — P1`, or the group's, e.g. `## Mejoras (P2)`.
-      const priority = priorityMatch?.[1] ?? /—\s*(P[0-3])\b/.exec(rawProject.title)?.[1]
-        ?? /\b(P[0-3])\b/.exec(entry.title)?.[1] ?? null;
-      const summary = priorityMatch ? priorityMatch[2].trim() : '';
       const base = slugify(name);
       const count = (seen.get(base) ?? 0) + 1;
       seen.set(base, count);
       const id = count === 1 ? base : `${base}-${count}`;
-      const visibleItems = body.items.filter((item) => !item.priority);
-      const search = fold([name, path ?? '', summary,
-        ...visibleItems.flatMap((item) => [plain(item.label ?? ''), plain(item.value)]),
+      const dated = body.items.find((item) => item.key === 'fecha');
+      const search = fold([name, area ?? '', path ?? '',
+        ...body.items.flatMap((item) => [plain(item.label ?? ''), plain(item.value)]),
         ...body.notes.map(plain)].join(' '));
       const project = {
         id,
         name,
         path,
         aside,
-        priority,
-        summary,
+        area,
         owner: body.items.some((item) => item.owner),
         blocked: body.items.some((item) => item.blocked),
         next: body.items.some((item) => item.next),
-        due: body.items.map((item) => DEADLINE.exec(item.value)?.[1]).find(Boolean) ?? null,
-        items: visibleItems,
+        due: /\d{4}-\d{2}-\d{2}/.exec(dated?.value)?.[0]
+          ?? body.items.map((item) => DEADLINE.exec(item.value)?.[1]).find(Boolean) ?? null,
+        items: body.items,
         notes: body.notes,
         search,
       };
@@ -208,11 +203,8 @@ export function parseRoadmapPage(markdown) {
     return { id: `group-${index + 1}`, title: entry.title, archived, lines: entry.lines, projects: items };
   });
 
-  const byPriority = { P0: 0, P1: 0, P2: 0, P3: 0, none: 0 };
-  for (const project of projects) {
-    if (project.priority) byPriority[project.priority] += 1;
-    else byPriority.none += 1;
-  }
+  const byArea = Object.fromEntries([...AREAS, 'none'].map((area) => [area, 0]));
+  for (const project of projects) byArea[project.area ?? 'none'] += 1;
   return {
     updated,
     intro: renderBlocks(intro.join('\n')),
@@ -224,7 +216,7 @@ export function parseRoadmapPage(markdown) {
       blocked: projects.filter((project) => project.blocked).length,
       next: projects.filter((project) => project.next).length,
       due: projects.filter((project) => project.due).length,
-      byPriority,
+      byArea,
     },
   };
 }
@@ -277,7 +269,7 @@ function repoLinks(project, rows, root) {
 
 function renderProject(project, rows, root) {
   const badges = [
-    project.priority ? `<span class="rm-badge priority ${project.priority.toLowerCase()}">${project.priority}</span>` : '',
+    project.area ? `<span class="rm-badge area ${project.area.toLowerCase()}">${project.area}</span>` : '',
     project.owner ? '<span class="rm-badge owner" data-k="badgeOwner">Dueño</span>' : '',
     project.blocked ? '<span class="rm-badge blocked" data-k="badgeBlocked">Bloqueado</span>' : '',
     project.due ? `<span class="rm-badge due">${escapeHtml(project.due)}</span>` : '',
@@ -288,7 +280,7 @@ function renderProject(project, rows, root) {
       <dd>${inline(item.value)}</dd>
     </div>`).join('');
   const notes = project.notes.map((note) => `<p class="rm-text">${inline(note)}</p>`).join('');
-  return `<article class="rm-project" id="${escapeHtml(project.id)}" data-project data-priority="${escapeHtml(project.priority ?? 'none')}" data-owner="${project.owner}" data-blocked="${project.blocked}" data-search="${escapeHtml(project.search)}">
+  return `<article class="rm-project" id="${escapeHtml(project.id)}" data-project data-area="${escapeHtml(project.area ?? 'none')}" data-owner="${project.owner}" data-blocked="${project.blocked}" data-search="${escapeHtml(project.search)}">
     <header class="rm-project-head">
       <div class="rm-project-title">
         <h3><a href="#${escapeHtml(project.id)}">${inline(project.name)}</a></h3>
@@ -297,7 +289,6 @@ function renderProject(project, rows, root) {
       </div>
       <div class="rm-project-badges">${badges}${repoLinks(project, rows, root)}</div>
     </header>
-    ${project.summary ? `<p class="rm-summary">${inline(project.summary)}</p>` : ''}
     ${facts ? `<dl class="rm-facts">${facts}</dl>` : ''}
     ${notes}
   </article>`;
@@ -311,7 +302,7 @@ function renderGroups(model, rows, root) {
       return `<details class="rm-group rm-archive" id="${escapeHtml(group.id)}">
     <summary>${inline(group.title)} <span class="rm-group-count">${group.projects.length}</span></summary>
     ${group.lines.some((line) => line.trim()) ? `<div class="card rm-group-notes">${renderBlocks(group.lines.join('\n'))}</div>` : ''}
-    ${cards.replaceAll(' data-project data-priority=', ' data-priority=')}
+    ${cards.replaceAll(' data-project data-area=', ' data-area=')}
   </details>`;
     }
     // Loose bullets under a group heading (e.g. work in progress) render as one card.
@@ -330,18 +321,14 @@ function renderGroups(model, rows, root) {
   }).join('\n');
 }
 
-function renderPriorityChips(model) {
-  const counts = model.stats.byPriority;
+function renderAreaChips(model) {
   const entries = [
     ['all', 'Todas', model.stats.projects, 'all'],
-    ['P0', 'P0', counts.P0, null],
-    ['P1', 'P1', counts.P1, null],
-    ['P2', 'P2', counts.P2, null],
-    ['P3', 'P3', counts.P3, null],
-    ['none', 'Sin prioridad', counts.none, 'noPriority'],
+    ...AREAS.map((area) => [area, area, model.stats.byArea[area], null]),
+    ['none', 'Sin área', model.stats.byArea.none, 'noArea'],
   ];
   return entries.map(([value, text, count, key]) =>
-    `<button type="button" class="rm-chip" data-priority="${value}" aria-pressed="${value === 'all'}"><span${key ? ` data-k="${key}"` : ''}>${text}</span> <span class="rm-chip-count">${count}</span></button>`).join('');
+    `<button type="button" class="rm-chip" data-area="${value}" aria-pressed="${value === 'all'}"><span${key ? ` data-k="${key}"` : ''}>${text}</span> <span class="rm-chip-count">${count}</span></button>`).join('');
 }
 
 function renderNav(model) {
@@ -388,13 +375,13 @@ export function renderRoadmapPage({ notes = [], rows = [], root = '', generatedA
         total: model.stats.projects,
         owner: model.stats.owner,
         blocked: model.stats.blocked,
-        byPriority: model.stats.byPriority,
+        byArea: model.stats.byArea,
       },
     },
     slots: {
       '<!--RM_ACTIONS-->': renderActions(),
       '<!--RM_STATS-->': renderStats(model),
-      '<!--RM_PRIORITIES-->': renderPriorityChips(model),
+      '<!--RM_AREAS-->': renderAreaChips(model),
       '<!--RM_NAV-->': renderNav(model),
       '<!--RM_INTRO-->': model.intro,
       '<!--RM_GROUPS-->': content,

@@ -258,7 +258,7 @@ one file.
   - The data time in the header, which turns amber after 6 h.
 - `dist/roadmap.html` (Roadmap) — generated on every build from
   `working/ROADMAP.md`. It shows the update date, project/owner/blocked counts,
-  one card per `###` project with its priority, owner/blocked badges, status,
+  one card per `###` project with its area, date, owner/blocked badges, status,
   next step and limits, and links to the matching repository (VS Code and GitHub).
   Its one action, **Edit in VS Code**, opens the note through `vscode://file/…`;
   if no application answers within 1.5 s (VS Code missing, or a host that drops
@@ -266,7 +266,7 @@ one file.
   program itself, so that fallback is the file: the browser shows it or hands it
   to the system's default application. Inside VS Code's own preview the link
   keeps `target="_blank"` so the host passes it to the system. Search and
-  priority chips filter the cards; project anchors (`roadmap.html#slug`) are
+  area chips filter the cards; project anchors (`roadmap.html#slug`) are
   linked from Inicio. The Markdown is the only editable form an agent or the
   owner reads, edits and diffs: the page is rebuilt by `refresh`, never edited,
   so there is no second copy to keep in sync. Handoff and Journal stay Markdown
@@ -298,7 +298,7 @@ project (longest prefix wins) and `overrides.json` still wins per repo. `filter-
 holds the selection logic and travels to the browser
 as a generated script. The selection lives in the URL fragment (`#f=…`), so it survives moving
 between pages opened from disk; `&v=dirty|ahead|noRemote` opens Repositories on one alert.
-Account quota is not filtered; the roadmap has its own search and priority chips. `quotaStatus` in `rules.mjs` is the only place
+Account quota is not filtered; the roadmap has its own search and area chips. `quotaStatus` in `rules.mjs` is the only place
 that decides how a quota reads, so Home and AI Usage always agree.
 
 All four pages use `renderDocument` in `document.mjs`. Their templates share title,

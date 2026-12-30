@@ -43,15 +43,16 @@ First, on any machine, get the latest state: `git pull --ff-only` here and in
 2. Touching `agent-hub/`: read [`agent-hub/AGENTS.md`](agent-hub/AGENTS.md). Touching
    `workspaces-dashboard/`: read [`workspaces-dashboard/README.md`](workspaces-dashboard/README.md).
 3. Touching a project repo: read **its** `AGENTS.md` first. Open work goes to
-   [`workspaces-dashboard/working/ROADMAP.md`](workspaces-dashboard/working/ROADMAP.md) (AgenticHub itself: the public `ROADMAP.md`),
-   with its priority— and one line to `JOURNAL.md`; a repo's `docs/agent/` files
+   [`workspaces-dashboard/working/ROADMAP.md`](workspaces-dashboard/working/ROADMAP.md),
+   with its area, and one line to `JOURNAL.md`; a repo's `docs/agent/` files
    were retired and live in its git history.
 4. Do not recreate `categories/` here. The shared engineering standard is
    `STANDARDS.md`; other general docs go to the vault; project docs
    stay with the project.
 
-AgenticHub's own open work is in the public [`ROADMAP.md`](ROADMAP.md) (owner, 2026-12-22):
-keep it generic. The private files below hold everything personal and the other projects.
+There is one roadmap (owner, 2026-12-30): `workspaces-dashboard/working/ROADMAP.md`, for this repo
+and every other. Do not create a `ROADMAP.md` anywhere else; long detail goes to `working/projects/`.
+The private files below hold everything personal and the other projects.
 
 ## `workspaces-dashboard/working/` — personal, private
 
@@ -77,10 +78,11 @@ Chat history is **not** shared between harnesses; a session that dies mid-task
 leaves a transcript the next harness cannot read. So the state goes in three central
 files, and nowhere else:
 
-- `workspaces-dashboard/working/ROADMAP.md` — the personal roadmap: open work, its state and its
-  priority (P0 blocks revenue or has a date; P1 is the main product; P2 planned; P3
-  parked). One P0 at a time. Finished items are deleted, and so are items with no
-  next action: only live work stays.
+- `workspaces-dashboard/working/ROADMAP.md` — the personal roadmap: open work and its state.
+  The column says when (`## Ahora`, 3 at most; `## Pronto`, about 5; `## Algún día`, ideas;
+  `## Hecho`, closed work kept in view) and the title suffix says the area (`### Name — Empleo`,
+  `Productos` or `Aficiones`). Order in the column is priority; `**Fecha:** YYYY-MM-DD` only for a
+  real date. Finished items are deleted, and so are items with no next action.
 - `workspaces-dashboard/working/HANDOFF.md` — how to start: pending items, ports, environment and
   rules. Keep it short; it is not a log.
 - `workspaces-dashboard/working/JOURNAL.md` — newest first, one line per day, trimmed weekly. The

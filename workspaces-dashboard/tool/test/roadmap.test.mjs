@@ -18,17 +18,17 @@ Actualizado: 2026-12-03. Única lista de trabajo abierto; notas en [HANDOFF](HAN
 
 P0: fecha o ingresos; P2: mejora.
 
-## Prioritario
+## Ahora
 
 ### Frozen App (\`code\\games\\Frozen\`)
 
 - **Congelada** desde el cierre hasta el **1 ene 2027**.
 
-## Mejoras (P2)
+## Pronto
 
-### Canarias Price Tracker (\`code\\web-app\\canarias\`)
+### Canarias Price Tracker — Productos (\`code\\web-app\\canarias\`)
 
-- **Prioridad:** P2 — manual, sin tarea en segundo plano.
+- **Fecha:** 2027-01-04, manual.
 - **Estado (3 dic):** 89/89 pruebas con \`CPT_DATA_DIR\`.
 - **Dueño:** revisar [panel](HANDOFF.md).
 - **Bloqueado (dueño):** Worten responde 403.
@@ -39,24 +39,24 @@ const rows = [{
   local: 'D:\\W\\David7ce-user\\David7ce-code\\web-app\\canarias',
 }];
 
-test('roadmap_parser_keeps_groups_projects_priority_and_owner_state', () => {
+test('roadmap_parser_keeps_groups_projects_area_and_owner_state', () => {
   const model = parseRoadmapPage(ROADMAP);
   assert.equal(model.updated, '2026-12-03');
-  assert.deepEqual(model.groups.map((group) => group.title), ['Prioritario', 'Mejoras (P2)']);
+  assert.deepEqual(model.groups.map((group) => group.title), ['Ahora', 'Pronto']);
   assert.equal(model.stats.projects, 2);
-  assert.deepEqual(model.stats.byPriority, { P0: 0, P1: 0, P2: 1, P3: 0, none: 1 });
+  assert.deepEqual(model.stats.byArea, { Empleo: 0, Productos: 1, Aficiones: 0, none: 1 });
   assert.equal(model.stats.owner, 1);
   assert.equal(model.stats.blocked, 1);
   assert.equal(model.stats.next, 0);
 
   const [frozen, canarias] = model.projects;
-  assert.equal(frozen.priority, null);
+  assert.equal(frozen.area, null);
   assert.equal(frozen.owner, false);
-  assert.equal(canarias.priority, 'P2');
-  assert.equal(canarias.summary, 'manual, sin tarea en segundo plano.');
+  assert.equal(canarias.area, 'Productos');
+  assert.equal(canarias.name, 'Canarias Price Tracker');
+  assert.equal(canarias.due, '2027-01-04');
   assert.equal(canarias.owner, true);
   assert.equal(canarias.blocked, true);
-  assert.ok(canarias.items.every((item) => !item.priority), 'the priority line is the subtitle, not a fact row');
   assert.match(canarias.search, /cpt_data_dir/);
 });
 
@@ -88,7 +88,7 @@ test('the_rendered_page_links_the_markdown_editor_and_every_project_anchor', () 
   assert.equal((html.match(/class="rm-button/g) ?? []).length, 2);
   assert.ok(!/data-k="openRaw"|data-k="openFolder"/.test(html));
   assert.match(html, /id="canarias-price-tracker"/);
-  assert.match(html, /data-priority="P2"/);
+  assert.match(html, /data-area="Productos"/);
   assert.match(html, /data-owner="true"/);
   assert.match(html, /data-blocked="true"/);
   assert.match(html, /href="vscode:\/\/file\/[^"]*canarias" target="_blank"/);
@@ -144,13 +144,6 @@ test('edit in VS Code falls back to the Markdown only when nothing answers', () 
   assert.deepEqual(fallbackRun({ hidden: true }), []);
 });
 
-test('a project without its own priority line takes the one in its group heading', () => {
-  const model = parseRoadmapPage('# ROADMAP\n\n## Mejoras (P2)\n\n### Uno\n\n- **Estado:** algo.\n\n### Dos\n\n- **Prioridad:** P1. Propia.\n');
-  const [uno, dos] = model.groups.flatMap((group) => group.projects);
-  assert.equal(uno.priority, 'P2');
-  assert.equal(dos.priority, 'P1');
-});
-
 test('a heading with an aside after the path keeps the name and the path apart', () => {
   const model = parseRoadmapPage('# ROADMAP\n\n## Mejoras (P2)\n\n### Eduka Music (`Eduka\app`; la web queda congelada)\n\n- **Estado:** algo.\n');
   const [project] = model.projects;
@@ -160,7 +153,7 @@ test('a heading with an aside after the path keeps the name and the path apart',
 });
 
 test('archived_projects_stay_on_the_page_but_are_not_open_work', () => {
-  const markdown = '# ROADMAP\n\n## Activo\n\n### Uno\n\n- **Estado:** algo.\n\n## Archivado\n\n### Viejo\n\n- **Dueño:** nada.\n';
+  const markdown = '# ROADMAP\n\n## Activo\n\n### Uno\n\n- **Estado:** algo.\n\n## Hecho\n\n### Viejo\n\n- **Dueño:** nada.\n';
   const model = parseRoadmapPage(markdown);
   assert.deepEqual(model.projects.map((project) => project.name), ['Uno']);
   assert.equal(model.stats.owner, 0);

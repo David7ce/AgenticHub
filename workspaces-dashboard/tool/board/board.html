@@ -23,7 +23,6 @@
   main { display: flex; gap: 12px; padding: 0 16px 16px; overflow-x: auto; align-items: flex-start; }
   section { flex: 1 1 0; min-width: 190px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 120px; }
   section.over { border-color: var(--accent); }
-  main hr { flex: none; align-self: stretch; width: 2px; min-height: 2px; margin: 0; border: 0; border-radius: 1px; background: var(--line); }
   h2 { font-size: 15px; margin: 0 0 8px; }
   h2 button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px; border: 0; background: none; font-weight: inherit; text-align: left; }
   h2 .count { margin-left: auto; color: var(--soft); }
@@ -57,10 +56,9 @@
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
 <symbol id="i-cancel" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-ahora" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3-1.73l12 7a2 2 0 0 1 0 3.46l-12 7A2 2 0 0 1 5 19z"/></symbol>
-<symbol id="i-empleo" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
-<symbol id="i-despues" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-<symbol id="i-futuro" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5m0 4h6m-5 4h4"/></symbol>
-<symbol id="i-archivado" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4"/></symbol>
+<symbol id="i-pronto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-algun" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5m0 4h6m-5 4h4"/></symbol>
+<symbol id="i-hecho" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4"/></symbol>
 <symbol id="i-column" viewBox="0 0 24 24"><path d="M3 5zm0 7zm0 7zM8 5h13M8 12h13M8 19h13"/></symbol>
 </svg>
 <header>
@@ -98,11 +96,11 @@ const icon = (name) => {
   svg.appendChild(document.createElementNS(SVG, 'use')).setAttribute('href', `#i-${name}`);
   return svg;
 };
-// By the start of the heading, so «Futuro (backlog)» keeps its icon if the note changes.
-const columnIcon = (title) => ({ ahora: 'ahora', emple: 'empleo', 'búsqu': 'empleo', despu: 'despues', futur: 'futuro', archi: 'archivado' })[title.slice(0, 5).toLowerCase()] ?? 'column';
+// By the start of the heading, so «Algún día (ideas)» keeps its icon if the note changes.
+const columnIcon = (title) => ({ ahora: 'ahora', pront: 'pronto', 'algún': 'algun', hecho: 'hecho' })[title.slice(0, 5).toLowerCase()] ?? 'column';
 let data = { columns: [] };
-// Folded columns are remembered; the archive starts folded.
-const folded = new Set(JSON.parse(localStorage.getItem('folded') ?? '["Archivado"]'));
+// Folded columns are remembered; the done column starts folded.
+const folded = new Set(JSON.parse(localStorage.getItem('folded') ?? '["Hecho"]'));
 let open = null; // { section, card } being edited; card is null for a new one
 
 // Inside VS Code the page talks to the extension with messages; in a browser, to the local server.
@@ -166,8 +164,7 @@ function draw() {
     box.ondragover = (e) => { e.preventDefault(); box.classList.add('over'); };
     box.ondragleave = () => box.classList.remove('over');
     box.ondrop = (e) => drop(e, section);
-    // The job search is its own thing: ruled off from the projects on both sides.
-    return columnIcon(column.title) === 'empleo' ? [el('hr'), box, el('hr')] : box;
+    return box;
   }));
 }
 

@@ -146,7 +146,7 @@ const HOME_COPY = {
       const li = make('li', '');
       const link = make('a', '');
       link.href = `dist/roadmap.html#${p.slug}`;
-      if (p.priority) link.append(make('b', '', p.priority), ' ');
+      if (p.area) link.append(make('b', '', p.area), ' ');
       link.append(`${p.name}${p.owner ? ` · ${t.owner}` : ''}`);
       li.append(link);
       return li;

@@ -84,7 +84,7 @@ export function summarizeHome({ rows = [], usageRows = [], limits = null, view =
     owner: model.stats.owner,
     blocked: model.stats.blocked,
     projects: ordered.map((project) => ({
-      name: project.name, priority: project.priority, owner: project.owner, slug: project.id,
+      name: project.name, area: project.area, owner: project.owner, slug: project.id,
     })),
   };
 

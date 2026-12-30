@@ -18,13 +18,13 @@ Intro.
 - **Estado:** open.
 - **Siguiente:** go.
 
-## Futuro
+## Algún día
 
 - **alpha:** one,
   still one.
 - **beta:** two.
 
-## Archivado
+## Hecho
 
 - **old:** done.
 `;
@@ -42,9 +42,9 @@ test('columns are the ## sections and cards are ### blocks or bullets', () => {
 
 test('add follows the style of the column', () => {
   const heading = apply(ROADMAP, { type: 'add', section: 0, title: 'Second', body: 'text' });
-  assert.match(heading, /go\.\n\n### Second\n\ntext\n\n## Futuro/);
+  assert.match(heading, /go\.\n\n### Second\n\ntext\n\n## Algún día/);
   const bullet = apply(ROADMAP, { type: 'add', section: 1, title: 'gamma', body: 'three.' });
-  assert.match(bullet, /two\.\n- \*\*gamma:\*\* three\.\n\n## Archivado/);
+  assert.match(bullet, /two\.\n- \*\*gamma:\*\* three\.\n\n## Hecho/);
 });
 
 test('edit, move and delete change only that card', () => {
@@ -52,7 +52,7 @@ test('edit, move and delete change only that card', () => {
   assert.equal(edited, ROADMAP.replace('two.', 'new.'));
   const moved = apply(ROADMAP, { type: 'move', section: 0, card: 0, to: 1 });
   assert.deepEqual(titles(moved), [[], ['alpha', 'beta', 'First — P0 (`a\\b`)'], ['old']]);
-  // In Futuro it becomes a bullet with its fields nested, and keeps them on the way back
+  // In Algún día it becomes a bullet with its fields nested, and keeps them on the way back
   assert.match(moved, /- \*\*First — P0 \(`a\\b`\):\*\*\n  - \*\*Estado:\*\* open\.\n  - \*\*Siguiente:\*\* go\./);
   const returned = apply(moved, { type: 'move', section: 1, card: 2, to: 0 });
   assert.match(returned, /### First — P0 \(`a\\b`\)\n\n- \*\*Estado:\*\* open\.\n- \*\*Siguiente:\*\* go\./);

@@ -10,7 +10,7 @@ const ROADMAP_COPY = {
     edit: 'Editar en VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
     statProjects: 'Proyectos abiertos', statOwner: 'Esperan al dueño', statBlocked: 'Bloqueados', statNext: 'Con siguiente paso',
     badgeOwner: 'Dueño', badgeBlocked: 'Bloqueado', searchLabel: 'Buscar en el roadmap', searchPlaceholder: 'Buscar proyecto, estado o texto…',
-    onlyOwner: 'Solo dueño', clear: 'Limpiar', all: 'Todas', noPriority: 'Sin prioridad', legend: 'Leyenda y raíces',
+    onlyOwner: 'Solo dueño', clear: 'Limpiar', all: 'Todas', noArea: 'Sin área', legend: 'Leyenda y raíces',
     noResults: 'Ningún proyecto coincide con el filtro.', noProjects: 'No hay proyectos abiertos en ROADMAP.md.',
     showing: 'Mostrando {shown} de {total}', generated: 'Generado',
   },
@@ -21,7 +21,7 @@ const ROADMAP_COPY = {
     edit: 'Edit in VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
     statProjects: 'Open projects', statOwner: 'Waiting on the owner', statBlocked: 'Blocked', statNext: 'With a next step',
     badgeOwner: 'Owner', badgeBlocked: 'Blocked', searchLabel: 'Search the roadmap', searchPlaceholder: 'Search project, state or text…',
-    onlyOwner: 'Owner only', clear: 'Clear', all: 'All', noPriority: 'No priority', legend: 'Legend and roots',
+    onlyOwner: 'Owner only', clear: 'Clear', all: 'All', noArea: 'No area', legend: 'Legend and roots',
     noResults: 'No project matches the filter.', noProjects: 'There are no open projects in ROADMAP.md.',
     showing: 'Showing {shown} of {total}', generated: 'Generated',
   },
@@ -32,7 +32,7 @@ const ROADMAP_COPY = {
     edit: 'Editar no VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
     statProjects: 'Projetos abertos', statOwner: 'À espera do dono', statBlocked: 'Bloqueados', statNext: 'Com próximo passo',
     badgeOwner: 'Dono', badgeBlocked: 'Bloqueado', searchLabel: 'Procurar no roadmap', searchPlaceholder: 'Procurar projeto, estado ou texto…',
-    onlyOwner: 'Só dono', clear: 'Limpar', all: 'Todas', noPriority: 'Sem prioridade', legend: 'Legenda e raízes',
+    onlyOwner: 'Só dono', clear: 'Limpar', all: 'Todas', noArea: 'Sem área', legend: 'Legenda e raízes',
     noResults: 'Nenhum projeto corresponde ao filtro.', noProjects: 'Não há projetos abertos em ROADMAP.md.',
     showing: 'A mostrar {shown} de {total}', generated: 'Gerado',
   },
@@ -43,7 +43,7 @@ const ROADMAP_COPY = {
     edit: 'Modifier dans VS Code', openRepo: 'VS Code', openGitHub: 'GitHub',
     statProjects: 'Projets ouverts', statOwner: 'En attente du propriétaire', statBlocked: 'Bloqués', statNext: 'Avec une prochaine étape',
     badgeOwner: 'Propriétaire', badgeBlocked: 'Bloqué', searchLabel: 'Rechercher dans la roadmap', searchPlaceholder: 'Rechercher un projet, un état ou un texte…',
-    onlyOwner: 'Propriétaire seul', clear: 'Effacer', all: 'Toutes', noPriority: 'Sans priorité', legend: 'Légende et racines',
+    onlyOwner: 'Propriétaire seul', clear: 'Effacer', all: 'Toutes', noArea: 'Sans domaine', legend: 'Légende et racines',
     noResults: 'Aucun projet ne correspond au filtre.', noProjects: 'Aucun projet ouvert dans ROADMAP.md.',
     showing: '{shown} sur {total}', generated: 'Généré',
   },
@@ -79,7 +79,7 @@ function armFallback(fallback, { win = window, doc = document, delay = 1500 } = 
   const groups = [...document.querySelectorAll('.rm-group')].filter((group) => group.querySelector('[data-project]'));
   const projects = [...document.querySelectorAll('[data-project]')];
   const navLinks = [...document.querySelectorAll('.rm-nav a')];
-  let priority = 'all';
+  let area = 'all';
 
   function paintCopy() {
     const t = copy();
@@ -100,9 +100,9 @@ function armFallback(fallback, { win = window, doc = document, delay = 1500 } = 
     let visible = 0;
     for (const project of projects) {
       const matchQuery = !query || project.dataset.search.includes(query);
-      const matchPriority = priority === 'all' || project.dataset.priority === priority;
+      const matchArea = area === 'all' || project.dataset.area === area;
       const matchOwner = !ownerOnly || project.dataset.owner === 'true';
-      const show = matchQuery && matchPriority && matchOwner;
+      const show = matchQuery && matchArea && matchOwner;
       project.hidden = !show;
       if (show) visible += 1;
     }
@@ -123,10 +123,10 @@ function armFallback(fallback, { win = window, doc = document, delay = 1500 } = 
     if (ROADMAP_META.total === 0) empty.textContent = t.noProjects;
   }
 
-  function setPriority(value) {
-    priority = value;
+  function setArea(value) {
+    area = value;
     document.querySelectorAll('.rm-chip').forEach((chip) => {
-      chip.setAttribute('aria-pressed', String(chip.dataset.priority === value));
+      chip.setAttribute('aria-pressed', String(chip.dataset.area === value));
     });
     apply();
   }
@@ -134,7 +134,7 @@ function armFallback(fallback, { win = window, doc = document, delay = 1500 } = 
   function clearFilters() {
     search.value = '';
     owner.checked = false;
-    setPriority('all');
+    setArea('all');
   }
 
   // Edit in VS Code. In a normal tab the vscode:// link fires from a hidden
@@ -154,7 +154,7 @@ function armFallback(fallback, { win = window, doc = document, delay = 1500 } = 
     }
     armFallback(link.dataset.fallback);
   }));
-  document.querySelectorAll('.rm-chip').forEach((chip) => chip.addEventListener('click', () => setPriority(chip.dataset.priority)));
+  document.querySelectorAll('.rm-chip').forEach((chip) => chip.addEventListener('click', () => setArea(chip.dataset.area)));
   search.addEventListener('input', apply);
   owner.addEventListener('change', apply);
   $('rmClear').addEventListener('click', clearFilters);
@@ -177,6 +177,6 @@ function armFallback(fallback, { win = window, doc = document, delay = 1500 } = 
     onLang: () => { paintCopy(); apply(); },
   });
   paintCopy();
-  setPriority('all');
+  setArea('all');
   apply();
 })();

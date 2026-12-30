@@ -23,7 +23,7 @@
 .rm-search { flex: 1 1 260px; min-width: 220px; }
 .rm-search input { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
 .rm-search input:focus-visible, .rm-chip:focus-visible, .rm-owner input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.rm-priorities { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.rm-areas { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .rm-chip { min-height: 36px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 12px; font-variant-numeric: tabular-nums; }
 .rm-chip-count { color: var(--faint); margin-left: 3px; }
 .rm-chip:hover { border-color: var(--accent); color: var(--ink); }
@@ -54,11 +54,10 @@
 .rm-group-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .rm-project { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; scroll-margin-top: 12px; }
-.rm-project[data-priority="P0"] { border-left-color: var(--danger); }
-.rm-project[data-priority="P1"] { border-left-color: var(--accent); }
-.rm-project[data-priority="P2"] { border-left-color: var(--ok); }
-.rm-project[data-priority="P3"] { border-left-color: var(--star); }
-.rm-project[data-owner="true"]:not([data-priority="P0"]) { border-left-color: var(--star); }
+.rm-project[data-area="Empleo"] { border-left-color: var(--accent); }
+.rm-project[data-area="Productos"] { border-left-color: var(--ok); }
+.rm-project[data-area="Aficiones"] { border-left-color: var(--faint); }
+.rm-project[data-owner="true"] { border-left-color: var(--star); }
 .rm-project:target { box-shadow: 0 0 0 2px var(--accent); }
 .rm-project-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 18px; flex-wrap: wrap; }
 .rm-project-title { min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -69,10 +68,8 @@
 .rm-aside { color: var(--muted); font-size: 12px; }
 .rm-project-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .rm-badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; background: var(--head); color: var(--muted); }
-.rm-badge.priority.p0 { background: var(--danger-soft); color: var(--danger); }
-.rm-badge.priority.p1 { background: var(--hover); color: var(--accent); }
-.rm-badge.priority.p2 { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
-.rm-badge.priority.p3 { background: color-mix(in srgb, var(--star) 16%, transparent); color: var(--star); }
+.rm-badge.area.empleo { background: var(--hover); color: var(--accent); }
+.rm-badge.area.productos { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
 .rm-badge.owner { background: color-mix(in srgb, var(--star) 16%, transparent); color: var(--star); }
 .rm-badge.blocked { background: var(--danger-soft); color: var(--danger); }
 .rm-badge.due { background: var(--head); color: var(--ink); }
@@ -110,8 +107,6 @@
   /* No sideways scroll: columns share the width and wrap to a new row if they do not fit. */
   #rmGroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }
   #rmGroups .rm-group { margin: 0; min-width: 0; }
-  /* The first section (the job search) stands apart from the projects. */
-  #rmGroups .rm-group:first-child { padding-right: 12px; border-right: 2px solid var(--line); }
   #rmGroups .rm-project { padding: 10px 12px; }
   #rmGroups .rm-project h3 { font-size: 14px; }
   #rmGroups .rm-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
