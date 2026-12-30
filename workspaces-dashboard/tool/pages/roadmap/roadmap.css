@@ -109,6 +109,8 @@
 @media (min-width: 901px) {
   #rmGroups { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; align-items: start; overflow-x: auto; }
   #rmGroups .rm-group { margin: 0; min-width: 0; }
+  /* The first section (the job search) stands apart from the projects. */
+  #rmGroups .rm-group:first-child { padding-right: 12px; border-right: 2px solid var(--line); }
   #rmGroups .rm-project { padding: 10px 12px; }
   #rmGroups .rm-project h3 { font-size: 14px; }
   #rmGroups .rm-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
