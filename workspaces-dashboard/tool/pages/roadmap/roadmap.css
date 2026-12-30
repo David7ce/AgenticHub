@@ -44,7 +44,7 @@
 .rm-intro ul { margin: 4px 0; padding-left: 20px; }
 .rm-group-notes { padding: 10px 16px; margin: 0 0 10px; }
 .rm-group-notes ul { margin: 0; padding-left: 20px; }
-.rm-group-notes li { font-size: 13px; line-height: 1.55; margin: 3px 0; }
+.rm-group-notes li { font-size: 13px; line-height: 1.55; margin: 3px 0; overflow-wrap: anywhere; }
 
 .rm-group { margin: 0 0 22px; }
 .rm-archive > summary { cursor: pointer; font-size: 15px; font-weight: 600; margin: 0 0 8px; }
@@ -107,7 +107,8 @@
 
 /* Kanban: on wide screens each section of the note is a column. */
 @media (min-width: 901px) {
-  #rmGroups { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; align-items: start; overflow-x: auto; }
+  /* No sideways scroll: columns share the width and wrap to a new row if they do not fit. */
+  #rmGroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }
   #rmGroups .rm-group { margin: 0; min-width: 0; }
   /* The first section (the job search) stands apart from the projects. */
   #rmGroups .rm-group:first-child { padding-right: 12px; border-right: 2px solid var(--line); }
