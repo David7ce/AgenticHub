@@ -79,8 +79,8 @@ small extension in [vscode-board/](vscode-board/README.md). The **Kanban** butto
 To also pull every repo and list what is uncommitted or unpushed, run
 `pwsh workspaces-dashboard/tool/sync-all.ps1` (`-DryRun` shows the plan).
 
-`Git-clones/` holds third-party code as plain files (latest commit, no `.git`), listed in
-`Git-clones/clones.json`. `node workspaces-dashboard/tool/clones.mjs` downloads what changed
+`Code-library/` holds third-party code as plain files (latest commit, no `.git`), listed in
+`Code-library/clones.json`. `node workspaces-dashboard/tool/clones.mjs` downloads what changed
 (`sync-all` runs it), `clones.mjs add <url>` adds a repository and `add --zip <url>` keeps it
 as `<name>.zip`, for repositories with thousands of files. A copy stays untouched if
 the repository is gone or private, the network fails, or the new version has less than half
@@ -204,7 +204,7 @@ one file.
 
 | Field                              | Meaning                                                                                                                                                     |
 |------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `owner`                            | User: the `*-user` folder, or `local/users.json` for any other; clones in `Git-clones/` belong to `githubUser` from `local/config.json`.                                                  |
+| `owner`                            | User: the `*-user` folder, or `local/users.json` for any other; clones in `Code-library/` belong to `githubUser` from `local/config.json`.                                                  |
 | `project`                          | Folder under the owner, an override, or for clones `Git Fork` (own commits) / `Git Clone` (none), unless the upstream account matches one of your projects. |
 | `name`, `local`                    | Leaf folder name and absolute Windows path.                                                                                                                 |
 | `remote`, `webUrl`, `remoteHost`   | `origin` with credentials stripped, its web page and forge label (SSH aliases resolved).                                                                    |

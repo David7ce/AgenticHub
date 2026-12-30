@@ -32,7 +32,7 @@ export function readLocalJson(name, fallback, dir = LOCAL_DIR) {
 
 const config = readLocalJson('config.json', {});
 
-/** Owner of repos with no owner folder (Git-clones/). */
+/** Owner of repos with no owner folder (Code-library/). */
 export const GITHUB_USER = process.env.AGENTHUB_GITHUB_USER || config.githubUser || 'local-user';
 /**
  * Whose commits the activity view counts: `author` in config.json is one email or an

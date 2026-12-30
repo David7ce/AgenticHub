@@ -88,7 +88,7 @@ at the workspace root.
 35 days stay apart in `quotaOnly`, read only to measure the plan quota. List a path on purpose:
 a renamed repository is never dropped on its own.
 
-`exclusions.json` is an array such as `["Git-clones/example"]`. Entries match
+`exclusions.json` is an array such as `["Code-library/example"]`. Entries match
 the complete root-relative path, not the repository name, so another clone with
 the same name stays visible. Excluding a path never deletes or alters it.
 

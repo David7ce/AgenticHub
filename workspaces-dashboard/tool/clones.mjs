@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Reference copies of third-party repos in Git-clones/: the files of the latest commit, without .git.
+// Reference copies of third-party repos in Code-library/: the files of the latest commit, without .git.
 //   node clones.mjs               download what changed upstream
 //   node clones.mjs add <url>...  add repositories and download them
 //   node clones.mjs add --zip <url>...  keep them as <name>.zip instead of a folder
 //   node clones.mjs --dry-run     only report what would change
-// The list lives in Git-clones/clones.json. A copy is replaced only after the new one has
+// The list lives in Code-library/clones.json. A copy is replaced only after the new one has
 // been downloaded and extracted; on any doubt the old one stays.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,9 +12,9 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
-const ROOT = join(import.meta.dirname, '../../..', 'Git-clones');
+const ROOT = join(import.meta.dirname, '../../..', 'Code-library');
 const LIST = join(ROOT, 'clones.json');
-/** `{ name, url }` of a repository URL; the name is its folder in Git-clones/. */
+/** `{ name, url }` of a repository URL; the name is its folder in Code-library/. */
 export function parseRepo(url) {
   const match = /^https:\/\/[\w.-]+(?:\/[\w.-]+){2,}$/.exec(url.replace(/(\.git)?\/?$/, ''));
   const parts = match?.[0].slice('https://'.length).split('/');
@@ -136,7 +136,7 @@ async function main(args) {
     }
     if (!dryRun) writeFileSync(LIST, `${JSON.stringify(entries, null, 2)}\n`);
   }
-  console.log(`Git-clones: ${entries.length} repositories, ${failed} failed.`);
+  console.log(`Code-library: ${entries.length} repositories, ${failed} failed.`);
   if (failed) process.exitCode = 1;
 }
 

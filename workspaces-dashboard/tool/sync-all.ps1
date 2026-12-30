@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# sync-all: pull every clone (fast-forward only), update the copies in Git-clones/, refresh GitHub stars, regenerate the panel.
+# sync-all: pull every clone (fast-forward only), update the copies in Code-library/, refresh GitHub stars, regenerate the panel.
 # Then prints the brief (dirty repos, roadmap projects) so the notes can be checked against it.
 # Ends with the list of uncommitted or unpushed work in every repository.
 # Dirty repos, repos without a remote and repos with unpushed commits are left alone.
