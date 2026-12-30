@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# sync-all: pull every clone (fast-forward only), refresh GitHub stars, regenerate the panel.
+# sync-all: pull every clone (fast-forward only), update the copies in Git-clones/, refresh GitHub stars, regenerate the panel.
 # Then prints the brief (dirty repos, roadmap projects) so the notes can be checked against it.
 # Ends with the list of uncommitted or unpushed work in every repository.
 # Dirty repos, repos without a remote and repos with unpushed commits are left alone.
@@ -7,15 +7,17 @@
 param([switch]$DryRun)
 $ErrorActionPreference = 'Stop'
 $cli = Join-Path $PSScriptRoot 'cli.mjs'
-if ($DryRun) { node $cli sync --dry-run; exit $LASTEXITCODE }
+$clones = Join-Path $PSScriptRoot 'clones.mjs'
+if ($DryRun) { node $cli sync --dry-run; node $clones --dry-run; exit $LASTEXITCODE }
 if (-not $env:GITHUB_TOKEN -and (Get-Command gh -ErrorAction SilentlyContinue)) { $env:GITHUB_TOKEN = (gh auth token) }
 node $cli stars   # builds the list sync reads; asks only for stars older than their TTL
 node $cli sync
+node $clones
 node $cli refresh
 node (Join-Path $PSScriptRoot '../../agent-hub/hubctl/hubctl.mjs') brief
 
 # What still needs a human: uncommitted or unpushed work in any repository, read from the
-# list `refresh` has just rebuilt. Third-party clones are included: they should stay clean.
+# list `refresh` has just rebuilt.
 Write-Host ''
 Write-Host 'Pending (uncommitted or unpushed):'
 $repos = Get-Content (Join-Path $PSScriptRoot '../dist/repos.json') -Raw | ConvertFrom-Json

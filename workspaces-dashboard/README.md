@@ -79,6 +79,12 @@ small extension in [vscode-board/](vscode-board/README.md). The **Kanban** butto
 To also pull every repo and list what is uncommitted or unpushed, run
 `pwsh workspaces-dashboard/tool/sync-all.ps1` (`-DryRun` shows the plan).
 
+`Git-clones/` holds third-party code as plain files (latest commit, no `.git`), listed in
+`Git-clones/clones.json`. `node workspaces-dashboard/tool/clones.mjs` downloads what changed
+(`sync-all` runs it) and `clones.mjs add <url>` adds a repository. A copy stays untouched if
+the repository is gone or private, the network fails, or the new version has less than half
+the files. These folders do not appear in the panel.
+
 `node workspaces-dashboard/tool/cli.mjs status` says what still needs commit, push or
 pull without touching the rest: it asks GitHub only if the list is over 3 hours
 old and fetches only the clones pushed since their last fetch. Nothing runs in the
