@@ -2,6 +2,7 @@
 // Reference copies of third-party repos in Git-clones/: the files of the latest commit, without .git.
 //   node clones.mjs               download what changed upstream
 //   node clones.mjs add <url>...  add repositories and download them
+//   node clones.mjs add --zip <url>...  keep them as <name>.zip instead of a folder
 //   node clones.mjs --dry-run     only report what would change
 // The list lives in Git-clones/clones.json. A copy is replaced only after the new one has
 // been downloaded and extracted; on any doubt the old one stays.
@@ -52,29 +53,47 @@ async function move(from, to) {
   }
 }
 
-/** The files of one commit, fetched through git (archives lose non-ASCII names on Windows). */
-function download(url, sha, dir) {
+/** Fetch one commit into a throwaway repository (GitHub and GitLab zips lose nothing this way). */
+function fetchCommit(url, sha, dir) {
   git(['init', '--quiet', dir]);
   git(['-C', dir, 'fetch', '--quiet', '--depth', '1', `${url}.git`, sha]);
+}
+
+/** Leave only the files of the commit in `dir`; returns how many. */
+function checkout(dir) {
   git(['-C', dir, '-c', 'core.autocrlf=false', '-c', 'core.longpaths=true', 'checkout', '--quiet', 'FETCH_HEAD']);
   rmSync(join(dir, '.git'), { recursive: true, force: true, maxRetries: 5 });
+  return countFiles(dir);
+}
+
+/** Zip the commit, with every file in it; returns how many. */
+function zip(dir, name, file) {
+  // An author's export-ignore would silently leave files out.
+  mkdirSync(join(dir, '.git', 'info'), { recursive: true });
+  writeFileSync(join(dir, '.git', 'info', 'attributes'), '* -export-ignore -export-subst\n');
+  git(['-C', dir, '-c', 'core.autocrlf=false', 'archive', '--format=zip', `--prefix=${name}/`, '-o', file, 'FETCH_HEAD']);
+  // Submodules are listed as commits, not files.
+  return git(['-C', dir, 'ls-tree', '-r', '-z', 'FETCH_HEAD']).split('\0').filter((line) => line.split(' ')[1] === 'blob').length;
 }
 
 async function update(entry, dryRun) {
   const repo = parseRepo(entry.url);
-  const target = join(ROOT, repo.name);
+  const folder = join(ROOT, repo.name);
+  const archive = `${folder}.zip`;
+  const [target, other] = entry.zip ? [archive, folder] : [folder, archive];
   const sha = latestCommit(repo.url);
   if (sha === entry.sha && existsSync(target)) return 'up to date';
   if (dryRun) return `would download ${sha.slice(0, 7)}`;
-  if (existsSync(join(target, '.git'))) return 'skipped: the folder is a git repository, move it away first';
+  if (existsSync(join(folder, '.git'))) return 'skipped: the folder is a git repository, move it away first';
 
   // A new name each time: Windows may still hold a folder that was just deleted.
   mkdirSync(ROOT, { recursive: true });
   const tmp = mkdtempSync(join(ROOT, '.tmp-'));
   try {
-    const fresh = join(tmp, repo.name);
-    download(repo.url, sha, fresh);
-    const files = countFiles(fresh);
+    const work = join(tmp, repo.name);
+    fetchCommit(repo.url, sha, work);
+    const fresh = entry.zip ? `${work}.zip` : work;
+    const files = entry.zip ? zip(work, repo.name, fresh) : checkout(work);
     if (shrankTooMuch(entry.files ?? 0, files)) return `KEPT the old copy: ${files} files now, ${entry.files} before`;
     const old = join(tmp, 'old');
     if (existsSync(target)) await move(target, old);
@@ -84,6 +103,8 @@ async function update(entry, dryRun) {
       if (existsSync(old)) await move(old, target);
       throw error;
     }
+    // The same copy in its previous form, only if this script made it.
+    if (entry.sha && existsSync(other)) rmSync(other, { recursive: true, force: true, maxRetries: 5 });
     Object.assign(entry, { sha, date: new Date().toISOString().slice(0, 10), files });
     return `downloaded ${sha.slice(0, 7)}, ${files} files`;
   } finally {
@@ -98,8 +119,10 @@ async function main(args) {
     for (const url of args.slice(1).filter((a) => !a.startsWith('--'))) {
       const repo = parseRepo(url);
       const same = entries.find((e) => parseRepo(e.url).name.toLowerCase() === repo.name.toLowerCase());
-      if (!same) entries.push({ url: repo.url });
-      else if (same.url !== repo.url) throw new Error(`${repo.name} is already taken by ${same.url}`);
+      if (same && same.url !== repo.url) throw new Error(`${repo.name} is already taken by ${same.url}`);
+      const entry = same ?? { url: repo.url };
+      if (!same) entries.push(entry);
+      if (args.includes('--zip')) entry.zip = true;
     }
   }
   let failed = 0;
