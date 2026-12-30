@@ -21,7 +21,7 @@ export const GIT_CLONE = 'Git Clone';
 const FORK_FOLDER = /^git[-_](forks|clones)$/i;
 const DATE_FORMAT = '--date=format-local:%Y-%m-%d %H:%M';
 
-/** Every git working tree under `root`. Nested repos are found; `.git` and `node_modules` are pruned. */
+/** Every git working tree under `root`. Nested repos are found; `.git`, `node_modules` and `.uv-cache` are pruned. */
 export function findRepos(root, depth = DEFAULT_DEPTH) {
   const found = [];
   const walk = (dir, level) => {
@@ -35,7 +35,7 @@ export function findRepos(root, depth = DEFAULT_DEPTH) {
     if (entries.some((entry) => entry.name === '.git')) found.push(dir);
     for (const entry of entries) {
       if (!entry.isDirectory() || entry.isSymbolicLink?.()) continue;
-      if (entry.name === '.git' || entry.name === 'node_modules') continue;
+      if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === '.uv-cache') continue;
       walk(join(dir, entry.name), level + 1);
     }
   };
