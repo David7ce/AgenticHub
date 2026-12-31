@@ -14,7 +14,7 @@ Actualizado: ${date}. Única lista de trabajo abierto. Cada entrada: estado, sig
 
 P0: uno solo; P1: principal; P2: mejora; P3: aparcado.
 
-## Ahora
+## Foco
 
 ### Primer proyecto — P1
 

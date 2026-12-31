@@ -7,7 +7,7 @@ const HEADING = /^### /;
 const BULLET = /^[-*] /;
 const CONTINUATION = /^(\s+\S|\s*$)/;
 // The sala de control reads these two as lists, and every other column as `###` projects.
-const LISTED = /^## (algún día|hecho)/i;
+const LISTED = /^## (ideas|algún día|hecho)/i;
 const kindOf = (section) => (LISTED.test(section.heading) ? 'bullet' : 'heading');
 
 export function parse(markdown) {

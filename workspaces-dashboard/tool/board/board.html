@@ -98,8 +98,8 @@ const icon = (name) => {
   svg.appendChild(document.createElementNS(SVG, 'use')).setAttribute('href', `#i-${name}`);
   return svg;
 };
-// By the start of the heading, so «Algún día (ideas)» keeps its icon if the note changes.
-const columnIcon = (title) => ({ ahora: 'ahora', pront: 'pronto', 'algún': 'algun', hecho: 'hecho' })[title.slice(0, 5).toLowerCase()] ?? 'column';
+// By the start of the heading, so «Ideas (algún día)» keeps its icon if the note changes.
+const columnIcon = (title) => ({ foco: 'ahora', cola: 'pronto', ideas: 'algun', hecho: 'hecho' })[title.slice(0, 5).toLowerCase()] ?? 'column';
 let data = { columns: [] };
 // Folded columns are remembered; the done column starts folded.
 const folded = new Set(JSON.parse(localStorage.getItem('folded') ?? '["Hecho"]'));

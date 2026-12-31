@@ -79,7 +79,7 @@ leaves a transcript the next harness cannot read. So the state goes in three cen
 files, and nowhere else:
 
 - `workspaces-dashboard/working/ROADMAP.md` — the personal roadmap: open work and its state.
-  The column says when (`## Ahora`, 3 at most; `## Pronto`, about 5; `## Algún día`, ideas;
+  The column says when (`## Foco`, 3 at most; `## Cola`, about 5; `## Ideas`;
   `## Hecho`, closed work kept in view; job hunting has its own `## Empleo` section) and the title suffix says the area (`### Name — Empleo`,
   `Productos` or `Aficiones`). Order in the column is priority; `**Fecha:** YYYY-MM-DD` only for a
   real date. Finished items are deleted, and so are items with no next action.
