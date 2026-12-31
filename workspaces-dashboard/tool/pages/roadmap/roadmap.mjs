@@ -310,7 +310,8 @@ function renderGroups(model, rows, root) {
       ? `<div class="card rm-group-notes">${renderBlocks(group.lines.join('\n'))}</div>` : '';
     const count = group.projects.length
       ? `<span class="rm-group-count" data-group-count>${group.projects.length}</span>` : '';
-    return `<section class="rm-group" id="${escapeHtml(group.id)}">
+    const apart = group.title === 'Empleo' ? ' rm-apart' : '';
+    return `<section class="rm-group${apart}" id="${escapeHtml(group.id)}">
     <div class="rm-group-head">
       <h2>${inline(group.title || 'Proyectos')}</h2>
       ${count}

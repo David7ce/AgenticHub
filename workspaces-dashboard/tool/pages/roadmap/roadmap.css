@@ -102,11 +102,15 @@
   .rm-chip { min-height: 0; }
 }
 
+/* Empleo is not a stage like the other sections: a dashed line sets it apart. */
+.rm-apart { border-bottom: 2px dashed var(--muted); padding-bottom: 16px; }
+
 /* Kanban: on wide screens each section of the note is a column. */
 @media (min-width: 901px) {
   /* No sideways scroll: columns share the width and wrap to a new row if they do not fit. */
   #rmGroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }
   #rmGroups .rm-group { margin: 0; min-width: 0; }
+  #rmGroups .rm-apart { align-self: stretch; border-bottom: 0; border-right: 2px dashed var(--muted); padding: 0 14px 0 0; margin-right: 6px; }
   #rmGroups .rm-project { padding: 10px 12px; }
   #rmGroups .rm-project h3 { font-size: 14px; }
   #rmGroups .rm-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
