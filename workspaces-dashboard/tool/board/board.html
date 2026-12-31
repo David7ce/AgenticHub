@@ -42,6 +42,8 @@
   textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   #delete { margin-right: auto; }
+  section.apart { border: 0; border-right: 2px dashed var(--line); border-radius: 0; margin-right: 8px; padding-right: 16px; }
+  @media (max-width: 700px) { section.apart { border-right: 0; border-bottom: 2px dashed var(--line); margin: 0 0 8px; padding: 0 0 16px; } }
   @media (max-width: 700px) { main { flex-direction: column; align-items: stretch; } section { flex: none; min-width: 0; } }
 </style>
 </head>
@@ -141,7 +143,7 @@ function draw() {
   $('board').replaceChildren(...data.columns.flatMap((column, section) => {
     const head = el('button', { type: 'button' }, icon('fold'), icon(columnIcon(column.title)), column.title, el('span', { className: 'count', textContent: column.cards.length }));
     head.firstChild.setAttribute('class', 'fold');
-    const box = el('section', { className: folded.has(column.title) ? 'collapsed' : '' }, el('h2', {}, head));
+    const box = el('section', { className: [folded.has(column.title) && 'collapsed', column.title === 'Empleo' && 'apart'].filter(Boolean).join(' ') }, el('h2', {}, head));
     head.setAttribute('aria-expanded', String(!folded.has(column.title)));
     head.onclick = () => {
       folded.has(column.title) ? folded.delete(column.title) : folded.add(column.title);
