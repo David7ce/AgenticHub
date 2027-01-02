@@ -143,6 +143,11 @@ With `--write`, it also stores a **limits reading** (`ledger.limits`):
 
       {"claude": {"plan": "pro", "window5h": 1200000, "week": 9000000, "source": "manual"}}
 
+- **Estimated API cost**: `--write` downloads the public [models.dev](https://models.dev) catalog
+  and keeps the prices of the models in the ledger. AI Usage shows what those tokens would cost
+  by API (`≈ API`), not what a subscription charges. It uses the base tier and the listed cache-write
+  rate (Claude Code's 1 h cache costs more), and counts models without a price apart.
+
 "Work tokens" = input + output + cache writes (+ undisclosed totals); cache reads are
 shown apart because they barely cost allowance.
 

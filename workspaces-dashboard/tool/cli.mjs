@@ -25,6 +25,7 @@ import { applyStars, fetchStars, readStarsCache, writeStarsCache } from './repos
 import { pendingRepos, unchangedSince, pendingText, pushedAfter } from './repos/pending.mjs';
 import { syncRepos } from './repos/sync.mjs';
 import { readClaudeUsage, readCodexAccountStats, readGoModels, readGoUsage, readOpenAiConnection } from './usage/subscription.mjs';
+import { readModelPrices } from './usage/prices.mjs';
 import { COSTS_HTML, INDEX_HTML, REPOS_JSON, ROADMAP_HTML, writeSite } from './pages/build.mjs';
 import { summarizeHome } from './pages/home/home.mjs';
 import { WORKING_DIR } from './pages/shared/notes.mjs';
@@ -244,11 +245,12 @@ async function commandCosts(options) {
     console.log('dry-run; add --write to update logs/costs.json and logs/COSTS.md');
     return 0;
   }
-  const [goModels, codexActivity] = await Promise.all([readGoModels(), queryCodexActivity()]);
+  const [goModels, codexActivity, apiPrices] = await Promise.all([readGoModels(), queryCodexActivity(), readModelPrices(ledger.rows)]);
   ledger.limits.native = nativeSnapshots({
     codex: codexActivity, opencode: readOpenCodeStats(), previous: previous?.limits?.native,
   });
   ledger.limits.subscription = {
+    apiPrices: apiPrices ?? previous?.limits?.subscription?.apiPrices ?? null,
     goManual: readGoUsage(),
     goModels: goModels.length ? goModels : previous?.limits?.subscription?.goModels ?? [],
     claude: readClaudeUsage(),

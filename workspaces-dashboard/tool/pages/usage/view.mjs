@@ -13,6 +13,7 @@ export function buildCostsView(ledger, now = new Date()) {
     noLimits: !ledger?.limits,
     limitsError: ledger?.limits?.error ?? null,
     goModels,
+    apiPrices: ledger?.limits?.subscription?.apiPrices ?? null,
     goLocal: estimateGoLocal(subscriptionHistory(joinExcluded(ledger)), goModels, now),
     openAiViaChatGpt: ledger?.limits?.subscription?.openAiViaChatGpt === true,
     codexAccount: ledger?.limits?.subscription?.codexAccount ?? null,

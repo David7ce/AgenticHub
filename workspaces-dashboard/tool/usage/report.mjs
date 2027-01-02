@@ -97,7 +97,7 @@ Peso de la caché en la cuota: ${limits.claude.quota?.weight ?? DEFAULT_CACHE_WE
 
 Generado: ${ledger.generatedAt ?? 'sin escaneo'}.
 
-Cuenta tokens reportados localmente; **no calcula dólares** ni convierte suscripciones de cuota fija en facturas. Las categorías se mantienen separadas porque caché y razonamiento pueden solaparse; no se publica un total único “facturable”.
+Cuenta tokens reportados localmente; **no calcula dólares** ni convierte suscripciones de cuota fija en facturas (la página AI Usage muestra aparte una estimación a precio de API). Las categorías se mantienen separadas porque caché y razonamiento pueden solaparse; no se publica un total único “facturable”.
 
 **Gráficas diarias y horarias:** [abrir el panel local](../dist/ai-usage.html), regenerado por \`node workspaces-dashboard/tool/cli.mjs build\`.
 ${limitsSection}

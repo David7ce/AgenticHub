@@ -193,6 +193,18 @@ export function inRange(rows, range) {
   return rows.filter((row) => row.date >= range[0] && row.date <= range[1]);
 }
 
+/** What one row would cost by API, in USD, at prices per million tokens; null without a price.
+ *  OpenCode reports reasoning apart from output; Codex and Claude include it. Totals a source
+ *  cannot split have no price. */
+export function apiCost(row, prices) {
+  const price = prices?.[row.model];
+  if (!price || Number(row.unknown_tokens) > 0) return null;
+  const n = (field) => Number(row[field]) || 0;
+  const output = n('output_tokens') + (row.source === 'opencode' ? n('reasoning_tokens') : 0);
+  return (n('input_tokens') * price.input + output * price.output
+    + n('cache_read_tokens') * price.cacheRead + n('cache_write_tokens') * price.cacheWrite) / 1e6;
+}
+
 /** Groups by `keyFn`, sorted by work tokens, then key. */
 export function rankBy(rows, keyFn) {
   const groups = new Map();
@@ -202,6 +214,7 @@ export function rankBy(rows, keyFn) {
     g.work += workTokens(row);
     if (row.inferred) g.inferredWork = (g.inferredWork ?? 0) + workTokens(row);
     g.cacheRead += Number(row.cache_read_tokens) || 0;
+    if (Number.isFinite(row.apiUsd)) g.apiUsd = (g.apiUsd ?? 0) + row.apiUsd;
     groups.set(key, g);
   }
   return [...groups.values()].sort((a, b) => b.work - a.work || String(a.key).localeCompare(String(b.key)));

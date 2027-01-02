@@ -58,7 +58,9 @@
     if (!range) return 'all';
     return ['day', 'week', 'month'].find((period) => presetRange(period).join() === range.join()) ?? null;
   }
-  const rows = billedRows(LEDGER.rows ?? [], VIEW.openAiViaChatGpt);
+  // Priced first: billedRows drops the provider from the model name, which the price is keyed by.
+  const rows = billedRows((LEDGER.rows ?? []).map((row) => ({ ...row, apiUsd: apiCost(row, VIEW.apiPrices?.models) })),
+    VIEW.openAiViaChatGpt);
   const firstDate = rows.map((row) => row.date).filter(Boolean).sort()[0];
   // Colours follow the entity: the largest projects of all history and the users keep theirs
   // whatever the filter shows. Anything else is drawn together as the rest.
@@ -85,6 +87,7 @@
   const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
   const format = (n) => formatNumber(n, state.lang);
   const usd = (n) => new Intl.NumberFormat(state.lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 }).format(n);
+  const money = (n) => new Intl.NumberFormat(state.lang, { style: 'currency', currency: 'USD', maximumFractionDigits: n < 100 ? 2 : 0 }).format(n);
   const goCost = (row) => {
     const rate = row.agent === 'opencode' && goPrices.get(row.model);
     return rate ? ((row.input_tokens ?? 0) * rate.input + (row.output_tokens ?? 0) * rate.output
@@ -189,6 +192,10 @@
       : t('period_all'), fill(t('period_total'), { amount: total })];
     if (!single) parts.push(change === null ? t('no_change')
       : fill(t('change'), { pct: new Intl.NumberFormat(state.lang, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(change) }));
+    const priced = selected.filter((row) => row.apiUsd !== null);
+    if (priced.length) parts.push(fill(t('api_total'), { amount: money(priced.reduce((sum, row) => sum + row.apiUsd, 0)) }));
+    const unpriced = selected.reduce((sum, row) => sum + (row.apiUsd === null ? work(row) : 0), 0);
+    if (priced.length && unpriced) parts.push(fill(t('api_unpriced'), { amount: short(unpriced) }));
     $('dailySummary').textContent = parts.join(' · ');
     for (const button of $('periods').children) button.setAttribute('aria-pressed', String(button.value === presetOf(state.range)));
     const days = (n) => new Intl.NumberFormat(state.lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
@@ -615,6 +622,8 @@
     head.append(make('th', {}, label));
     head.append(make('th', { title: t('work_hint') }, t('work_tokens')));
     head.append(make('th', {}, t('cache_read')));
+    const priced = entries.some((e) => Number.isFinite(e.apiUsd));
+    if (priced) head.append(make('th', { title: t('api_hint') }, t('api_cost')));
     const thead = make('thead');
     thead.append(head);
     const tbody = make('tbody');
@@ -633,6 +642,7 @@
       if (e.inferredWork) w.append(make('span', { title: fill(t('inferred_use'), { amount: format(e.inferredWork) }) }, ' ≈'));
       tr.append(w);
       const c = make('td'); c.append(num(e.cacheRead)); tr.append(c);
+      if (priced) tr.append(make('td', {}, Number.isFinite(e.apiUsd) ? money(e.apiUsd) : '—'));
       tbody.append(tr);
     }
     table.append(thead, tbody);
